@@ -6,7 +6,6 @@ use super::SheetText;
 pub fn text(t: SheetText) -> &'static str {
     match t {
         SheetText::WindowTitle => "Plith · Ustawienia",
-        SheetText::Caption => "USTAWIENIA",
         SheetText::SectionGeneral => "Ogólne",
         SheetText::SectionLook => "Wygląd",
         SheetText::SectionIdle => "Bezczynność",
@@ -21,8 +20,6 @@ pub fn text(t: SheetText) -> &'static str {
         SheetText::SubLanguage => "Automatycznie, według języka Windows",
         SheetText::RowOpens => "Po otwarciu wyspy",
         SheetText::SubOpens => "Co widać jako pierwsze po kliknięciu",
-        SheetText::RowTheme => "Motyw",
-        SheetText::SubTheme => "Wyspa i to okno zmieniają się od razu",
         SheetText::CaptionClosed => "ZAMKNIĘTA WYSPA",
         SheetText::PreviewNote => "Podgląd pomniejszony; na wyspie ma 200 x 32.",
         SheetText::RowStrip => "Pasek",
@@ -42,7 +39,6 @@ pub fn text(t: SheetText) -> &'static str {
         SheetText::SubHideWindows => "Ukrywa wskaźnik Windows, gdy działa wskaźnik Plith",
         SheetText::RowAutostart => "Uruchom z Windows",
         SheetText::SubAutostart => "Plith uruchamia się sam po zalogowaniu do Windows",
-        SheetText::RowVersion => "Wersja",
         SheetText::RowFile => "Plik ustawień",
         SheetText::RowData => "Dane",
         SheetText::SubData => {

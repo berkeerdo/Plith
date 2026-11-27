@@ -6,7 +6,6 @@ use super::SheetText;
 pub fn text(t: SheetText) -> &'static str {
     match t {
         SheetText::WindowTitle => "Plith · Settings",
-        SheetText::Caption => "SETTINGS",
         SheetText::SectionGeneral => "General",
         SheetText::SectionLook => "Appearance",
         SheetText::SectionIdle => "Idle",
@@ -21,8 +20,6 @@ pub fn text(t: SheetText) -> &'static str {
         SheetText::SubLanguage => "Automatic, follows the Windows language",
         SheetText::RowOpens => "When the island opens",
         SheetText::SubOpens => "What shows first on click",
-        SheetText::RowTheme => "Theme",
-        SheetText::SubTheme => "The island and this window change at once",
         SheetText::CaptionClosed => "CLOSED ISLAND",
         SheetText::PreviewNote => "Preview scaled down; on the island it is 200 x 32.",
         SheetText::RowStrip => "Strip",
@@ -42,7 +39,6 @@ pub fn text(t: SheetText) -> &'static str {
         SheetText::SubHideWindows => "Hides Windows' own indicator while Plith's is running",
         SheetText::RowAutostart => "Start with Windows",
         SheetText::SubAutostart => "Plith opens by itself when you sign in to Windows",
-        SheetText::RowVersion => "Version",
         SheetText::RowFile => "Settings file",
         SheetText::RowData => "Data",
         SheetText::SubData => {

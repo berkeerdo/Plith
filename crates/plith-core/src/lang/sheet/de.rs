@@ -6,7 +6,6 @@ use super::SheetText;
 pub fn text(t: SheetText) -> &'static str {
     match t {
         SheetText::WindowTitle => "Plith · Einstellungen",
-        SheetText::Caption => "EINSTELLUNGEN",
         SheetText::SectionGeneral => "Allgemein",
         SheetText::SectionLook => "Aussehen",
         SheetText::SectionIdle => "Leerlauf",
@@ -21,8 +20,6 @@ pub fn text(t: SheetText) -> &'static str {
         SheetText::SubLanguage => "Automatisch, folgt der Windows-Sprache",
         SheetText::RowOpens => "Beim Öffnen der Insel",
         SheetText::SubOpens => "Was beim Klick zuerst erscheint",
-        SheetText::RowTheme => "Farbschema",
-        SheetText::SubTheme => "Insel und Fenster wechseln sofort",
         SheetText::CaptionClosed => "GESCHLOSSENE INSEL",
         SheetText::PreviewNote => "Vorschau verkleinert; auf der Insel misst sie 200 x 32.",
         SheetText::RowStrip => "Streifen",
@@ -42,7 +39,6 @@ pub fn text(t: SheetText) -> &'static str {
         SheetText::SubHideWindows => "Blendet die Windows-Anzeige aus, solange die von Plith läuft",
         SheetText::RowAutostart => "Mit Windows starten",
         SheetText::SubAutostart => "Plith startet von selbst, wenn du dich anmeldest",
-        SheetText::RowVersion => "Version",
         SheetText::RowFile => "Einstellungsdatei",
         SheetText::RowData => "Daten",
         SheetText::SubData => {

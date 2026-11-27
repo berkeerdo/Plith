@@ -430,8 +430,7 @@ fn rows_are_56() {
 fn sidebar_has_brand_not_title() {
     for s in Section::ALL {
         let (list, _) = sheet_build(&facts(), &view(s));
-        let caption =
-            crate::lang::sheet::sheet_text(crate::lang::sheet::SheetText::Caption, Lang::Tr);
+        let caption = "AYARLAR";
         assert!(!texts(&list).iter().any(|t| t == caption), "{s:?}");
         let icon = list.nodes.iter().find_map(|n| match n {
             Node::Image { rect, art } if *art == ICON_ART && rect.x < layout::SIDE_W => Some(*rect),

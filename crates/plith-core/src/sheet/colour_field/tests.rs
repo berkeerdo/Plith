@@ -6,6 +6,7 @@ use crate::sheet::tests::{facts, facts_in, view};
 use crate::sheet::{
     KeyOutcome, Section, SheetKey, close_list, on_key, open_list, sheet_build, sheet_hit,
 };
+use crate::theme::colour::worst_contrast;
 use crate::theme::registry::{Registry, ThemeId};
 
 fn gece() -> ThemeId {
@@ -419,4 +420,59 @@ fn clicking_a_target_inside_the_field_finds_the_part() {
         sheet_hit(&targets, x, y).unwrap().action,
         SheetAction::Drag(FieldPart::Square)
     );
+}
+
+#[test]
+fn the_square_greys_against_the_floor_the_user_picked() {
+    let default = on("gece", |_| {});
+    let light = on("gece", |f| {
+        f.settings.floors.insert(gece(), rgb("#F3F2ED"));
+    });
+    let spec = |f: &SheetFacts| field_art_spec(f, &open(f, ColourKind::Accent)).unwrap();
+    let (white, black) = (rgb("#FFFFFF"), rgb("#000000"));
+    let bar = 3.0;
+    // Default Gece is black: white is readable, black is greyed.
+    let d = spec(&default).backdrop;
+    assert!(worst_contrast(white, &d) >= bar && worst_contrast(black, &d) < bar);
+    // A light floor flips it: the light colour is greyed and the dark one is not.
+    let l = spec(&light).backdrop;
+    assert!(worst_contrast(white, &l) < bar, "{l:?}");
+    assert!(worst_contrast(black, &l) >= bar, "{l:?}");
+    assert_ne!(spec(&default).key(), spec(&light).key());
+}
+
+#[test]
+fn the_worst_look_page_fits_in_every_language() {
+    for lang in Lang::ALL {
+        for kind in [ColourKind::Accent, ColourKind::Floor] {
+            let mut f = facts_in(lang);
+            f.settings.theme = gece();
+            f.settings.accents.insert(gece(), AccentPick::Windows);
+            f.settings.floors.insert(gece(), rgb("#F3F2ED"));
+            f.set_colour(&Registry::builtin(), Some(rgb("#808080")));
+            assert_eq!(
+                f.resolved.accent_shift,
+                crate::theme::solve::Shift::Fallback
+            );
+            let (list, targets) = built(&f, &open(&f, kind));
+            let line =
+                crate::lang::sheet::sheet_text(crate::lang::sheet::SheetText::ShiftFallback, lang);
+            let head: String = line.chars().take(12).collect();
+            let has_line = list.nodes.iter().any(|n| match n {
+                Node::Text { text, .. } => text.starts_with(&head),
+                _ => false,
+            });
+            assert!(has_line, "{lang:?} {kind:?}: the shift line is drawn");
+            let mut end = 0.0_f64;
+            for n in &list.nodes {
+                if let Node::Text { rect, .. } = n {
+                    end = end.max(rect.y + rect.h);
+                }
+            }
+            for t in &targets {
+                end = end.max(t.rect.y + t.rect.h);
+            }
+            assert!(end <= 560.0, "{lang:?} {kind:?}: ends at {end}");
+        }
+    }
 }

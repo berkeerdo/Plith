@@ -23,8 +23,6 @@ mod tests;
 pub enum SheetText {
     /// Title of the settings window.
     WindowTitle,
-    /// Caption of the settings sheet.
-    Caption,
     /// Sidebar name of the General section.
     SectionGeneral,
     /// Sidebar name of the Look section.
@@ -53,10 +51,6 @@ pub enum SheetText {
     RowOpens,
     /// Sub line of the open row.
     SubOpens,
-    /// Label of the colour theme row.
-    RowTheme,
-    /// Sub line of the colour theme row.
-    SubTheme,
     /// Caption above the closed island preview.
     CaptionClosed,
     /// Note under the closed island preview.
@@ -95,8 +89,6 @@ pub enum SheetText {
     RowAutostart,
     /// Sub line of the start with Windows row.
     SubAutostart,
-    /// Label of the version row.
-    RowVersion,
     /// Label of the settings file row.
     RowFile,
     /// Label of the data row.
@@ -195,9 +187,8 @@ pub enum SheetText {
 
 impl SheetText {
     /// Every variant, for exhaustive checks.
-    pub const ALL: [SheetText; 85] = [
+    pub const ALL: [SheetText; 81] = [
         SheetText::WindowTitle,
-        SheetText::Caption,
         SheetText::SectionGeneral,
         SheetText::SectionLook,
         SheetText::SectionIdle,
@@ -212,8 +203,6 @@ impl SheetText {
         SheetText::SubLanguage,
         SheetText::RowOpens,
         SheetText::SubOpens,
-        SheetText::RowTheme,
-        SheetText::SubTheme,
         SheetText::CaptionClosed,
         SheetText::PreviewNote,
         SheetText::RowStrip,
@@ -233,7 +222,6 @@ impl SheetText {
         SheetText::SubHideWindows,
         SheetText::RowAutostart,
         SheetText::SubAutostart,
-        SheetText::RowVersion,
         SheetText::RowFile,
         SheetText::RowData,
         SheetText::SubData,
@@ -289,8 +277,7 @@ impl SheetText {
     pub fn is_caption(self) -> bool {
         matches!(
             self,
-            SheetText::Caption
-                | SheetText::CaptionClosed
+            SheetText::CaptionClosed
                 | SheetText::WordAuto
                 | SheetText::WordWelcome
                 | SheetText::WordLastPage

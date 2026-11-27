@@ -140,7 +140,6 @@ pub fn places(lang: Lang) -> Vec<Place> {
     for id in [
         S::RowLanguage,
         S::RowOpens,
-        S::RowTheme,
         S::RowStrip,
         S::RowTopRight,
         S::RowPlayed,
@@ -150,7 +149,6 @@ pub fn places(lang: Lang) -> Vec<Place> {
         S::RowOsd,
         S::RowHideWindows,
         S::RowAutostart,
-        S::RowVersion,
         S::RowFile,
         S::RowData,
         S::RowUpdate,
@@ -166,7 +164,6 @@ pub fn places(lang: Lang) -> Vec<Place> {
         S::LineAbout,
         S::SubLanguage,
         S::SubOpens,
-        S::SubTheme,
         S::PreviewNote,
         S::SubStrip,
         S::SubTopRight,
@@ -191,7 +188,7 @@ pub fn places(lang: Lang) -> Vec<Place> {
             continue;
         }
         let dip = match id {
-            S::Caption | S::CaptionClosed => LINE_W,
+            S::CaptionClosed => LINE_W,
             S::WordAllSettings | S::WordCheck | S::WordInstall => BUTTON_W,
             S::FieldKeys => FIELD_W,
             _ => WORD_W,

@@ -5,6 +5,7 @@ use crate::sheet::SheetFacts;
 use crate::theme::colour::{Backdrop, Rgb};
 use crate::theme::pack::{Floor, Pack};
 use crate::theme::registry::{AccentPick, Picks, Registry, ResolvedTheme, ThemeId};
+use crate::theme::solve::derive_plain;
 
 /// The active pack as the colour rows see it.
 #[derive(Debug, Clone, PartialEq)]
@@ -56,6 +57,22 @@ impl PackFacts {
             backdrop: pack.backdrop(&pack.open),
         }
     }
+
+    /// These facts with the backdrop of the floor the user picked: the accent solve reads the
+    /// derived plain face of a floor pick, so the colour field greys against the same one. A
+    /// pack that fixes its floor, no pick, or a refused pick keeps the pack's own backdrop.
+    #[must_use]
+    pub fn with_floor_pick(mut self, pick: Option<Rgb>) -> Self {
+        if let Some(plain) = pick
+            .filter(|_| self.floor_adjustable)
+            .and_then(derive_plain)
+        {
+            self.backdrop = Backdrop::Flat {
+                lums: vec![plain.floor.luminance(), plain.floor_high.luminance()],
+            };
+        }
+        self
+    }
 }
 
 /// The user's picks for one theme: the accent, then the floor.
@@ -85,7 +102,8 @@ pub fn colour_facts(
     let pack = registry
         .get(id)
         .or_else(|| registry.get(&ThemeId::gece()))
-        .map_or_else(PackFacts::fixed, PackFacts::of);
+        .map_or_else(PackFacts::fixed, PackFacts::of)
+        .with_floor_pick(picks.1);
     (resolved, picks, pack)
 }
 

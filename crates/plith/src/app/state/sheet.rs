@@ -14,11 +14,9 @@ use plith_core::draw::DisplayList;
 use plith_core::lang::Lang;
 use plith_core::lang::sheet::{SheetText, sheet_text};
 use plith_core::pages::idle_pill::IdleFacts;
-use plith_core::settings::Settings;
 use plith_core::settings::change::SettingChange;
 use plith_core::sheet::{Section, SheetFacts, SheetView, commit_field};
 use plith_core::theme::Palette;
-use plith_core::update::UpdateRow;
 use plith_host::autostart::Autostart;
 use plith_host::log::LogFile;
 use plith_shell::FIRST_APP_TIMER;
@@ -41,10 +39,6 @@ type Wake = Arc<dyn Fn() + Send + Sync>;
 
 /// What the six previews were built from, and the previews.
 type Previews = (IdleFacts, bool, [Arc<DisplayList>; 6]);
-
-/// The facts a list was last built with, besides the previews: the settings, the language, a
-/// failed save and the start with Windows switch.
-type Shown = (Settings, Lang, bool, bool, UpdateRow);
 
 /// The settings window's place in the app, open or not.
 pub struct SheetHost {
@@ -393,19 +387,11 @@ impl App {
     }
 }
 
-fn shown(facts: &SheetFacts) -> Shown {
-    (
-        facts.settings.clone(),
-        facts.lang,
-        facts.save_failed,
-        facts.autostart,
-        facts.update,
-    )
-}
-
 mod cards;
 mod previews;
+mod shown;
 use previews::static_previews;
+use shown::{Shown, shown};
 
 #[cfg(test)]
 mod tests;

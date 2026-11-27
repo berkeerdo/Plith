@@ -6,7 +6,6 @@ use super::SheetText;
 pub fn text(t: SheetText) -> &'static str {
     match t {
         SheetText::WindowTitle => "Plith · Ayarlar",
-        SheetText::Caption => "AYARLAR",
         SheetText::SectionGeneral => "Genel",
         SheetText::SectionLook => "Görünüm",
         SheetText::SectionIdle => "Boşta",
@@ -21,8 +20,6 @@ pub fn text(t: SheetText) -> &'static str {
         SheetText::SubLanguage => "Otomatik, Windows dilini izler",
         SheetText::RowOpens => "Ada açılınca",
         SheetText::SubOpens => "Tıklayınca ilk görünen",
-        SheetText::RowTheme => "Tema",
-        SheetText::SubTheme => "Ada ve bu pencere hemen değişir",
         SheetText::CaptionClosed => "KAPALI ADA",
         SheetText::PreviewNote => "Önizleme küçültülmüş; ada üstündeki hali 200 x 32.",
         SheetText::RowStrip => "Şerit",
@@ -44,7 +41,6 @@ pub fn text(t: SheetText) -> &'static str {
         }
         SheetText::RowAutostart => "Windows ile başlat",
         SheetText::SubAutostart => "Windows'ta oturum açınca Plith kendiliğinden açılır",
-        SheetText::RowVersion => "Sürüm",
         SheetText::RowFile => "Ayar dosyası",
         SheetText::RowData => "Veri",
         SheetText::SubData => {
