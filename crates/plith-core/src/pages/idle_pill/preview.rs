@@ -4,22 +4,20 @@ use super::{IdleFacts, idle_pill};
 use crate::draw::DisplayList;
 use crate::settings::IdleLook;
 
-/// The `look` preview of `facts` while the weather setting is `weather`. A Karot preview shows
-/// the weather beside the clock; with the weather off it shows the clock only, whatever happens
-/// to play or sound at the moment, so the tile reads the same every time the window opens.
+/// The `look` preview of `facts` while the weather setting is `weather`: the real resting pill
+/// with the weather words cleared when it is off, so the preview shows what the island shows
+/// (the Karot falls back to the playing title or the sound).
 #[must_use]
 pub fn preview_pill(look: IdleLook, facts: &IdleFacts, weather: bool) -> DisplayList {
-    if weather || look != IdleLook::Karot {
+    if weather {
         return idle_pill(look, facts);
     }
-    let bare = IdleFacts {
+    let dry = IdleFacts {
         turn: None,
         now_sky: None,
-        playing: None,
-        sound: None,
         ..facts.clone()
     };
-    idle_pill(look, &bare)
+    idle_pill(look, &dry)
 }
 
 #[cfg(test)]
@@ -61,8 +59,18 @@ mod tests {
         let on = words(&preview_pill(IdleLook::Karot, &facts(), true));
         assert!(on.contains(&"9° BULUTLU".to_owned()), "{on:?}");
         assert!(on.contains(&"14:05".to_owned()));
-        let off = words(&preview_pill(IdleLook::Karot, &facts(), false));
-        assert_eq!(off, vec!["14:05".to_owned()], "the clock only");
+        // Off: exactly the pill the island draws for the same facts with no weather.
+        let mut dry = facts();
+        dry.turn = None;
+        dry.now_sky = None;
+        let off = preview_pill(IdleLook::Karot, &facts(), false);
+        assert_eq!(off, idle_pill(IdleLook::Karot, &dry));
+        let off = words(&off);
+        assert!(!off.contains(&"9° BULUTLU".to_owned()), "{off:?}");
+        assert!(
+            off.contains(&"Song".to_owned()),
+            "the title fallback: {off:?}"
+        );
     }
 
     #[test]

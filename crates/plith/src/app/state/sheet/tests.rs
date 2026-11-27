@@ -145,7 +145,7 @@ fn previews_show_the_title_while_its_scroll_runs() {
 }
 
 #[test]
-fn the_karot_preview_shows_the_clock_only_while_the_weather_is_off() {
+fn the_karot_preview_matches_the_pill_while_the_weather_is_off() {
     let facts = long_title_facts(None);
     let karot = IdleLook::ALL
         .iter()
@@ -163,6 +163,8 @@ fn the_karot_preview_shows_the_clock_only_while_the_weather_is_off() {
     let on = static_previews(&facts, true);
     assert!(texts(&on[karot]).len() > 1, "the title beside the clock");
     let off = static_previews(&facts, false);
-    assert_eq!(texts(&off[karot]), vec!["10:05".to_owned()]);
+    // No weather in the facts: the preview is the pill itself, title fallback included.
+    assert_eq!(off[karot].as_ref(), &idle_pill(IdleLook::Karot, &facts));
+    assert!(texts(&off[karot]).len() > 1, "the title beside the clock");
     assert_eq!(off[1..], on[1..], "the other looks are the same");
 }
