@@ -70,8 +70,9 @@ fn sl_square_greys_unreachable() {
     assert!(rr >= 250 && rg >= 250 && rb >= 250, "the corner is white");
     let [b, g, r, a] = px(&art, 199, 0);
     assert_eq!(a, 255);
-    let want = |raw: u8, grey: f64| (f64::from(raw) * 0.3 + grey * 0.7).round() as u8;
-    assert_eq!([r, g, b], [want(rr, 43.0), want(rg, 40.0), want(rb, 36.0)]);
+    // Integer form of round(raw * 0.3 + grey * 0.7).
+    let want = |raw: u8, grey: u32| u8::try_from((u32::from(raw) * 3 + grey * 7 + 5) / 10).unwrap();
+    assert_eq!([r, g, b], [want(rr, 43), want(rg, 40), want(rb, 36)]);
     // Bottom: black passes 3:1 and is untouched.
     let none = sl_square(30.0, 200, 100, &Backdrop::Flat { lums: Vec::new() });
     assert_eq!(px(&art, 100, 99), px(&none, 100, 99));

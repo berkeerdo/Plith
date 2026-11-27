@@ -73,7 +73,7 @@ fn drag_applies_live() {
     let at = (strip.x + strip.w / 4.0, strip.y + 6.0);
     let change = pointer_down(&f, &mut v, &targets, at).expect("a press on the strip applies");
     assert!(dragging(&v));
-    assert_eq!(v.colour_field.as_ref().unwrap().hue.round(), 90.0);
+    assert!((v.colour_field.as_ref().unwrap().hue - 90.0).abs() < 0.5);
     let SettingChange::Accent(theme, Some(AccentPick::Colour(first))) = change else {
         panic!("{change:?}");
     };
@@ -90,7 +90,7 @@ fn drag_applies_live() {
     assert_ne!(hue_only, first);
     let state = v.colour_field.as_ref().unwrap();
     assert_eq!((state.s, state.l), (s_before, l_before));
-    assert_eq!(state.hue.round(), 270.0);
+    assert!((state.hue - 270.0).abs() < 0.5);
     assert!(pointer_up(&mut v));
     assert!(!dragging(&v));
     assert!(pointer_move(&f, &mut v, &targets, top_right).is_none());
@@ -283,7 +283,9 @@ fn the_field_pushes_the_rows_below_it_down() {
         list.nodes
             .iter()
             .filter_map(|n| match n {
-                Node::Stroke { points, .. } if points.len() == 2 && points[0].1 == points[1].1 => {
+                Node::Stroke { points, .. }
+                    if points.len() == 2 && (points[0].1 - points[1].1).abs() < f64::EPSILON =>
+                {
                     Some(points[0].1)
                 }
                 _ => None,
@@ -294,8 +296,8 @@ fn the_field_pushes_the_rows_below_it_down() {
     let open_accent = rules(&open(&f, ColourKind::Accent));
     // One extra rule (the field's own) and the Zemin rule moved down by the field's height.
     assert_eq!(open_accent.len(), closed.len() + 1);
-    let last = |r: &[f64]| r.iter().copied().fold(0.0, f64::max);
-    let grown = last(&open_accent) - last(&closed);
+    let lowest = |r: &[f64]| r.iter().copied().fold(0.0, f64::max);
+    let grown = lowest(&open_accent) - lowest(&closed);
     assert!((120.0..=170.0).contains(&grown), "{grown}");
     // The whole field stays inside the sheet: nothing scrolls.
     let (list, targets) = built(&f, &open(&f, ColourKind::Floor));

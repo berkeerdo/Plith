@@ -55,7 +55,10 @@ fn windows_accent_change_reaches_island() {
     assert_eq!(sent.len(), 1, "one new paint");
     let solved = app.resolved();
     assert_eq!(sent[0].open, solved.open);
-    assert_ne!(sent[0].open.flow, before.flow);
+    assert_ne!(
+        sent[0].open.flow.map(f32::to_bits),
+        before.flow.map(f32::to_bits)
+    );
 }
 
 #[test]
@@ -64,7 +67,10 @@ fn neutral_windows_accent_falls_back() {
     let pack_default = app.resolved().open.flow;
     app.on_windows_accent(Some(rgb("#808080")));
     let resolved = app.resolved();
-    assert_eq!(resolved.open.flow, pack_default);
+    assert_eq!(
+        resolved.open.flow.map(f32::to_bits),
+        pack_default.map(f32::to_bits)
+    );
     assert_eq!(resolved.accent_shift, Shift::Fallback);
 }
 
