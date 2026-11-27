@@ -67,8 +67,8 @@
   - `fits_760_by_560`: every target and node of every section lies inside the window in every language.
   - `rows_are_56`
   - `sidebar_has_brand_not_title`: no `SheetText::Title` node; an `Image` node of 28 DIP.
-- [ ] **Step 2:** `cargo test -p plith-core sheet`. Expected: FAIL. Implement, then PASS. Then `node ~/.claude/bin/heavy-run.mjs -- cargo test --workspace`.
-- [ ] **Step 3:** Commit `feat(sheet): 760 by 560 window and brand sidebar`.
+- [x] **Step 2:** `cargo test -p plith-core sheet`. Expected: FAIL. Implement, then PASS. Then `node ~/.claude/bin/heavy-run.mjs -- cargo test --workspace`.
+- [x] **Step 3:** Commit `feat(sheet): 760 by 560 window and brand sidebar`.
 
 ### Task A3: Boxed segments, real switches, boxed buttons, fixed colours
 **Files:** Modify: `crates/plith-core/src/sheet/controls.rs`, `crates/plith-core/src/draw.rs` (`Ink`), `crates/plith-render/src/palette` resolve site, and their tests.
