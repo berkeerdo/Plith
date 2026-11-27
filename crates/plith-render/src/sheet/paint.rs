@@ -11,7 +11,7 @@ use std::sync::Arc;
 use windows::Win32::Foundation::E_INVALIDARG;
 use windows::Win32::Graphics::Direct2D::{
     D2D1_BITMAP_OPTIONS_CANNOT_DRAW, D2D1_BITMAP_OPTIONS_CPU_READ, D2D1_BITMAP_OPTIONS_TARGET,
-    D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE, ID2D1DeviceContext, ID2D1Image,
+    D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE, ID2D1DeviceContext, ID2D1Factory1, ID2D1Image,
 };
 use windows::core::{Error, Result};
 use windows_numerics::Matrix3x2;
@@ -21,9 +21,18 @@ pub(crate) struct SheetPainter {
     kit: ListKit,
     text: TextSystem,
     palette: Palette,
-    /// Artwork `Node::Image` may name; fixed for the window's life.
+    /// Artwork `Node::Image` may name: what the window opened with, then what `add_art`
+    /// delivered.
     art: Vec<Arc<ArtPixels>>,
+    /// How much of `art` is fixed for the window's life; the rest is delivered and may be pruned.
+    fixed: usize,
+    /// What the kit is rebuilt on when delivered art replaces art it has cached.
+    ctx: ID2D1DeviceContext,
+    factory: ID2D1Factory1,
 }
+
+/// The most delivered artworks kept besides the fixed ones: the oldest go first.
+const DELIVERED_CAP: usize = 8;
 
 impl SheetPainter {
     /// Creates the brushes on `gpu`'s context and a text system of its own; `art` is the
@@ -36,8 +45,42 @@ impl SheetPainter {
             kit: ListKit::new(gpu.context(), gpu.d2d_factory())?,
             text: TextSystem::new()?,
             palette,
+            fixed: art.len(),
             art,
+            ctx: gpu.context().clone(),
+            factory: gpu.d2d_factory().clone(),
         })
+    }
+
+    /// Every artwork the painter knows, for a rebuild on a new device.
+    pub(crate) fn art(&self) -> &[Arc<ArtPixels>] {
+        &self.art
+    }
+
+    /// Adds delivered artwork. Art with an id already known replaces it, and the bitmaps the kit
+    /// cached under that id go (the kit is made new). Only the newest few delivered artworks are
+    /// kept, so the app hands the strip over again with each square.
+    ///
+    /// # Errors
+    /// Returns the failing brush call of the new kit.
+    pub(crate) fn add_art(&mut self, delivered: Vec<Arc<ArtPixels>>) -> Result<()> {
+        let mut replaced = false;
+        for new in delivered {
+            if let Some(at) = self.art.iter().position(|a| a.id == new.id) {
+                replaced |= self.art[at].bgra != new.bgra;
+                self.art.remove(at);
+                if at < self.fixed {
+                    self.fixed -= 1;
+                }
+            }
+            self.art.push(new);
+        }
+        let extra = self.art.len().saturating_sub(self.fixed + DELIVERED_CAP);
+        self.art.drain(self.fixed..self.fixed + extra);
+        if replaced {
+            self.kit = ListKit::new(&self.ctx, &self.factory)?;
+        }
+        Ok(())
     }
 
     /// Switches the colours used by the next `draw`.

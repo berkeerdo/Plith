@@ -19,6 +19,7 @@ pub(super) fn text(t: SheetText, lang: Lang) -> &'static str {
         SheetText::RowAccent | SheetText::SubAccent | SheetText::RowFloor | SheetText::SubFloor => {
             rows(t, lang)
         }
+        SheetText::FieldHint | SheetText::FieldKeys => super::field::text(t, lang),
         _ => notes(t, lang),
     }
 }

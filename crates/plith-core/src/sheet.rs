@@ -12,6 +12,7 @@ use crate::update::UpdateRow;
 use std::sync::Arc;
 
 mod about;
+mod colour_field;
 mod colour_row;
 mod controls;
 mod field;
@@ -24,6 +25,11 @@ mod look;
 mod osd;
 pub(crate) mod preview;
 
+pub use colour_field::art::{FieldArt, field_art_spec, square_art, strip_art};
+pub use colour_field::{
+    FieldPart, FieldState, close_field, dragging, focus_hex, open_field, pointer_down,
+    pointer_move, pointer_up, sync_field,
+};
 pub use colour_row::ColourKind;
 pub use colour_row::facts::{ColourPicks, PackFacts, colour_facts};
 pub use field::{FIELD_MAX, FieldOutcome, TextField};
@@ -144,6 +150,9 @@ pub struct SheetView {
     /// The row whose dropdown list is open. Only one overlay is open at a time: opening one
     /// clears the others.
     pub open_list: Option<u8>,
+    /// The custom colour field under the Vurgu or Zemin row. Only one overlay is open at a
+    /// time: opening it closes the list, and opening the list closes it.
+    pub colour_field: Option<FieldState>,
     /// The city field being edited.
     pub field: TextField,
     /// Whether the caret is shown now. Core has no clock: the window flips it (about every half
@@ -177,8 +186,12 @@ pub enum SheetAction {
     UpdateCheck,
     /// Download and start the installer of the ready update.
     UpdateInstall,
-    /// Open the custom colour field of a colour row. The app ignores it until the field exists.
+    /// Open (or close) the custom colour field of a colour row.
     OpenField(ColourKind),
+    /// A press on the field's square or strip starts a drag; the click itself does nothing.
+    Drag(FieldPart),
+    /// Focus the hex box of the colour field.
+    FocusHex,
 }
 
 /// A clickable rectangle.
@@ -217,7 +230,7 @@ pub fn sheet_build(facts: &SheetFacts, view: &SheetView) -> (DisplayList, Vec<Sh
     layout::chrome(&mut p, facts, view);
     match view.section {
         Section::General => general::build(&mut p, facts, view),
-        Section::Look => look::build(&mut p, facts),
+        Section::Look => look::build(&mut p, facts, view),
         Section::Idle => idle::build(&mut p, facts, view),
         Section::Osd => osd::build(&mut p, facts),
         Section::About => about::build(&mut p, facts),
@@ -229,7 +242,7 @@ pub fn sheet_build(facts: &SheetFacts, view: &SheetView) -> (DisplayList, Vec<Sh
     }
     for t in targets
         .iter()
-        .filter(|t| t.action != SheetAction::CloseList)
+        .filter(|t| !matches!(t.action, SheetAction::CloseList | SheetAction::Drag(_)))
     {
         if view.focus == Some(t.id) {
             nodes.push(outline(t.rect, Ink::Ink));

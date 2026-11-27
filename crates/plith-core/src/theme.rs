@@ -7,6 +7,7 @@ use crate::draw::Ink;
 
 pub mod builtin;
 pub mod colour;
+pub mod field;
 #[cfg(test)]
 mod fixtures;
 pub mod pack;

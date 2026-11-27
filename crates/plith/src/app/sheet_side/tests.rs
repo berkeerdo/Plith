@@ -303,3 +303,5 @@ fn the_language_list_opens_picks_and_closes() {
     assert_eq!(steps, vec![Step::Redraw]);
     assert_eq!(view.open_list, None);
 }
+
+mod field;

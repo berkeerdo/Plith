@@ -209,6 +209,8 @@ fn on_button_up(state: &State, hwnd: HWND, lparam: LPARAM) {
             f64::from(y) / scale,
         ));
     }
+    // After the click, so a drag that ends outside the client area still ends.
+    state.emit(SheetEvent::Up);
 }
 
 fn on_key_down(state: &State, hwnd: HWND, wparam: WPARAM, lparam: LPARAM) {
@@ -276,6 +278,8 @@ fn handle(state: &State, hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -
             state.pressed.set(true);
             // SAFETY: captures the mouse for this window so the release arrives here.
             let _ = unsafe { SetCapture(hwnd) };
+            let (x, y) = point(state, lparam);
+            state.emit(SheetEvent::Down(x, y));
         }
         WM_LBUTTONUP => on_button_up(state, hwnd, lparam),
         WM_CAPTURECHANGED => state.pressed.set(false),

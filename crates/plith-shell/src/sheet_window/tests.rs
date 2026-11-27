@@ -151,9 +151,22 @@ fn a_click_is_a_release_inside_after_a_press_here() {
     send(WM_LBUTTONDOWN, at(10, 10));
     send(WM_LBUTTONUP, at(10, 10));
     assert_eq!(clicks(), 1);
-    // Press then release outside the client area: nothing.
+    // The press and the release are told too, for drags: Down, then Click, then Up.
+    let order: Vec<&str> = events
+        .borrow()
+        .iter()
+        .filter_map(|e| match e {
+            SheetEvent::Down(..) => Some("down"),
+            SheetEvent::Click(..) => Some("click"),
+            SheetEvent::Up => Some("up"),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(order, ["down", "click", "up"]);
+    // Press then release outside the client area: no click, but the drag still ends.
     send(WM_LBUTTONDOWN, at(10, 10));
     send(WM_LBUTTONUP, at(-5, 10));
     assert_eq!(clicks(), 1);
+    assert!(matches!(events.borrow().last(), Some(SheetEvent::Up)));
     window.close();
 }

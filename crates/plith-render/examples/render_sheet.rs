@@ -15,6 +15,8 @@ mod cards;
 mod colour;
 #[path = "render_sheet/facts.rs"]
 mod facts;
+#[path = "render_sheet/field.rs"]
+mod field;
 #[path = "common/png.rs"]
 mod png;
 
@@ -186,6 +188,7 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
             }
             if section == Section::Look {
                 colour::render(&dir, &facts, lang)?;
+                field::render(&dir, &facts, lang)?;
             }
             let (list, _) = sheet_build(&facts, &view);
             // The About icon is also checked at 250 %, where the 256 px tile is scaled up.

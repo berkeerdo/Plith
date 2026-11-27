@@ -2,12 +2,12 @@
 
 use crate::settings::Settings;
 use crate::sheet::SheetFacts;
-use crate::theme::colour::Rgb;
+use crate::theme::colour::{Backdrop, Rgb};
 use crate::theme::pack::{Floor, Pack};
 use crate::theme::registry::{AccentPick, Picks, Registry, ResolvedTheme, ThemeId};
 
 /// The active pack as the colour rows see it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct PackFacts {
     /// The pack's own accent: the default square of the Vurgu row.
     pub flow_default: Rgb,
@@ -20,6 +20,9 @@ pub struct PackFacts {
     /// The pack's own floor colour: the default square of the Zemin row (the mean colour of a
     /// material floor).
     pub floor_default: Rgb,
+    /// What the open face of the pack is read against: the backdrop the custom colour field
+    /// greys its square by.
+    pub backdrop: Backdrop,
 }
 
 impl PackFacts {
@@ -33,6 +36,7 @@ impl PackFacts {
             flow_adjustable: false,
             floor_adjustable: false,
             floor_default: Rgb([0, 0, 0]),
+            backdrop: Backdrop::Flat { lums: Vec::new() },
         }
     }
 
@@ -49,6 +53,7 @@ impl PackFacts {
             flow_adjustable: pack.flow_adjustable,
             floor_adjustable: pack.floor_adjustable,
             floor_default,
+            backdrop: pack.backdrop(&pack.open),
         }
     }
 }

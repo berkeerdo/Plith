@@ -232,7 +232,7 @@ impl App {
             Step::UpdateCheck => self.check_update_now(),
             Step::UpdateInstall => self.install_update(),
             Step::Resize(width_px, height_px, scale) => {
-                if let Some(side) = &self.sheet.side {
+                if let Some(side) = self.sheet.side.as_mut() {
                     side.resize(width_px, height_px, scale);
                 }
             }

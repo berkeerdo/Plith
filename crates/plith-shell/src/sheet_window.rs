@@ -54,7 +54,14 @@ pub enum SheetEvent {
     Move(f64, f64),
     /// The pointer left the client area.
     Leave,
-    /// The left button went down at `(x, y)`.
+    /// The left button went down at `(x, y)`. A press that starts a drag is told here; the
+    /// release still sends [`SheetEvent::Click`] (inside the client area) and then
+    /// [`SheetEvent::Up`].
+    Down(f64, f64),
+    /// A press that began in this window was released, wherever the pointer is. It follows the
+    /// `Click` of that release, when there is one.
+    Up,
+    /// The left button was released at `(x, y)` inside the client area, after a press here.
     Click(f64, f64),
     /// A key the sheet understands.
     Key(SheetKey),

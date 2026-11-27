@@ -150,9 +150,10 @@ pub(super) fn modal(mut items: Vec<SheetTarget>) -> Vec<SheetTarget> {
 }
 
 /// Opens the list of `row` with focus on the picked item. Any other overlay state is cleared
-/// here (there is none yet; a colour field will clear itself here too).
+/// here: the colour field closes, its pick stays.
 pub fn open_list(facts: &SheetFacts, view: &mut SheetView, row: u8) {
     view.open_list = Some(row);
+    view.colour_field = None;
     let pick = SheetAction::Change(SettingChange::Lang(facts.settings.lang.clone()));
     let targets = sheet_build(facts, view).1;
     view.focus = targets

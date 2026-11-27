@@ -6,8 +6,9 @@ use crate::app::card_art::all_card_art;
 use plith_core::draw::{DisplayList, TextStyle};
 use plith_core::settings::change::SettingChange;
 use plith_core::sheet::{
-    KeyOutcome, SheetAction, SheetFacts, SheetTarget, SheetView, close_list, commit_field,
-    focus_field, on_key, open_list, sheet_build, sheet_hit,
+    KeyOutcome, SheetAction, SheetFacts, SheetTarget, SheetView, close_field, close_list,
+    commit_field, focus_field, focus_hex, on_key, open_field, open_list, sheet_build, sheet_hit,
+    sync_field,
 };
 use plith_core::theme::Palette;
 use plith_render::TextMeasure;
@@ -54,9 +55,9 @@ pub fn blank() -> DisplayList {
 #[must_use]
 pub fn field_focused(view: &SheetView, targets: &[SheetTarget]) -> bool {
     view.focus.is_some_and(|focus| {
-        targets
-            .iter()
-            .any(|t| t.id == focus && t.action == SheetAction::FocusField)
+        targets.iter().any(|t| {
+            t.id == focus && matches!(t.action, SheetAction::FocusField | SheetAction::FocusHex)
+        })
     })
 }
 
@@ -69,8 +70,15 @@ pub fn route(
     targets: &[SheetTarget],
 ) -> Vec<Step> {
     match event {
-        SheetEvent::Move(x, y) => hover(view, sheet_hit(targets, x, y).map(|t| t.id)),
+        SheetEvent::Move(x, y) => {
+            let mut steps = hover(view, sheet_hit(targets, x, y).map(|t| t.id));
+            steps.extend(field::moved(facts, view, targets, (x, y)));
+            steps
+        }
         SheetEvent::Leave => hover(view, None),
+        SheetEvent::Down(x, y) => field::down(facts, view, targets, (x, y)),
+        SheetEvent::Up => field::released(view),
+        SheetEvent::Click(..) if field::is_drag_release(view) => Vec::new(),
         SheetEvent::Click(x, y) => click(facts, view, sheet_hit(targets, x, y)),
         SheetEvent::Key(key) => match on_key(facts, view, key) {
             KeyOutcome::Redraw => vec![Step::Redraw],
@@ -121,6 +129,16 @@ fn click(facts: &SheetFacts, view: &mut SheetView, hit: Option<&SheetTarget>) ->
         steps.push(Step::Redraw);
         return steps;
     }
+    if let Some(hex) = hit.filter(|t| t.action == SheetAction::FocusHex) {
+        if view.focus == Some(hex.id) {
+            return Vec::new();
+        }
+        let mut steps = commit(view);
+        view.focus = Some(hex.id);
+        focus_hex(view);
+        steps.push(Step::Redraw);
+        return steps;
+    }
     let had_focus = view.focus.is_some();
     let mut steps = commit(view);
     match hit {
@@ -135,11 +153,13 @@ fn click(facts: &SheetFacts, view: &mut SheetView, hit: Option<&SheetTarget>) ->
 fn act(facts: &SheetFacts, view: &mut SheetView, action: SheetAction, steps: &mut Vec<Step>) {
     match action {
         SheetAction::Section(section) => {
+            close_field(view);
             view.section = section;
             steps.push(Step::Redraw);
         }
         SheetAction::Change(change) => {
             close_list(view);
+            sync_field(facts, view, &change);
             steps.push(Step::Change(change));
         }
         SheetAction::OpenList(row) => {
@@ -158,8 +178,16 @@ fn act(facts: &SheetFacts, view: &mut SheetView, action: SheetAction, steps: &mu
         SheetAction::Autostart(on) => steps.push(Step::Autostart(on)),
         SheetAction::UpdateCheck => steps.push(Step::UpdateCheck),
         SheetAction::UpdateInstall => steps.push(Step::UpdateInstall),
-        // The custom colour field is a later task; the click does nothing yet.
-        SheetAction::OpenField(_) => {}
+        SheetAction::OpenField(kind) => {
+            open_field(facts, view, kind);
+            steps.push(Step::Redraw);
+        }
+        // The press already started the drag; the click that follows does nothing.
+        SheetAction::Drag(_) => {}
+        SheetAction::FocusHex => {
+            focus_hex(view);
+            steps.push(Step::Redraw);
+        }
     }
 }
 
@@ -197,6 +225,10 @@ pub struct SheetSide {
     has_icon: bool,
     /// Set by the render thread when it ends on an error.
     dead: Arc<AtomicBool>,
+    /// Pixels per DIP of the window now.
+    scale: f64,
+    /// The colour field art the render thread has.
+    field_art: field::Delivered,
 }
 
 /// What opening the window needs besides the facts.
@@ -276,6 +308,8 @@ impl SheetSide {
             panicked,
             dead,
             has_icon,
+            scale,
+            field_art: None,
         })
     }
 
@@ -332,7 +366,10 @@ impl SheetSide {
     }
 
     /// Hands the client size to the render thread.
-    pub fn resize(&self, width_px: u32, height_px: u32, scale: f64) {
+    pub fn resize(&mut self, width_px: u32, height_px: u32, scale: f64) {
+        if scale.is_finite() && scale > 0.0 {
+            self.scale = scale;
+        }
         if let Some(render) = &self.render {
             render.resize(width_px, height_px, scale);
         }
@@ -353,6 +390,10 @@ impl SheetSide {
     /// Rebuilds the list and the targets when stale and publishes a list not yet published.
     pub fn publish(&mut self, facts: &SheetFacts) {
         self.build(facts);
+        if let Some(render) = &self.render {
+            // The art goes first: the list may name it.
+            field::deliver(render, &mut self.field_art, facts, &self.view, self.scale);
+        }
         if let (Some(list), Some(render)) = (self.pending.take(), &self.render) {
             render.publish(Arc::new(list));
         }
@@ -398,6 +439,7 @@ impl SheetSide {
     }
 }
 
+mod field;
 mod icon;
 
 #[cfg(test)]

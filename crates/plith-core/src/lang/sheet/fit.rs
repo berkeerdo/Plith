@@ -25,6 +25,8 @@ const SECTION_W: f64 = 120.0;
 const BUTTON_W: f64 = 150.0;
 /// Room of the update state caption, as laid out in the About section.
 const STATE_W: f64 = 260.0;
+/// Room of the keys line of the custom colour field: its right column.
+const FIELD_W: f64 = 310.0;
 /// Room of a sub line in a row with no control on its right (the data row).
 const WIDE_W: f64 = 560.0;
 
@@ -191,6 +193,7 @@ pub fn places(lang: Lang) -> Vec<Place> {
         let dip = match id {
             S::Caption | S::CaptionClosed => LINE_W,
             S::WordAllSettings | S::WordCheck | S::WordInstall => BUTTON_W,
+            S::FieldKeys => FIELD_W,
             _ => WORD_W,
         };
         out.push(place(id, lang, TextStyle::Label, dip));

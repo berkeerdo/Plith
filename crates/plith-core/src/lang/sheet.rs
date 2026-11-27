@@ -6,6 +6,7 @@ mod colour;
 mod de;
 mod en;
 mod es;
+mod field;
 #[doc(hidden)]
 pub mod fit;
 mod fr;
@@ -186,11 +187,15 @@ pub enum SheetText {
     FloorFixed,
     /// Line of the accent row on a pack that fixes its accent.
     AccentFixed,
+    /// The hint in the custom colour field.
+    FieldHint,
+    /// The keys line of the custom colour field.
+    FieldKeys,
 }
 
 impl SheetText {
     /// Every variant, for exhaustive checks.
-    pub const ALL: [SheetText; 83] = [
+    pub const ALL: [SheetText; 85] = [
         SheetText::WindowTitle,
         SheetText::Caption,
         SheetText::SectionGeneral,
@@ -274,6 +279,8 @@ impl SheetText {
         SheetText::FloorRefused,
         SheetText::FloorFixed,
         SheetText::AccentFixed,
+        SheetText::FieldHint,
+        SheetText::FieldKeys,
     ];
 
     /// Whether the string is drawn in the upper-cased caption style (`Label`), so its copy is
@@ -311,6 +318,7 @@ impl SheetText {
                 | SheetText::WordInstall
                 | SheetText::WordCustom
                 | SheetText::WordReset
+                | SheetText::FieldKeys
         )
     }
 }

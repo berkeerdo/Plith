@@ -45,6 +45,7 @@ type Size = (u32, u32, f64);
 /// What the owner handed over since the thread last looked: the newest only.
 #[derive(Default)]
 struct Inbox {
+    art: Vec<Arc<ArtPixels>>,
     list: Option<Arc<DisplayList>>,
     size: Option<Size>,
     palette: Option<Palette>,
@@ -53,6 +54,7 @@ struct Inbox {
 
 /// What `Shared::wait` took out of the inbox.
 struct Arrived {
+    art: Vec<Arc<ArtPixels>>,
     list: Option<Arc<DisplayList>>,
     size: Option<Size>,
     palette: Option<Palette>,
@@ -81,7 +83,11 @@ impl Shared {
     /// Blocks until something arrives; `None` on stop.
     fn wait(&self) -> Option<Arrived> {
         let mut inbox = self.lock();
-        while !inbox.stop && inbox.list.is_none() && inbox.size.is_none() && inbox.palette.is_none()
+        while !inbox.stop
+            && inbox.list.is_none()
+            && inbox.size.is_none()
+            && inbox.palette.is_none()
+            && inbox.art.is_empty()
         {
             inbox = self
                 .bell
@@ -93,6 +99,7 @@ impl Shared {
             return None;
         }
         Some(Arrived {
+            art: std::mem::take(&mut inbox.art),
             list: inbox.list.take(),
             size: inbox.size.take(),
             palette: inbox.palette.take(),
@@ -145,6 +152,18 @@ impl SheetRender {
     /// Hands over a new list; a list not yet painted is replaced (latest wins).
     pub fn publish(&self, list: Arc<DisplayList>) {
         self.shared.post(|inbox| inbox.list = Some(list));
+    }
+
+    /// Delivers artwork the lists may name from now on (the custom colour field's square and
+    /// strip). Art with an id the renderer has replaces it; the last list is painted again.
+    /// Hand it over before the list that names it.
+    pub fn set_art(&self, art: Vec<Arc<ArtPixels>>) {
+        self.shared.post(|inbox| {
+            for new in art {
+                inbox.art.retain(|a| a.id != new.id);
+                inbox.art.push(new);
+            }
+        });
     }
 
     /// Switches the colours; the last list is painted again in them (nothing when none has
@@ -310,11 +329,18 @@ fn run(mut stack: Stack, config: &SheetConfig, shared: &Shared) -> Result<(), St
             palette = next;
             stack.painter.set_palette(next);
         }
+        let delivered = !arrived.art.is_empty();
+        if delivered {
+            stack
+                .painter
+                .add_art(arrived.art)
+                .map_err(|e| format!("sheet renderer cannot take new art: {e}"))?;
+        }
         let fresh = arrived.list.is_some();
         if fresh {
             list = arrived.list;
         }
-        if !resized && !fresh && !recolored {
+        if !resized && !fresh && !recolored && !delivered {
             continue;
         }
         let painted = match stack.frame(size, resized, list.as_deref()) {
@@ -322,8 +348,9 @@ fn run(mut stack: Stack, config: &SheetConfig, shared: &Shared) -> Result<(), St
             Err(error) if !rebuilt => {
                 rebuilt = true;
                 // The old target must go first: a window takes one composition target.
+                let art = stack.painter.art().to_vec();
                 drop(stack);
-                stack = Stack::new(config.hwnd, size, palette, &config.art)
+                stack = Stack::new(config.hwnd, size, palette, &art)
                     .map_err(|e| format!("sheet renderer rebuild failed after {error}: {e}"))?;
                 stack
                     .frame(size, false, list.as_deref())
