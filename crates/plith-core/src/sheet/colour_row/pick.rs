@@ -228,10 +228,12 @@ fn words(kind: ColourKind, id: &ThemeId, set: bool) -> Vec<(Word, SheetAction)> 
 pub(super) fn draw(p: &mut Page, row: u8, t: f64, kind: ColourKind, facts: &SheetFacts) -> f64 {
     let id = &facts.settings.theme;
     let now = current(kind, facts);
-    let (default, swatches): (Rgb, &[Rgb]) = match kind {
+    let (default, offered): (Rgb, &[Rgb]) = match kind {
         ColourKind::Accent => (facts.pack.flow_default, &facts.pack.swatches),
         ColourKind::Floor => (facts.pack.floor_default, &[]),
     };
+    // The default square already stands for the pack colour: a swatch of it would repeat it.
+    let swatches: Vec<Rgb> = offered.iter().copied().filter(|c| *c != default).collect();
     let words = words(kind, id, now != Current::Pack);
     let lang = p.lang;
     let caption = move |w: Word| {
@@ -255,13 +257,14 @@ pub(super) fn draw(p: &mut Page, row: u8, t: f64, kind: ColourKind, facts: &Shee
         items: Vec::new(),
     };
     let default_action = change(kind, id, None, false);
-    line.square(p, default, now == Current::Pack, default_action);
+    let on_default = now == Current::Pack || now == Current::Colour(default);
+    line.square(p, default, on_default, default_action);
     line.separator(p);
-    for &c in swatches {
+    for &c in &swatches {
         let action = change(kind, id, Some(c), false);
         line.square(p, c, now == Current::Colour(c), action);
     }
-    let in_swatches = matches!(now, Current::Colour(c) if swatches.contains(&c));
+    let in_swatches = matches!(now, Current::Colour(c) if c == default || swatches.contains(&c));
     for (word, action) in words {
         let filled = word == Word::Custom && matches!(now, Current::Colour(_)) && !in_swatches;
         let ring = word == Word::Windows && now == Current::Windows;

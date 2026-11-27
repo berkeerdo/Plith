@@ -103,13 +103,13 @@ fn gece_has_both() {
     let (list, targets) = build(&f);
     let accent = row_targets(&targets, ACCENT_ROW);
     let floor = row_targets(&targets, FLOOR_ROW);
-    // The default square, six swatches and WINDOWS change the accent; ÖZEL opens the field.
+    // The default square, five swatches and WINDOWS change the accent; ÖZEL opens the field.
     let changes = |t: &[&SheetTarget]| {
         t.iter()
             .filter(|t| matches!(t.action, SheetAction::Change(_)))
             .count()
     };
-    assert_eq!(changes(&accent), 8);
+    assert_eq!(changes(&accent), 7);
     assert!(
         accent
             .iter()
@@ -155,8 +155,8 @@ fn serit_has_both_dimmed() {
 fn swatch_click_sets_accent() {
     let mut f = on("gece", |_| {});
     let (_, targets) = build(&f);
-    // Default square, then the swatches in the pack's order: the second swatch is #FFB224.
-    let second = row_targets(&targets, ACCENT_ROW)[2];
+    // Default square, then the swatches (the default lime is not repeated): the first is #FFB224.
+    let second = row_targets(&targets, ACCENT_ROW)[1];
     let action = click(&f, second);
     let want = SettingChange::Accent(id("gece"), Some(AccentPick::Colour(hex("#FFB224"))));
     assert_eq!(action, SheetAction::Change(want));
@@ -168,7 +168,7 @@ fn swatch_click_sets_accent() {
     assert_eq!(f.picks.0, Some(AccentPick::Colour(hex("#FFB224"))));
     // The Windows word picks the Windows accent.
     let (_, targets) = build(&f);
-    let windows = row_targets(&targets, ACCENT_ROW)[7];
+    let windows = row_targets(&targets, ACCENT_ROW)[6];
     assert_eq!(
         click(&f, windows),
         SheetAction::Change(SettingChange::Accent(id("gece"), Some(AccentPick::Windows)))
@@ -295,4 +295,32 @@ fn a_refused_floor_says_so() {
 /// Every text of the list joined, for a line the row wrapped.
 fn prose(list: &DisplayList) -> String {
     texts(list).join(" ")
+}
+
+#[test]
+fn default_is_not_repeated_in_swatches() {
+    let f = on("gece", |_| {});
+    assert!(f.pack.swatches.contains(&f.pack.flow_default));
+    let (list, targets) = build(&f);
+    let squares = list
+        .nodes
+        .iter()
+        .filter(|n| {
+            matches!(n, Node::Fill { ink: Ink::Fixed(c), radius, .. }
+                if (*radius - 3.0).abs() < 1e-9 && Rgb(*c) == f.pack.flow_default)
+        })
+        .count();
+    assert_eq!(squares, 1);
+    let differing = f
+        .pack
+        .swatches
+        .iter()
+        .filter(|c| **c != f.pack.flow_default)
+        .count();
+    let accent_changes = row_targets(&targets, ACCENT_ROW)
+        .into_iter()
+        .filter(|t| matches!(t.action, SheetAction::Change(_)))
+        .count();
+    // The default square, the other swatches and WINDOWS.
+    assert_eq!(accent_changes, 1 + differing + 1);
 }

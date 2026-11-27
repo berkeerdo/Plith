@@ -98,7 +98,7 @@ fn head(p: &mut Page, t: f64, label: (S, Ink), line: (S, Ink), taken: f64) -> f6
         );
     }
     #[allow(clippy::cast_precision_loss)] // a few lines
-    let need = 49.0 + (lines.len() - 1) as f64 * LINE_STEP;
+    let need = 49.0 + (lines.len().saturating_sub(1)) as f64 * LINE_STEP;
     ROW.max(need)
 }
 
