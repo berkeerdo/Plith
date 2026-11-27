@@ -40,9 +40,12 @@ Updated 2026-11-26 (late evening). Rewritten, not appended; old content goes to 
   palette's gradient and border on the island's own outline. Checks: 1759 passed, 1 ignored,
   clippy, fmt, structure. Berke's word on the matte look (vs the old glossy black) is open;
   `docs/design/themes/halka/make-halka.ps1` still writes the dropped pill files.
-- **Next: theme worlds plan 3** (Firn, Kablo, Şerit, settings r2, Sıfırla for migrated
-  colours; spec `specs/2026-11-26-theme-worlds-design.md`). Write the plan first. No release
-  before plan 3.
+- **Next: theme worlds plan 3, written 2026-11-27** (`plans/active/theme-worlds-r3.md`; spec
+  items 3 and 4 in one plan, two merges). Part A `feature/settings-r2` (settings r2, cards,
+  Vurgu, Zemin, Özel, Sıfırla, Windows accent) starts with Task A1: the Görünüm mock for
+  Berke. Part B `feature/theme-worlds` (Firn, Kablo, Şerit) follows Part A's merge. Master's
+  calls listed at the top of the plan (cards crop the open floor since the pill raster is gone;
+  placement as pack data; punch as a renderer rule). No release before plan 3.
 - Release held until parity and the theme worlds (Berke asked 2026-11-26). After plan 3: R7
   parity close (vs WPF 0.3.1, WPF out of `src/`), then public 0.4.0 (0.4.1 tests the update).
 - **New idea (Berke 2026-11-24), not started:** in the Hidden idle look, hover slides down a
