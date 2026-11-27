@@ -3,11 +3,14 @@
 
 use super::{art_for, write_png};
 use plith_core::lang::Lang;
+use plith_core::settings::change::{SettingChange, apply_change};
 use plith_core::sheet::{
     ColourKind, Section, SheetFacts, SheetView, field_art_spec, open_field, sheet_build,
     square_art, strip_art,
 };
-use plith_core::theme::registry::{Registry, ThemeId};
+use plith_core::theme::colour::Rgb;
+use plith_core::theme::field::hsl_of;
+use plith_core::theme::registry::{AccentPick, Registry, ThemeId};
 use plith_render::render_sheet_offscreen;
 use std::path::Path;
 
@@ -23,6 +26,13 @@ pub fn render(
     ] {
         let mut facts = base.clone();
         facts.settings.theme = ThemeId::parse(theme).ok_or("theme id")?;
+        // The pick a drag leaves behind, so the row rings it and ÖZEL is filled as in the app.
+        let pick = Rgb([0x47, 0xA1, 0xE1]);
+        let id = facts.settings.theme.clone();
+        apply_change(
+            &mut facts.settings,
+            SettingChange::Accent(id, Some(AccentPick::Colour(pick))),
+        );
         facts.set_colour(&Registry::builtin(), None);
         let mut view = SheetView {
             section: Section::Look,
@@ -31,9 +41,9 @@ pub fn render(
         open_field(&facts, &mut view, ColourKind::Accent);
         if let Some(state) = view.colour_field.as_mut() {
             // A blue with some knob travel on both axes, so the knobs are not at a corner.
-            (state.hue, state.s, state.l) = (205.0, 0.72, 0.58);
-            let text = state.colour().to_hex();
-            state.hex.load(&text);
+            let (hue, s, l) = hsl_of(pick);
+            (state.hue, state.s, state.l) = (hue, s, l);
+            state.hex.load(&pick.to_hex());
         }
         let spec = field_art_spec(&facts, &view).ok_or("field art")?;
         let (list, _) = sheet_build(&facts, &view);

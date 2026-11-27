@@ -9,7 +9,7 @@ use windows::Win32::UI::HiDpi::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     DispatchMessageW, IsWindow, MSG, PM_REMOVE, PeekMessageW, SendMessageW, TranslateMessage,
-    WM_CLOSE, WM_LBUTTONDOWN, WM_LBUTTONUP,
+    WM_CAPTURECHANGED, WM_CLOSE, WM_LBUTTONDOWN, WM_LBUTTONUP,
 };
 
 fn pump() {
@@ -168,5 +168,23 @@ fn a_click_is_a_release_inside_after_a_press_here() {
     send(WM_LBUTTONUP, at(-5, 10));
     assert_eq!(clicks(), 1);
     assert!(matches!(events.borrow().last(), Some(SheetEvent::Up)));
+    // Capture lost mid-press (another window took it): the press ends with one Up.
+    let ups = || {
+        events
+            .borrow()
+            .iter()
+            .filter(|e| matches!(e, SheetEvent::Up))
+            .count()
+    };
+    let before = ups();
+    send(WM_LBUTTONDOWN, at(10, 10));
+    send(WM_CAPTURECHANGED, LPARAM(0));
+    assert_eq!(ups(), before + 1);
+    // The release that follows is not a press of this window any more: nothing more is told.
+    send(WM_LBUTTONUP, at(10, 10));
+    assert_eq!(ups(), before + 1);
+    // Capture changing with no press held tells nothing.
+    send(WM_CAPTURECHANGED, LPARAM(0));
+    assert_eq!(ups(), before + 1);
     window.close();
 }

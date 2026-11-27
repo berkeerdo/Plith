@@ -282,7 +282,14 @@ fn handle(state: &State, hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -
             state.emit(SheetEvent::Down(x, y));
         }
         WM_LBUTTONUP => on_button_up(state, hwnd, lparam),
-        WM_CAPTURECHANGED => state.pressed.set(false),
+        // Capture taken away mid-press (Alt+Tab, another window): the press ends here, once.
+        // A normal release clears `pressed` before it gives the capture back, so it is not told
+        // twice.
+        WM_CAPTURECHANGED => {
+            if state.pressed.replace(false) {
+                state.emit(SheetEvent::Up);
+            }
+        }
         WM_KEYDOWN => on_key_down(state, hwnd, wparam, lparam),
         WM_CHAR => on_char(state, wparam),
         WM_CLOSE => {

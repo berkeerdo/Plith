@@ -80,11 +80,17 @@ fn drag_applies_live() {
     assert_eq!(theme, gece());
     // The hue moves the next pick: dragging on the square applies each step.
     let top_right = (square.x + square.w - 1.0, square.y + 1.0);
+    let (s_before, l_before) = {
+        let state = v.colour_field.as_ref().unwrap();
+        (state.s, state.l)
+    };
     let moved = pointer_move(&f, &mut v, &targets, (strip.x + 150.0, strip.y + 40.0));
     // A drag started on the strip stays on the strip until the release.
     let hue_only = accent_colour(&moved.expect("a drag moves live"));
     assert_ne!(hue_only, first);
-    assert_eq!(v.colour_field.as_ref().unwrap().s, first_s(&v));
+    let state = v.colour_field.as_ref().unwrap();
+    assert_eq!((state.s, state.l), (s_before, l_before));
+    assert_eq!(state.hue.round(), 270.0);
     assert!(pointer_up(&mut v));
     assert!(!dragging(&v));
     assert!(pointer_move(&f, &mut v, &targets, top_right).is_none());
@@ -98,10 +104,6 @@ fn drag_applies_live() {
     // Outside the part, the pointer clamps to its edge.
     let far = pointer_move(&f, &mut v, &targets, (square.x - 500.0, square.y + 900.0)).unwrap();
     assert_eq!(accent_colour(&far), pick_at(state.hue, 0.0, 0.0));
-}
-
-fn first_s(v: &SheetView) -> f64 {
-    v.colour_field.as_ref().unwrap().s
 }
 
 #[test]
