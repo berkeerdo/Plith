@@ -98,13 +98,13 @@
 - Open, the list is 200 wide, drawn over the rows below, with each language in its own name.
 - Keys: up and down move, Enter picks, Esc closes. A click outside closes without a change.
 
-- [ ] **Step 1: failing tests:**
+- [x] **Step 1: failing tests:**
   - `language_row_is_one_box`
   - `open_list_shows_nine_items`
   - `arrow_enter_picks` (emits `SettingChange::Lang`)
   - `esc_closes_without_change`
   - `click_outside_closes`
-- [ ] **Step 2:** FAIL, then implement, then PASS. Commit `feat(sheet): language list in the window`.
+- [x] **Step 2:** FAIL, then implement, then PASS. Commit `feat(sheet): language list in the window`.
 
 ### Task A5: Idle and About refresh
 **Files:** Modify: `sheet/idle.rs`, `sheet/preview.rs`, `sheet/about.rs` (`ICON_DIP`), `sheet.rs:39-41`, and their tests.
