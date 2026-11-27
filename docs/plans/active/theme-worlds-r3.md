@@ -208,12 +208,12 @@
 - The app stores the value, and on a wake re-runs the theme path (`resolve`, `theme_paint`, `set_theme`, `refresh_sheet`) only when the value changed.
 - A near-neutral Windows accent resolves to the pack default through the existing solve (spec 11).
 
-- [ ] **Step 1: failing tests:**
+- [x] **Step 1: failing tests:**
   - `windows_accent_change_reaches_island` (Review Focus 3: app test with a fake source; `Relayouter` records a new `ThemePaint` with the solved colour)
   - `neutral_windows_accent_falls_back` (`#808080` gives the pack default, `accent_shift == Fallback`)
   - `same_value_no_resend`
   - a live `#[ignore]` test that reads the real value once
-- [ ] **Step 2:** FAIL, then implement, then PASS. `node scripts/check-deps.mjs` passes. Commit `feat(system): follow the windows accent`.
+- [x] **Step 2:** FAIL, then implement, then PASS. `node scripts/check-deps.mjs` passes. Commit `feat(system): follow the windows accent`.
 
 ### Task A10: Render set, Berke's look, merge
 - [ ] **Step 1:** Run `render_sheet` into a fresh folder: every section in tr and de, the language list open, Görünüm for Gece (both rows, field open), Halka (Vurgu, a shifted pick), and a york-migrated user. Inspect every PNG yourself first.
