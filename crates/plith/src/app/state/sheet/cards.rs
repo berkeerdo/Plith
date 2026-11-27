@@ -7,10 +7,9 @@ use plith_core::sheet::{ColourPicks, PackFacts, ThemeCard, card_art_id, colour_f
 use plith_core::theme::registry::{ResolvedTheme, ThemeId};
 
 impl App {
-    /// The colour rows' facts for the active theme. The live Windows accent is not wired yet, so
-    /// a `Windows` pick shows the pack's own colour.
+    /// The colour rows' facts for the active theme; a `Windows` pick follows the live accent.
     pub(super) fn colour_facts(&self) -> (ResolvedTheme, ColourPicks, PackFacts) {
-        colour_facts(&self.registry, &self.settings, None)
+        colour_facts(&self.registry, &self.settings, self.windows_accent)
     }
 
     /// One card per pack of the registry, in its order: the name upper-cased under Turkish rules

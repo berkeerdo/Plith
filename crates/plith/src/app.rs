@@ -1,6 +1,7 @@
 //! Composes the engine slice: process setup, monitor, shell window, render thread, the demo or
 //! idle-check driver, the message loop and a clean shutdown.
 
+mod accent_side;
 mod backstop;
 mod card_art;
 mod feed;
@@ -381,6 +382,7 @@ fn start_sides(
     start_osd(launch, log, shell, app, settings);
     tray_side::start(launch, log, shell, app, settings);
     update_side::start(launch, log, shell, app, settings);
+    accent_side::start(launch, log, shell, app);
     attach_settings_side(launch, log, shell, app, monitor);
 }
 
