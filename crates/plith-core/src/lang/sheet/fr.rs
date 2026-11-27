@@ -65,8 +65,6 @@ pub fn text(t: SheetText) -> &'static str {
         SheetText::WordCity => "VILLE",
         SheetText::WordCelsius => "°C",
         SheetText::WordFahrenheit => "°F",
-        SheetText::WordOn => "ACTIVÉ",
-        SheetText::WordOff => "DÉSACTIVÉ",
         SheetText::WordOpen => "OUVRIR",
         SheetText::WordAllSettings => "TOUS LES RÉGLAGES",
         SheetText::RowUpdate => "Mise à jour",

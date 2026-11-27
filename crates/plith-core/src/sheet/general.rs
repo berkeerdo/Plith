@@ -1,6 +1,6 @@
 //! The General section: language and the page the island opens on.
 
-use super::controls::{Page, word};
+use super::controls::{Page, TOGGLE_W, choice_w, word};
 use super::layout::FIRST_ROW;
 use super::{SheetAction, SheetFacts};
 use crate::lang::Lang;
@@ -26,11 +26,13 @@ pub(super) fn build(p: &mut Page, facts: &SheetFacts) {
             SettingChange::Lang(choice),
         ));
     }
-    let h = p.head(
+    let ctl = choice_w(&words);
+    let h = p.head_beside(
         t,
         p.word(S::RowLanguage),
         Some(p.word(S::SubLanguage)),
         true,
+        ctl,
     );
     t += h + p.choice(0, t, words, true);
     p.rule(t);
@@ -47,26 +49,29 @@ pub(super) fn build(p: &mut Page, facts: &SheetFacts) {
             SettingChange::OpenOn(OpenOn::LastPage),
         ),
     ];
-    let h = p.head(t, p.word(S::RowOpens), Some(p.word(S::SubOpens)), true);
+    let ctl = choice_w(&words);
+    let h = p.head_beside(t, p.word(S::RowOpens), Some(p.word(S::SubOpens)), true, ctl);
     t += h + p.choice(1, t, words, true);
     p.rule(t);
 
-    let h = p.head(
+    let h = p.head_beside(
         t,
         p.word(S::RowAutostart),
         Some(p.word(S::SubAutostart)),
         true,
+        TOGGLE_W,
     );
     let to = SheetAction::Autostart(!facts.autostart);
     p.toggle_to(2, t, facts.autostart, to, true);
     t += h;
     p.rule(t);
 
-    let h = p.head(
+    let h = p.head_beside(
         t,
         p.word(S::RowUpdateCheck),
         Some(p.word(S::SubUpdateCheck)),
         true,
+        TOGGLE_W,
     );
     p.toggle(
         3,

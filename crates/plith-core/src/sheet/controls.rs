@@ -37,6 +37,14 @@ const BUTTON_H: f64 = 30.0;
 const SWITCH: (f64, f64) = (36.0, 20.0);
 /// Side of a switch knob.
 const KNOB: f64 = 12.0;
+/// Room of a row label at most.
+const LABEL_ROOM: f64 = 300.0;
+/// Distance between a row's text and its control.
+pub(super) const HEAD_GAP: f64 = 8.0;
+/// Distance between wrapped lines of a sub line.
+const SUB_STEP: f64 = 15.0;
+/// Width a toggle takes at the right edge, with its hit slack.
+pub(super) const TOGGLE_W: f64 = 40.0;
 /// Travel of the knob from off to on.
 const KNOB_TRAVEL: f64 = 16.0;
 
@@ -117,26 +125,52 @@ impl Page {
         self.stroke(vec![(X, y), (R, y)], Ink::Border);
     }
 
-    /// The label and optional sub line of the row at `t`; returns the row height.
+    /// The label and optional sub line of a row that has no control; returns the row height.
     pub fn head(&mut self, t: f64, label: &str, sub: Option<&str>, live: bool) -> f64 {
+        self.head_beside(t, label, sub, live, 0.0)
+    }
+
+    /// The label and optional sub line of the row at `t` whose control takes the right `ctl` DIP
+    /// of the content column. The label and sub line stay `HEAD_GAP` clear of it: a sub line
+    /// that would reach it wraps by words, and the row grows by the lines it needs. Returns the
+    /// row height.
+    pub fn head_beside(
+        &mut self,
+        t: f64,
+        label: &str,
+        sub: Option<&str>,
+        live: bool,
+        ctl: f64,
+    ) -> f64 {
+        let room = if ctl > 0.0 {
+            R - ctl - HEAD_GAP - X
+        } else {
+            R - X
+        };
         let ink = if live { Ink::Ink } else { Ink::Faint };
         let label_y = if sub.is_some() { t + 10.0 } else { t + 19.0 };
         self.text(
-            rect(X, label_y, 300.0, 18.0),
+            rect(X, label_y, LABEL_ROOM.min(room), 18.0),
             label,
             TextStyle::Name,
             ink,
             Align::Start,
         );
-        if let Some(sub) = sub {
+        let Some(sub) = sub else { return ROW };
+        let lines = wrap_words(sub, room);
+        for (n, line) in lines.iter().enumerate() {
+            #[allow(clippy::cast_precision_loss)] // a few lines
+            let dy = n as f64 * SUB_STEP;
             self.push_text(
-                rect(X, t + 29.0, 360.0, 16.0),
-                sub,
+                rect(X, t + 29.0 + dy, room, 16.0),
+                line,
                 (TextStyle::Body, Ink::Faint),
                 (Align::Start, Trim::Middle),
             );
         }
-        ROW
+        #[allow(clippy::cast_precision_loss)] // a few lines
+        let need = 49.0 + (lines.len() - 1) as f64 * SUB_STEP;
+        ROW.max(need)
     }
 
     fn target(&mut self, r: Rect, id: FocusId, action: SheetAction) {
@@ -244,7 +278,7 @@ impl Page {
             ink: knob,
         });
         if live {
-            let hit = rect(R - 40.0, t + 16.0, 40.0, CELL_H);
+            let hit = rect(R - TOGGLE_W, t + 16.0, TOGGLE_W, CELL_H);
             self.target(hit, FocusId::Row(row, 0), to);
         }
     }
@@ -252,7 +286,7 @@ impl Page {
     /// A button box at the right edge, at least 60 wide and wider for a long word. Returns its
     /// width, so a caption can sit to its left.
     pub fn button(&mut self, row: u8, ctl: u8, t: f64, word: &str, action: SheetAction) -> f64 {
-        let w = (chars(word) * ADVANCE + 2.0 * BUTTON_PAD + 2.0).max(60.0);
+        let w = button_w(word);
         let r = rect(R - w, t + 13.0, w, BUTTON_H);
         self.bordered(r, BOX_RADIUS, true);
         self.text(
@@ -300,6 +334,51 @@ impl Page {
         }
         self.target(r, FocusId::Row(id.0, id.1), SheetAction::FocusField);
     }
+}
+
+/// Estimated advance of one `Body` character (sans 12), above the real average so that an
+/// estimated line is never shorter than the drawn one.
+pub(super) const BODY_ADVANCE: f64 = 6.6;
+
+/// Estimated width of a `Body` line.
+#[allow(clippy::cast_precision_loss)] // a few characters
+pub(super) fn body_w(text: &str) -> f64 {
+    text.chars().count() as f64 * BODY_ADVANCE
+}
+
+/// Breaks `text` at spaces into lines of at most `room` estimated DIP; a word wider than the
+/// room keeps a line of its own.
+fn wrap_words(text: &str, room: f64) -> Vec<String> {
+    let mut lines: Vec<String> = vec![String::new()];
+    for word in text.split(' ') {
+        let line = lines.last_mut().expect("never empty");
+        if line.is_empty() {
+            word.clone_into(line);
+        } else if body_w(&format!("{line} {word}")) > room {
+            lines.push(word.to_owned());
+        } else {
+            line.push(' ');
+            line.push_str(word);
+        }
+    }
+    lines
+}
+
+/// Width of the widest segment box of a choice group, wrapped as `choice` wraps it.
+pub(super) fn choice_w(words: &[Word]) -> f64 {
+    let widths: Vec<f64> = words.iter().map(|w| cell_w(&w.text)).collect();
+    wrap(&widths).iter().map(|l| box_w(l)).fold(0.0, f64::max)
+}
+
+/// Width of a segment box around cells of the given widths.
+#[allow(clippy::cast_precision_loss)] // a handful of cells
+fn box_w(cells: &[f64]) -> f64 {
+    cells.iter().sum::<f64>() + CELL_GAP * cells.len().saturating_sub(1) as f64 + 2.0 * BOX_INSET
+}
+
+/// Width of a button box around a caption.
+pub(super) fn button_w(word: &str) -> f64 {
+    (chars(word) * ADVANCE + 2.0 * BUTTON_PAD + 2.0).max(60.0)
 }
 
 /// Number of characters of a caption.

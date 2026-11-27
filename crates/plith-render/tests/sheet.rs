@@ -277,3 +277,38 @@ fn fixed_ink_draws_its_colour() {
         }
     }
 }
+
+#[test]
+fn row_heads_fit_the_room_left_of_their_controls_in_every_language() {
+    let mut measure = TextMeasure::new().unwrap();
+    for lang in Lang::ALL {
+        for section in Section::ALL {
+            let view = SheetView {
+                section,
+                ..SheetView::default()
+            };
+            let (list, _) = sheet_build(&facts::sheet_facts(lang), &view);
+            for n in &list.nodes {
+                let Node::Text {
+                    rect, text, style, ..
+                } = n
+                else {
+                    continue;
+                };
+                let head = matches!(style, TextStyle::Name | TextStyle::Body)
+                    && (rect.x - 204.0).abs() < 1e-9
+                    && rect.y > 80.0
+                    && !(section == Section::Idle && rect.y < 172.0)
+                    && !text.contains(char::from(92));
+                if head {
+                    let w = measure.width(text, *style);
+                    assert!(
+                        w <= rect.w,
+                        "{lang:?} {section:?} {text:?}: {w} > {}",
+                        rect.w
+                    );
+                }
+            }
+        }
+    }
+}

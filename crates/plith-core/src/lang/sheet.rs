@@ -131,10 +131,6 @@ pub enum SheetText {
     WordCelsius,
     /// Choice: degrees Fahrenheit.
     WordFahrenheit,
-    /// Switch state: on.
-    WordOn,
-    /// Switch state: off.
-    WordOff,
     /// Button: open.
     WordOpen,
     /// Button: all settings.
@@ -167,7 +163,7 @@ pub enum SheetText {
 
 impl SheetText {
     /// Every variant, for exhaustive checks.
-    pub const ALL: [SheetText; 72] = [
+    pub const ALL: [SheetText; 70] = [
         SheetText::WindowTitle,
         SheetText::Caption,
         SheetText::SectionGeneral,
@@ -224,8 +220,6 @@ impl SheetText {
         SheetText::WordCity,
         SheetText::WordCelsius,
         SheetText::WordFahrenheit,
-        SheetText::WordOn,
-        SheetText::WordOff,
         SheetText::WordOpen,
         SheetText::WordAllSettings,
         SheetText::RowUpdate,
@@ -265,8 +259,6 @@ impl SheetText {
                 | SheetText::WordCity
                 | SheetText::WordCelsius
                 | SheetText::WordFahrenheit
-                | SheetText::WordOn
-                | SheetText::WordOff
                 | SheetText::WordOpen
                 | SheetText::WordAllSettings
                 | SheetText::StateUpdateCurrent

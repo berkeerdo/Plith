@@ -109,3 +109,66 @@ fn button_is_boxed() {
     assert!(inside(inner, text));
     assert!(w >= 60.0);
 }
+
+#[allow(clippy::cast_precision_loss)] // a few characters
+fn est_label_w(text: &str) -> f64 {
+    // Name is sans 14; this stays above its real average advance.
+    text.chars().count() as f64 * 8.0
+}
+
+#[test]
+fn row_heads_stay_clear_of_their_controls() {
+    use crate::draw::TextStyle;
+    use crate::settings::LocationMode;
+    use crate::sheet::tests::{facts_in, view};
+    use crate::sheet::{Section, sheet_build};
+    for lang in Lang::ALL {
+        let mut f = facts_in(lang);
+        f.settings.location = LocationMode::City;
+        for section in Section::ALL {
+            let (list, targets) = sheet_build(&f, &view(section));
+            for n in &list.nodes {
+                let Node::Text {
+                    rect, text, style, ..
+                } = n
+                else {
+                    continue;
+                };
+                let head = matches!(style, TextStyle::Name | TextStyle::Body)
+                    && (rect.x - X).abs() < 1e-9
+                    && rect.y > 80.0
+                    && !(section == Section::Idle && rect.y < 172.0)
+                    && **text != f.settings_path;
+                if !head {
+                    continue;
+                }
+                let est = if *style == TextStyle::Name {
+                    est_label_w(text)
+                } else {
+                    body_w(text)
+                };
+                assert!(
+                    est <= rect.w,
+                    "{lang:?} {section:?} {text:?} {est} > {}",
+                    rect.w
+                );
+                for t in &targets {
+                    let r = t.rect;
+                    let same_row = rect.y < r.y + r.h && r.y < rect.y + rect.h;
+                    if same_row && r.x > X {
+                        assert!(
+                            rect.x + rect.w + HEAD_GAP <= r.x + BOX_INSET + 1e-9,
+                            "{lang:?} {section:?} {text:?} runs into {r:?}"
+                        );
+                    }
+                    if same_row && r.x <= X {
+                        assert!(
+                            r.x + r.w <= rect.x || rect.y + rect.h <= r.y,
+                            "{lang:?} {section:?} {text:?} over {r:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+}

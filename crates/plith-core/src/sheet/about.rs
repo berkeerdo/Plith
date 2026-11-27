@@ -1,6 +1,7 @@
 //! The About section: the app icon with name, version and build date, then the settings file
 //! and the data sources.
 
+use super::controls::button_w;
 use super::controls::{Page, rect};
 use super::layout::{FIRST_ROW, R, X};
 use super::{ICON_ART, ICON_DIP, SheetAction, SheetFacts};
@@ -20,13 +21,15 @@ pub(super) fn build(p: &mut Page, facts: &SheetFacts) {
     let mut t = FIRST_ROW + ICON_DIP + HEADER_GAP;
     p.rule(t);
 
-    let h = p.head(t, p.word(S::RowFile), Some(&facts.settings_path), true);
     let open = p.word(S::WordOpen);
+    let ctl = button_w(open);
+    let h = p.head_beside(t, p.word(S::RowFile), Some(&facts.settings_path), true, ctl);
     p.button(1, 0, t, open, SheetAction::OpenFolder);
     t += h;
     p.rule(t);
 
-    let h = p.head(t, p.word(S::RowUpdate), None, true);
+    let widest = button_w(p.word(S::WordCheck)).max(button_w(p.word(S::WordInstall)));
+    let h = p.head_beside(t, p.word(S::RowUpdate), None, true, widest + 8.0 + STATE_W);
     update_state(p, t, facts.update);
     t += h;
     p.rule(t);

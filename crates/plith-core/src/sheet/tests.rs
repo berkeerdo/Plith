@@ -589,14 +589,19 @@ fn wrapped_language_line_clears_the_sub_line() {
     for lang in [Lang::De, Lang::Tr] {
         let (list, targets) = sheet_build(&facts_in(lang), &view(Section::General));
         let sub = crate::lang::sheet::sheet_text(crate::lang::sheet::SheetText::SubLanguage, lang);
-        let sub_rect = list
+        let sub_rects: Vec<Rect> = list
             .nodes
             .iter()
-            .find_map(|n| match n {
-                Node::Text { rect, text, .. } if &**text == sub => Some(*rect),
+            .filter_map(|n| match n {
+                Node::Text { rect, text, .. }
+                    if rect.y > 90.0 && rect.y < 140.0 && sub.contains(&**text) =>
+                {
+                    Some(*rect)
+                }
                 _ => None,
             })
-            .expect("sub line drawn");
+            .collect();
+        assert!(!sub_rects.is_empty(), "sub line drawn");
         let lang_rects = targets
             .iter()
             .filter(|t| matches!(t.action, SheetAction::Change(SettingChange::Lang(_))))
@@ -605,7 +610,9 @@ fn wrapped_language_line_clears_the_sub_line() {
         let first_y = lang_rects.iter().map(|r| r.y).fold(f64::MAX, f64::min);
         assert!(lang_rects.iter().any(|r| r.y > first_y), "{lang:?} wraps");
         for r in lang_rects.iter().filter(|r| r.y > first_y) {
-            assert!(!overlaps(*r, sub_rect), "{lang:?} {r:?} over {sub_rect:?}");
+            for sub_rect in &sub_rects {
+                assert!(!overlaps(*r, *sub_rect), "{lang:?} {r:?} over {sub_rect:?}");
+            }
         }
     }
 }

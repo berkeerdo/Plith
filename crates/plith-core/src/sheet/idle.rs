@@ -1,6 +1,6 @@
 //! The Idle section: the six look previews and the welcome view settings.
 
-use super::controls::{FieldMark, Page, Word, rect, word};
+use super::controls::{FieldMark, Page, TOGGLE_W, Word, choice_w, rect, word};
 use super::layout::{R, X};
 use super::preview::pill_preview;
 use super::{SheetAction, SheetFacts, SheetView};
@@ -89,7 +89,8 @@ fn previews(p: &mut Page, facts: &SheetFacts) {
 
 /// The span, head and unit choice rows, which have no sub line of their own besides the text.
 fn choice_row(p: &mut Page, t: f64, row: u8, label: S, sub: Option<S>, words: Vec<Word>) -> f64 {
-    let h = p.head(t, p.word(label), sub.map(|s| p.word(s)), true);
+    let ctl = choice_w(&words);
+    let h = p.head_beside(t, p.word(label), sub.map(|s| p.word(s)), true, ctl);
     let t = t + h + p.choice(row, t, words, true);
     p.rule(t);
     t
@@ -172,7 +173,7 @@ fn toggle_rows(p: &mut Page, cfg: &Settings, mut t: f64) -> f64 {
         ),
     ];
     for (row, label, sub, on, to) in rows {
-        let height = p.head(t, p.word(label), Some(p.word(sub)), true);
+        let height = p.head_beside(t, p.word(label), Some(p.word(sub)), true, TOGGLE_W);
         p.toggle(row, t, on, to, true);
         t += height;
         p.rule(t);
@@ -188,15 +189,17 @@ fn location_row(p: &mut Page, facts: &SheetFacts, view: &SheetView, mut t: f64) 
         (S::WordIp, LocationMode::Ip),
         (S::WordCity, LocationMode::City),
     ];
-    let words = modes
+    let words: Vec<_> = modes
         .into_iter()
         .map(|(id, m)| word(p.word(id), s.location == m, SettingChange::Location(m)))
         .collect();
-    let h = p.head(
+    let ctl = choice_w(&words);
+    let h = p.head_beside(
         t,
         p.word(S::RowLocation),
         Some(p.word(S::SubLocation)),
         true,
+        ctl,
     );
     let extra = p.choice(5, t, words, true);
     t += h + extra;
