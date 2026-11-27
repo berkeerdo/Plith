@@ -133,14 +133,14 @@
 - A card is the `Image`, then the name (upper-cased) and the blurb in the UI language (fallback `en`) below.
 - Selected: a solid `Ink` border and a `FloorHigh` fill. A click emits `SettingChange::Theme(id)`. Each card is a focus target `Row(0, k)`.
 
-- [ ] **Step 1: failing tests:**
+- [x] **Step 1: failing tests:**
   - `five_slots_for_registry_cards` (cards come from `facts.themes` in registry order; two today)
   - `selected_card_has_ink_border`
   - `card_click_switches_theme`
   - `card_art_is_whole_floor` (Halka card centre pixel within 12 levels of `floor.mean`; the bottom corner pixel is transparent)
   - `gece_card_is_gradient`
   - fit test: every pack name and blurb fits the card width in every language (wrap to two lines allowed)
-- [ ] **Step 2:** FAIL, then implement, then PASS. Commit `feat(sheet): theme cards`.
+- [x] **Step 2:** FAIL, then implement, then PASS. Commit `feat(sheet): theme cards`.
 
 ### Task A7: Vurgu and Zemin rows with Sıfırla
 **Files:**
