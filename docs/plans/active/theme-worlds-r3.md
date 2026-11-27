@@ -287,7 +287,7 @@
   - `halka_frames_unchanged` (the pixels of the existing Halka render fixture)
 - [ ] **Step 2:** FAIL, then implement, then PASS through `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith-render`. Commit `feat(render): edge, placed overlays and feed`.
 
-- [ ] **Step 3 (Berke 2026-11-27, A10 look):** `card_art` composes the open rest: the floor, then the edge and the overlays at `Placement` with `MaterialLayers::open(sig)` alpha and `dy`, scaled to the thumbnail. Test `halka_card_shows_rings` (a ring pixel differs from `floor.mean` by more than 12 levels). Commit `feat(app): cards show the open island`.
+- [ ] **Step 3 (A10 look, 2026-11-27):** `card_art` composes the open rest: the floor, then the edge and the overlays at `Placement` with `MaterialLayers::open(sig)` alpha and `dy`, scaled to the thumbnail. Halka rests with its rings faded out, so its card stays the plain fabric; the edge packs (Firn, Kablo, Şerit) show their edge. Tests `edge_pack_card_shows_edge` (a 1 x 1 fake pack: a bottom pixel is the edge colour) and `halka_card_unchanged`. Commit `feat(app): cards show the open rest`.
 ### Task B4: Punch flow style
 **Files:**
 - Create: `crates/plith-render/src/punch.rs` and its test file.
