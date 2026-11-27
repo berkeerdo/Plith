@@ -185,7 +185,7 @@
 - The hex box applies only on a full `#RRGGBB` (or `RRGGBB`) with Enter. Esc closes and re-applies `before` (or `None`).
 - Regenerate the field art only when the hue or the backdrop changes.
 
-- [ ] **Step 1: failing tests:**
+- [x] **Step 1: failing tests:**
   - `hue_strip_ends_red`
   - `sl_square_greys_unreachable` (Halka backdrop: the white corner is greyed, the black corner is not)
   - `pick_at_round_trips_hex`
@@ -194,7 +194,7 @@
   - `esc_restores_previous`
   - `enter_applies_valid_hex`
   - `sl_square_120_px_under_2_ms` (release, `#[ignore]` locally; it times one 2x regeneration)
-- [ ] **Step 2:** FAIL, then implement, then PASS. Commit `feat(sheet): custom colour field`.
+- [x] **Step 2:** FAIL, then implement, then PASS. Commit `feat(sheet): custom colour field`.
 
 ### Task A9: Windows accent, live
 **Files:**
