@@ -28,6 +28,10 @@ fn previews_in_two_rows_of_three() {
     let (list, targets) = sheet_build(&facts(), &view(Section::Idle));
     let cells = preview_targets(&targets);
     let width = (layout::R - layout::X - 20.0) / 3.0;
+    assert!(
+        cells[3].y >= cells[0].y + cells[0].h + 4.0 - 1e-9,
+        "rows keep a gap"
+    );
     for (i, c) in cells.iter().enumerate() {
         assert!((c.w - width).abs() < 1e-9, "cell {i} is {} wide", c.w);
         let (col, row) = (i % 3, i / 3);
@@ -48,23 +52,27 @@ fn previews_in_two_rows_of_three() {
             _ => None,
         })
         .collect();
-    assert_eq!(insets, vec![0.84; 6]);
+    assert_eq!(insets, vec![0.76; 6]);
 }
 
 #[test]
-fn the_selected_preview_is_boxed_and_filled_without_a_square() {
+fn the_selected_preview_sits_on_a_soft_tile_and_no_cell_is_framed() {
     let (list, targets) = sheet_build(&facts(), &view(Section::Idle));
-    let cell = preview_targets(&targets)[0];
+    let cells = preview_targets(&targets);
+    let cell = cells[0];
     let fill = list.nodes.iter().any(|n| {
-        matches!(n, Node::Fill { rect, ink: Ink::FloorHigh, .. }
-            if (rect.x - cell.x).abs() < 1e-9 && (rect.w - cell.w).abs() < 1e-9)
+        matches!(n, Node::Fill { rect, radius, ink: Ink::FloorHigh }
+            if (rect.x - cell.x).abs() < 1e-9 && (rect.w - cell.w).abs() < 1e-9
+                && (*radius - 6.0).abs() < 1e-9)
     });
-    assert!(fill, "the selected cell has a FloorHigh fill");
-    let border = list.nodes.iter().any(|n| {
-        matches!(n, Node::Stroke { ink: Ink::Ink, points, .. }
-            if (points[0].0 - cell.x - 0.5).abs() < 1e-9)
-    });
-    assert!(border, "the selected cell has an Ink border");
+    assert!(fill, "the selected cell has a rounded FloorHigh tile");
+    for c in &cells {
+        let framed = list.nodes.iter().any(|n| {
+            matches!(n, Node::Stroke { points, .. }
+                if (points[0].0 - c.x - 0.5).abs() < 1e-9 && (points[0].1 - c.y - 0.5).abs() < 1e-9)
+        });
+        assert!(!framed, "cell at {}, {} has a frame", c.x, c.y);
+    }
     let stations = list
         .nodes
         .iter()
@@ -175,42 +183,40 @@ fn the_idle_page_ends_at_or_above_554_in_the_worst_case() {
 }
 
 #[test]
-fn the_caption_sits_four_dip_lower_over_shorter_cells() {
+fn the_grid_has_room_under_the_section_line_and_above_the_rows() {
     let (list, targets) = sheet_build(&facts(), &view(Section::Idle));
-    let caption = list
-        .nodes
-        .iter()
-        .find_map(|n| match n {
-            Node::Text { rect, text, .. } if text.as_ref() == "KAPALI ADA" => Some(*rect),
-            _ => None,
-        })
-        .expect("the caption");
-    assert!((caption.y - 81.0).abs() < 1e-9, "caption at {}", caption.y);
-    let note = list
-        .nodes
-        .iter()
-        .find_map(|n| match n {
-            Node::Text {
-                rect,
-                style: TextStyle::Body,
-                align: crate::draw::Align::End,
-                ..
-            } if rect.y < 90.0 => Some(*rect),
-            _ => None,
-        })
-        .expect("the preview note");
-    assert!((note.y - 79.0).abs() < 1e-9, "note at {}", note.y);
-    for c in preview_targets(&targets) {
-        assert!((c.h - 44.0).abs() < 1e-9, "cell is {} high", c.h);
-    }
+    let all = texts(&list);
+    assert!(!all.contains(&"KAPALI ADA".to_owned()), "no caption line");
     let cells = preview_targets(&targets);
+    let section_line_bottom = 58.0 + 16.0;
     assert!(
-        cells[0].y >= caption.y + caption.h,
-        "cells under the caption"
+        (cells[0].y - (section_line_bottom + 12.0)).abs() < 1e-9,
+        "grid at {}",
+        cells[0].y
     );
     let grid_bottom = cells[3].y + cells[3].h;
     assert!(
-        grid_bottom <= 190.0,
+        grid_bottom <= 190.0 - 6.0,
         "the rows still start at 190: {grid_bottom}"
     );
+    for (i, c) in cells.iter().enumerate() {
+        let caption = list
+            .nodes
+            .iter()
+            .find_map(|n| match n {
+                Node::Text {
+                    rect,
+                    style: TextStyle::Label,
+                    ..
+                } if rect.x > c.x && rect.x < c.x + c.w && rect.y > c.y && rect.y < c.y + c.h => {
+                    Some(*rect)
+                }
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("cell {i} has a caption"));
+        assert!(
+            caption.y + caption.h <= c.y + c.h - 3.0 + 1e-9,
+            "cell {i} caption inside its pad"
+        );
+    }
 }

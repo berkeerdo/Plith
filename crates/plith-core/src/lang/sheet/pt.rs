@@ -21,7 +21,6 @@ pub fn text(t: SheetText) -> &'static str {
         SheetText::RowOpens => "Ao abrir a ilha",
         SheetText::SubOpens => "O que aparece primeiro ao clicar",
         SheetText::CaptionClosed => "ILHA FECHADA",
-        SheetText::PreviewNote => "Prévia reduzida; na ilha ela mede 200 x 32.",
         SheetText::RowStrip => "Faixa",
         SheetText::SubStrip => "Quantas horas as boas-vindas mostram",
         SheetText::RowTopRight => "No alto à direita",

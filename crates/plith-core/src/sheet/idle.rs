@@ -12,8 +12,8 @@ use crate::settings::change::SettingChange;
 use crate::settings::{HeadSlot, IdleLook, LocationMode, RunSpan, Settings, TempUnit};
 use crate::shapes::REST;
 
-/// Scale of a preview inset: 200 x 32 becomes 168 x 26.9.
-const PREVIEW_SCALE: f64 = 0.84;
+/// Scale of a preview inset: 200 x 32 becomes 152 x 24.3.
+const PREVIEW_SCALE: f64 = 0.76;
 /// The looks in preview order, with their names.
 const LOOKS: [(IdleLook, Text); 6] = [
     (IdleLook::Karot, Text::LookKarot),
@@ -23,58 +23,50 @@ const LOOKS: [(IdleLook, Text); 6] = [
     (IdleLook::Plain, Text::LookPlain),
     (IdleLook::Hidden, Text::LookHidden),
 ];
-/// Gap between two preview cells across; down it is half of it.
+/// Gap between two preview cells across.
 const CELL_GAP: f64 = 10.0;
-const CELL_H: f64 = 44.0;
-const CELL_Y: f64 = 96.0;
+/// Gap between the two rows of cells.
+const ROW_GAP: f64 = 4.0;
+/// Room inside a cell around the pill and its caption.
+const CELL_PAD: f64 = 3.0;
+/// Gap between a pill and its caption.
+const CAPTION_GAP: f64 = 4.0;
+const CAPTION_H: f64 = 12.0;
+/// A cell: the pill, its caption under it and the padding around both.
+const CELL_H: f64 = CELL_PAD * 2.0 + REST.height * PREVIEW_SCALE + CAPTION_GAP + CAPTION_H;
+/// Top of the grid, twelve DIP under the section line.
+const CELL_Y: f64 = 86.0;
 /// Where the first rule of the rows sits, under the preview grid.
 const ROWS_Y: f64 = 190.0;
-/// Width the preview note gets on the caption line, right-aligned.
-const NOTE_W: f64 = 300.0;
 
+/// The six previews without frames: a cell is a pill with its name under it, and the chosen
+/// one sits on a soft tile, the way the sidebar marks its section.
 fn previews(p: &mut Page, facts: &SheetFacts) {
-    p.text(
-        rect(X, 81.0, 200.0, 12.0),
-        p.word(S::CaptionClosed),
-        TextStyle::Label,
-        Ink::Faint,
-        Align::Start,
-    );
-    p.text(
-        rect(R - NOTE_W, 79.0, NOTE_W, 16.0),
-        p.word(S::PreviewNote),
-        TextStyle::Body,
-        Ink::Faint,
-        Align::End,
-    );
-    let cell_w = (R - X - 20.0) / 3.0;
+    let cell_w = (R - X - 2.0 * CELL_GAP) / 3.0;
     for (i, (look, name)) in LOOKS.into_iter().enumerate() {
         #[allow(clippy::cast_precision_loss)] // six cells
         let (col, row) = ((i % 3) as f64, (i / 3) as f64);
         let x = X + col * (cell_w + CELL_GAP);
-        let y = CELL_Y + row * (CELL_H + CELL_GAP / 2.0);
+        let y = CELL_Y + row * (CELL_H + ROW_GAP);
         let on = facts.settings.look == look;
         let cell = rect(x, y, cell_w, CELL_H);
         if on {
             p.nodes.push(Node::Fill {
                 rect: cell,
-                radius: 0.0,
+                radius: 6.0,
                 ink: Ink::FloorHigh,
             });
         }
-        p.nodes.push(super::outline(
-            cell,
-            if on { Ink::Ink } else { Ink::Border },
-        ));
         let inset_x = x + (cell_w - REST.width * PREVIEW_SCALE) / 2.0;
         p.nodes.extend(pill_preview(
             look,
             facts.previews[i].clone(),
-            (inset_x, y + 3.0),
+            (inset_x, y + CELL_PAD),
             PREVIEW_SCALE,
         ));
+        let caption_y = y + CELL_PAD + REST.height * PREVIEW_SCALE + CAPTION_GAP;
         p.text(
-            rect(x + 4.0, y + 30.5, cell_w - 8.0, 12.0),
+            rect(x + 4.0, caption_y, cell_w - 8.0, CAPTION_H),
             text(name, facts.lang),
             TextStyle::Label,
             if on { Ink::Ink } else { Ink::Faint },

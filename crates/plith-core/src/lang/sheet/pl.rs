@@ -21,7 +21,6 @@ pub fn text(t: SheetText) -> &'static str {
         SheetText::RowOpens => "Po otwarciu wyspy",
         SheetText::SubOpens => "Co widać jako pierwsze po kliknięciu",
         SheetText::CaptionClosed => "ZAMKNIĘTA WYSPA",
-        SheetText::PreviewNote => "Podgląd pomniejszony; na wyspie ma 200 x 32.",
         SheetText::RowStrip => "Pasek",
         SheetText::SubStrip => "Ile godzin pokazuje powitanie",
         SheetText::RowTopRight => "Prawy górny róg",

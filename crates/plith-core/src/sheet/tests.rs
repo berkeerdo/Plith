@@ -132,7 +132,7 @@ fn idle_rows_in_order() {
     let all = texts(&list);
     let mut at = 0;
     for label in [
-        "KAPALI ADA",
+        "KAROT",
         "\u{15e}erit",
         "Sa\u{11f} \u{fc}st",
         "Bug\u{fc}n \u{e7}alanlar",

@@ -164,7 +164,6 @@ pub fn places(lang: Lang) -> Vec<Place> {
         S::LineAbout,
         S::SubLanguage,
         S::SubOpens,
-        S::PreviewNote,
         S::SubStrip,
         S::SubTopRight,
         S::SubPlayed,

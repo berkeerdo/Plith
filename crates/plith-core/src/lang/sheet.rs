@@ -53,8 +53,6 @@ pub enum SheetText {
     SubOpens,
     /// Caption above the closed island preview.
     CaptionClosed,
-    /// Note under the closed island preview.
-    PreviewNote,
     /// Label of the strip row.
     RowStrip,
     /// Sub line of the strip row.
@@ -187,7 +185,7 @@ pub enum SheetText {
 
 impl SheetText {
     /// Every variant, for exhaustive checks.
-    pub const ALL: [SheetText; 81] = [
+    pub const ALL: [SheetText; 80] = [
         SheetText::WindowTitle,
         SheetText::SectionGeneral,
         SheetText::SectionLook,
@@ -204,7 +202,6 @@ impl SheetText {
         SheetText::RowOpens,
         SheetText::SubOpens,
         SheetText::CaptionClosed,
-        SheetText::PreviewNote,
         SheetText::RowStrip,
         SheetText::SubStrip,
         SheetText::RowTopRight,

@@ -21,7 +21,6 @@ pub fn text(t: SheetText) -> &'static str {
         SheetText::RowOpens => "Ada açılınca",
         SheetText::SubOpens => "Tıklayınca ilk görünen",
         SheetText::CaptionClosed => "KAPALI ADA",
-        SheetText::PreviewNote => "Önizleme küçültülmüş; ada üstündeki hali 200 x 32.",
         SheetText::RowStrip => "Şerit",
         SheetText::SubStrip => "Karşılamada kaç saat görünür",
         SheetText::RowTopRight => "Sağ üst",
