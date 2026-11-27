@@ -114,13 +114,13 @@
 - Location and unit rows exist only while `settings.weather` is on.
 - `ICON_DIP = 56.0`. The update state and its one button share one row (state left, button right).
 
-- [ ] **Step 1: failing tests:**
+- [x] **Step 1: failing tests:**
   - `previews_in_two_rows_of_three`
   - `weather_off_hides_location_and_unit` (rows 5 and 6 absent; focus walk skips them)
   - `weather_on_shows_them`
   - `about_icon_is_56`
   - `update_is_one_row`
-- [ ] **Step 2:** FAIL, then implement, then PASS. Commit `feat(sheet): idle previews and about refresh`.
+- [x] **Step 2:** FAIL, then implement, then PASS. Commit `feat(sheet): idle previews and about refresh`.
 
 ### Task A6: Görünüm cards
 **Files:**
