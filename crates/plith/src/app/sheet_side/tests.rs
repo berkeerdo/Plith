@@ -262,3 +262,36 @@ fn the_about_update_buttons_route_to_the_update_steps() {
         assert_eq!(steps, vec![step]);
     }
 }
+
+#[test]
+fn the_language_list_opens_picks_and_closes() {
+    let facts = facts(Settings::default());
+    let mut view = SheetView {
+        section: Section::General,
+        ..SheetView::default()
+    };
+    let targets = sheet_build(&facts, &view).1;
+    let open = targets
+        .iter()
+        .find(|t| t.action == SheetAction::OpenList(0))
+        .unwrap();
+    assert_eq!(
+        route(click(open), &facts, &mut view, &targets),
+        vec![Step::Redraw]
+    );
+    assert_eq!(view.open_list, Some(0));
+    let targets = sheet_build(&facts, &view).1;
+    // An item picks and closes the list.
+    let (item, change) = first_change(&targets);
+    let steps = route(click(&item), &facts, &mut view, &targets);
+    assert_eq!(steps, vec![Step::Change(change)]);
+    assert_eq!(view.open_list, None);
+    // A click outside closes it without a change.
+    let targets = sheet_build(&facts, &view).1;
+    route(click(open), &facts, &mut view, &targets);
+    assert_eq!(view.open_list, Some(0));
+    let targets = sheet_build(&facts, &view).1;
+    let steps = route(SheetEvent::Click(300.0, 520.0), &facts, &mut view, &targets);
+    assert_eq!(steps, vec![Step::Redraw]);
+    assert_eq!(view.open_list, None);
+}

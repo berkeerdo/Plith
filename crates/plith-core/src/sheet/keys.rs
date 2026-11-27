@@ -4,6 +4,7 @@
 //! [`KeyOutcome`] says. An `Act` is applied exactly like the same action from a click.
 
 use super::field::FieldOutcome;
+use super::list::on_list_key;
 use super::{FocusId, SheetAction, SheetFacts, SheetTarget, SheetView, sheet_build};
 use crate::settings::change::SettingChange;
 
@@ -179,6 +180,9 @@ fn activate(view: &SheetView, targets: &[SheetTarget]) -> KeyOutcome {
 /// Applies one key to the view.
 pub fn on_key(facts: &SheetFacts, view: &mut SheetView, key: SheetKey) -> KeyOutcome {
     let targets = sheet_build(facts, view).1;
+    if view.open_list.is_some() {
+        return on_list_key(view, &targets, &key);
+    }
     if is_field(&targets, view.focus) {
         return in_field(facts, view, &targets, key);
     }

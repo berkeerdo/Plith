@@ -18,12 +18,14 @@ mod general;
 mod idle;
 mod keys;
 mod layout;
+mod list;
 mod look;
 mod osd;
 pub(crate) mod preview;
 
 pub use field::{FIELD_MAX, FieldOutcome, TextField};
 pub use keys::{KeyOutcome, SheetKey, commit_field, focus_field, on_key};
+pub use list::{close_list, open_list};
 
 #[cfg(test)]
 mod tests;
@@ -122,6 +124,9 @@ pub struct SheetView {
     pub focus: Option<FocusId>,
     /// The control under the pointer.
     pub hover: Option<FocusId>,
+    /// The row whose dropdown list is open. Only one overlay is open at a time: opening one
+    /// clears the others.
+    pub open_list: Option<u8>,
     /// The city field being edited.
     pub field: TextField,
     /// Whether the caret is shown now. Core has no clock: the window flips it (about every half
@@ -141,6 +146,10 @@ pub enum SheetAction {
     Section(Section),
     /// Change a setting.
     Change(SettingChange),
+    /// Open the dropdown list of a row.
+    OpenList(u8),
+    /// Close the open dropdown list without a change.
+    CloseList,
     /// Focus the city field.
     FocusField,
     /// Open the settings folder.
@@ -188,14 +197,21 @@ pub fn sheet_build(facts: &SheetFacts, view: &SheetView) -> (DisplayList, Vec<Sh
     let mut p = controls::Page::new(facts.lang);
     layout::chrome(&mut p, facts, view);
     match view.section {
-        Section::General => general::build(&mut p, facts),
+        Section::General => general::build(&mut p, facts, view),
         Section::Look => look::build(&mut p, facts),
         Section::Idle => idle::build(&mut p, facts, view),
         Section::Osd => osd::build(&mut p, facts),
         Section::About => about::build(&mut p, facts),
     }
-    let (mut nodes, targets) = (p.nodes, p.targets);
-    for t in &targets {
+    let (mut nodes, mut targets) = (p.nodes, p.targets);
+    if !p.over.is_empty() {
+        nodes.extend(p.over);
+        targets = list::modal(p.over_targets);
+    }
+    for t in targets
+        .iter()
+        .filter(|t| t.action != SheetAction::CloseList)
+    {
         if view.focus == Some(t.id) {
             nodes.push(outline(t.rect, Ink::Ink));
         } else if view.hover == Some(t.id) {

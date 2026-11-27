@@ -49,6 +49,7 @@ pub fn text(t: SheetText) -> &'static str {
             "Wetter von Open-Meteo, IP-Standort von ipapi.co (nur bei Auswahl), Updates von GitHub"
         }
         SheetText::WordAuto => "AUTOMATISCH",
+        SheetText::NameAuto => "Automatisch",
         SheetText::WordWelcome => "START",
         SheetText::WordLastPage => "ZULETZT",
         SheetText::WordHours3 => "±3 STD",

@@ -5,8 +5,8 @@
 use plith_core::draw::{DisplayList, TextStyle};
 use plith_core::settings::change::SettingChange;
 use plith_core::sheet::{
-    KeyOutcome, SheetAction, SheetFacts, SheetTarget, SheetView, commit_field, focus_field, on_key,
-    sheet_build, sheet_hit,
+    KeyOutcome, SheetAction, SheetFacts, SheetTarget, SheetView, close_list, commit_field,
+    focus_field, on_key, open_list, sheet_build, sheet_hit,
 };
 use plith_core::theme::Palette;
 use plith_render::TextMeasure;
@@ -137,7 +137,18 @@ fn act(facts: &SheetFacts, view: &mut SheetView, action: SheetAction, steps: &mu
             view.section = section;
             steps.push(Step::Redraw);
         }
-        SheetAction::Change(change) => steps.push(Step::Change(change)),
+        SheetAction::Change(change) => {
+            close_list(view);
+            steps.push(Step::Change(change));
+        }
+        SheetAction::OpenList(row) => {
+            open_list(facts, view, row);
+            steps.push(Step::Redraw);
+        }
+        SheetAction::CloseList => {
+            close_list(view);
+            steps.push(Step::Redraw);
+        }
         SheetAction::FocusField => {
             focus_field(facts, view);
             steps.push(Step::Redraw);
@@ -151,6 +162,7 @@ fn act(facts: &SheetFacts, view: &mut SheetView, action: SheetAction, steps: &mu
 
 /// Closing commits a city still being typed, as losing focus does.
 fn close(view: &mut SheetView) -> Vec<Step> {
+    close_list(view);
     let mut steps = commit(view);
     steps.push(Step::Close);
     steps

@@ -103,6 +103,8 @@ pub enum SheetText {
     SubData,
     /// Choice: automatic.
     WordAuto,
+    /// The automatic entry of the language list, in running case.
+    NameAuto,
     /// Choice: the welcome view.
     WordWelcome,
     /// Choice: the last page.
@@ -163,7 +165,7 @@ pub enum SheetText {
 
 impl SheetText {
     /// Every variant, for exhaustive checks.
-    pub const ALL: [SheetText; 70] = [
+    pub const ALL: [SheetText; 71] = [
         SheetText::WindowTitle,
         SheetText::Caption,
         SheetText::SectionGeneral,
@@ -206,6 +208,7 @@ impl SheetText {
         SheetText::RowData,
         SheetText::SubData,
         SheetText::WordAuto,
+        SheetText::NameAuto,
         SheetText::WordWelcome,
         SheetText::WordLastPage,
         SheetText::WordHours3,

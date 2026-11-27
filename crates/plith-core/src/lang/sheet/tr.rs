@@ -51,6 +51,7 @@ pub fn text(t: SheetText) -> &'static str {
             "Hava Open-Meteo'dan, IP konumu ipapi.co'dan (yalnızca seçilirse), güncelleme GitHub'dan"
         }
         SheetText::WordAuto => "OTOMATİK",
+        SheetText::NameAuto => "Otomatik",
         SheetText::WordWelcome => "KARŞILAMA",
         SheetText::WordLastPage => "SON SAYFA",
         SheetText::WordHours3 => "±3 SA",

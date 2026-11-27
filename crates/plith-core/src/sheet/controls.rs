@@ -76,6 +76,10 @@ pub(super) struct FieldMark {
 pub(super) struct Page {
     pub nodes: Vec<Node>,
     pub targets: Vec<SheetTarget>,
+    /// Nodes of an open overlay, drawn after everything else.
+    pub over: Vec<Node>,
+    /// Targets of the open overlay; they replace `targets` while it is open.
+    pub over_targets: Vec<SheetTarget>,
     pub lang: Lang,
 }
 
@@ -84,6 +88,8 @@ impl Page {
         Self {
             nodes: Vec::new(),
             targets: Vec::new(),
+            over: Vec::new(),
+            over_targets: Vec::new(),
             lang,
         }
     }
@@ -207,7 +213,7 @@ impl Page {
     }
 
     /// A rounded box with a 1 DIP border over the floor.
-    fn bordered(&mut self, r: Rect, radius: f64, live: bool) {
+    pub(super) fn bordered(&mut self, r: Rect, radius: f64, live: bool) {
         let border = if live { Ink::Track } else { Ink::FaintTrack };
         self.nodes.push(Node::Fill {
             rect: r,

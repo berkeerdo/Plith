@@ -3,7 +3,7 @@ use crate::draw::{Ink, Node, Rect, TextStyle};
 use crate::lang::sheet::{SheetText, sheet_text};
 use crate::pages::idle_pill::{IdleFacts, idle_pill};
 use crate::pages::pill::{PillFacts, PillState};
-use crate::settings::{FlyoutPref, HeadSlot, IdleLook, LangChoice, LocationMode, RunSpan};
+use crate::settings::{FlyoutPref, HeadSlot, IdleLook, LocationMode, RunSpan};
 
 const LOOKS: [IdleLook; 6] = [
     IdleLook::Karot,
@@ -292,22 +292,6 @@ fn field_shows_the_edit_text_while_focused() {
 }
 
 #[test]
-fn language_choice_wraps_and_picks() {
-    let (list, targets) = sheet_build(&facts(), &view(Section::General));
-    let pick = |c: LangChoice| SheetAction::Change(SettingChange::Lang(c));
-    let auto = target_for(&targets, &pick(LangChoice::Auto)).rect;
-    let pl = target_for(&targets, &pick(LangChoice::Code("pl".into()))).rect;
-    target_for(&targets, &pick(LangChoice::Code("tr".into())));
-    assert!(pl.y > auto.y, "nine words wrap onto a second line");
-    assert!(texts(&list).contains(&"T\u{fc}rk\u{e7}e".to_owned()));
-    let lang_targets = targets
-        .iter()
-        .filter(|t| matches!(t.action, SheetAction::Change(SettingChange::Lang(_))))
-        .count();
-    assert_eq!(lang_targets, 9);
-}
-
-#[test]
 fn about_open_gives_open_folder() {
     let (list, targets) = sheet_build(&facts(), &view(Section::About));
     target_for(&targets, &SheetAction::OpenFolder);
@@ -578,43 +562,6 @@ fn hit_has_no_slack_and_takes_the_first() {
     );
     assert!(sheet_hit(&targets, 15.0, 5.0).is_none());
     assert!(sheet_hit(&targets, 5.0, 10.0).is_none());
-}
-
-fn overlaps(a: Rect, b: Rect) -> bool {
-    a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
-}
-
-#[test]
-fn wrapped_language_line_clears_the_sub_line() {
-    for lang in [Lang::De, Lang::Tr] {
-        let (list, targets) = sheet_build(&facts_in(lang), &view(Section::General));
-        let sub = crate::lang::sheet::sheet_text(crate::lang::sheet::SheetText::SubLanguage, lang);
-        let sub_rects: Vec<Rect> = list
-            .nodes
-            .iter()
-            .filter_map(|n| match n {
-                Node::Text { rect, text, .. }
-                    if rect.y > 90.0 && rect.y < 140.0 && sub.contains(&**text) =>
-                {
-                    Some(*rect)
-                }
-                _ => None,
-            })
-            .collect();
-        assert!(!sub_rects.is_empty(), "sub line drawn");
-        let lang_rects = targets
-            .iter()
-            .filter(|t| matches!(t.action, SheetAction::Change(SettingChange::Lang(_))))
-            .map(|t| t.rect)
-            .collect::<Vec<_>>();
-        let first_y = lang_rects.iter().map(|r| r.y).fold(f64::MAX, f64::min);
-        assert!(lang_rects.iter().any(|r| r.y > first_y), "{lang:?} wraps");
-        for r in lang_rects.iter().filter(|r| r.y > first_y) {
-            for sub_rect in &sub_rects {
-                assert!(!overlaps(*r, *sub_rect), "{lang:?} {r:?} over {sub_rect:?}");
-            }
-        }
-    }
 }
 
 /// The switch fills at the right edge: those with the `Ink` colour.

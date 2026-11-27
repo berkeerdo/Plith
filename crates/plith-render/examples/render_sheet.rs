@@ -17,7 +17,7 @@ mod png;
 use plith_core::draw::ArtPixels;
 use plith_core::lang::Lang;
 use plith_core::setup::Version;
-use plith_core::sheet::{ICON_ART, ICON_DIP, Section, SheetView, sheet_build};
+use plith_core::sheet::{ICON_ART, ICON_DIP, Section, SheetView, open_list, sheet_build};
 use plith_core::theme::registry::{Picks, Registry, ThemeId};
 use plith_core::update::UpdateRow;
 use plith_render::render_sheet_offscreen;
@@ -155,6 +155,17 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
                 section,
                 ..SheetView::default()
             };
+            if section == Section::General {
+                #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+                let side = ICON_DIP.round() as u32;
+                // The General section again with the language list open.
+                let mut open = view.clone();
+                open_list(&facts, &mut open, 0);
+                let (list, _) = sheet_build(&facts, &open);
+                let rows = render_sheet_offscreen(&list, 1.0, palette, &[load_icon(side)?])?;
+                let name = format!("general-open-{}-1x.png", lang.code());
+                write_png(&dir.join(name), &rows, 760, 560)?;
+            }
             let (list, _) = sheet_build(&facts, &view);
             // The About icon is also checked at 250 %, where the 256 px tile is scaled up.
             let scales: &[f64] = if section == Section::About {
