@@ -21,8 +21,9 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 use windows::Win32::UI::WindowsAndMessaging::{
     CREATESTRUCTW, DefWindowProcW, DestroyWindow, GWLP_USERDATA, GetClientRect, GetWindowLongPtrW,
     IsWindow, SIZE_MINIMIZED, SWP_NOACTIVATE, SWP_NOZORDER, SetWindowLongPtrW, SetWindowPos,
-    WM_CAPTURECHANGED, WM_CHAR, WM_CLOSE, WM_DPICHANGED, WM_ERASEBKGND, WM_KEYDOWN, WM_LBUTTONDOWN,
-    WM_LBUTTONUP, WM_MOUSEMOVE, WM_NCCREATE, WM_NCDESTROY, WM_PAINT, WM_SIZE,
+    WA_INACTIVE, WM_ACTIVATE, WM_CAPTURECHANGED, WM_CHAR, WM_CLOSE, WM_DPICHANGED, WM_ERASEBKGND,
+    WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_NCCREATE, WM_NCDESTROY, WM_PAINT,
+    WM_SIZE,
 };
 
 /// Posted by `open` so events queued while the window was being created are delivered from a
@@ -289,6 +290,11 @@ fn handle(state: &State, hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -
             if state.pressed.replace(false) {
                 state.emit(SheetEvent::Up);
             }
+        }
+        // Only the low word says whether the window gained or lost activation; the default
+        // procedure still runs for it.
+        WM_ACTIVATE if wparam.0 & 0xFFFF == WA_INACTIVE as usize => {
+            state.emit(SheetEvent::Deactivated);
         }
         WM_KEYDOWN => on_key_down(state, hwnd, wparam, lparam),
         WM_CHAR => on_char(state, wparam),

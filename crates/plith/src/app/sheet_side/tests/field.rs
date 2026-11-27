@@ -13,7 +13,7 @@ fn look() -> SheetView {
     }
 }
 
-fn target(targets: &[SheetTarget], action: &SheetAction) -> SheetTarget {
+pub(super) fn target(targets: &[SheetTarget], action: &SheetAction) -> SheetTarget {
     targets
         .iter()
         .find(|t| &t.action == action)
@@ -22,7 +22,7 @@ fn target(targets: &[SheetTarget], action: &SheetAction) -> SheetTarget {
 }
 
 /// A view with the Vurgu field open, reached by clicking ÖZEL.
-fn opened(facts: &SheetFacts) -> (SheetView, Vec<SheetTarget>) {
+pub(super) fn opened(facts: &SheetFacts) -> (SheetView, Vec<SheetTarget>) {
     let mut view = look();
     let targets = sheet_build(facts, &view).1;
     let word = target(&targets, &SheetAction::OpenField(ColourKind::Accent));

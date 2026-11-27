@@ -175,3 +175,62 @@ fn every_blurb_wraps_to_at_most_three_lines_inside_the_card() {
         }
     }
 }
+
+#[test]
+fn every_thumbnail_has_a_one_dip_border_outline_that_follows_its_shape() {
+    let f = registry_facts(Lang::Tr);
+    let (list, _) = sheet_build(&f, &view(Section::Look));
+    for card in &f.themes {
+        let image = list
+            .nodes
+            .iter()
+            .find_map(|n| match n {
+                Node::Image { rect, art } if *art == card.art => Some(*rect),
+                _ => None,
+            })
+            .expect("the card's thumbnail");
+        let outlines: Vec<&Vec<(f64, f64)>> = list
+            .nodes
+            .iter()
+            .filter_map(|n| match n {
+                Node::Stroke {
+                    points,
+                    width,
+                    ink: Ink::Border,
+                    dashed: false,
+                } if (*width - 1.0).abs() < EPS
+                    && points.iter().all(|&(x, y)| {
+                        x >= image.x - EPS
+                            && x <= image.x + image.w + EPS
+                            && y >= image.y - EPS
+                            && y <= image.y + image.h + EPS
+                    })
+                    && points.iter().any(|&(x, _)| x < image.x + 1.0) =>
+                {
+                    Some(points)
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(outlines.len(), 1, "{:?}", card.id);
+        let pts = outlines[0];
+        // Closed, with the square top corners and the rounded bottom corners.
+        assert_eq!(pts.first(), pts.last());
+        let near = |p: (f64, f64), x: f64, y: f64| (p.0 - x).abs() < 0.6 && (p.1 - y).abs() < 0.6;
+        assert!(pts.iter().any(|&p| near(p, image.x, image.y)), "top left");
+        assert!(
+            pts.iter().any(|&p| near(p, image.x + image.w, image.y)),
+            "top right"
+        );
+        assert!(
+            !pts.iter().any(|&p| near(p, image.x, image.y + image.h)),
+            "bottom left is round"
+        );
+        assert!(
+            !pts.iter()
+                .any(|&p| near(p, image.x + image.w, image.y + image.h)),
+            "bottom right is round"
+        );
+        assert!(pts.len() > 8, "the corners are arcs");
+    }
+}

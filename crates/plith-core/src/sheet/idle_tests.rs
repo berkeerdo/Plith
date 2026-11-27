@@ -149,3 +149,68 @@ fn target_for_action(targets: &[SheetTarget], a: &SheetAction) -> Rect {
         .expect("target")
         .rect
 }
+
+/// The lowest edge of any rectangle of the Idle page in the worst case: English, weather on
+/// and the city field shown.
+fn idle_bottom(lang: Lang) -> f64 {
+    let mut f = facts_in(lang);
+    f.settings.location = crate::settings::LocationMode::City;
+    f.settings.weather = true;
+    let (list, targets) = sheet_build(&f, &view(Section::Idle));
+    let nodes = list.nodes.iter().filter_map(|n| match n {
+        Node::Fill { rect, .. } | Node::Text { rect, .. } => Some(*rect),
+        _ => None,
+    });
+    nodes
+        .chain(targets.iter().map(|t| t.rect))
+        .filter(|r| r.x >= layout::X - 1.0 && r.h < 200.0)
+        .map(|r| r.y + r.h)
+        .fold(0.0, f64::max)
+}
+
+#[test]
+fn the_idle_page_ends_at_or_above_554_in_the_worst_case() {
+    let bottom = idle_bottom(Lang::En);
+    assert!(bottom <= 554.0 + 1e-9, "ends at {bottom}");
+}
+
+#[test]
+fn the_caption_sits_four_dip_lower_over_shorter_cells() {
+    let (list, targets) = sheet_build(&facts(), &view(Section::Idle));
+    let caption = list
+        .nodes
+        .iter()
+        .find_map(|n| match n {
+            Node::Text { rect, text, .. } if text.as_ref() == "KAPALI ADA" => Some(*rect),
+            _ => None,
+        })
+        .expect("the caption");
+    assert!((caption.y - 81.0).abs() < 1e-9, "caption at {}", caption.y);
+    let note = list
+        .nodes
+        .iter()
+        .find_map(|n| match n {
+            Node::Text {
+                rect,
+                style: TextStyle::Body,
+                align: crate::draw::Align::End,
+                ..
+            } if rect.y < 90.0 => Some(*rect),
+            _ => None,
+        })
+        .expect("the preview note");
+    assert!((note.y - 79.0).abs() < 1e-9, "note at {}", note.y);
+    for c in preview_targets(&targets) {
+        assert!((c.h - 44.0).abs() < 1e-9, "cell is {} high", c.h);
+    }
+    let cells = preview_targets(&targets);
+    assert!(
+        cells[0].y >= caption.y + caption.h,
+        "cells under the caption"
+    );
+    let grid_bottom = cells[3].y + cells[3].h;
+    assert!(
+        grid_bottom <= 190.0,
+        "the rows still start at 190: {grid_bottom}"
+    );
+}

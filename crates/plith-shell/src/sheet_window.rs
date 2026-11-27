@@ -77,6 +77,9 @@ pub enum SheetEvent {
     /// The user asked to close the window (caption button, Alt+F4). It stays alive until the
     /// owner calls [`SheetWindow::close`], after stopping what presents to it.
     Closed,
+    /// The window stopped being the active window (Alt+Tab, a click elsewhere). Gaining
+    /// activation is not told.
+    Deactivated,
 }
 
 /// Handle to the settings window. It lives on the UI thread and is not `Send`. Dropping it

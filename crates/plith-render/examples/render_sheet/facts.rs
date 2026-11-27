@@ -4,7 +4,7 @@
 use plith_core::lang::{Lang, Text, device_kind, text, upper};
 use plith_core::pages::audio::DeviceKind;
 use plith_core::pages::fixtures;
-use plith_core::pages::idle_pill::{IdleFacts, idle_pill, sound_words, weather_words};
+use plith_core::pages::idle_pill::{IdleFacts, preview_pill, sound_words, weather_words};
 use plith_core::settings::{IdleLook, Settings, TempUnit};
 use plith_core::sheet::{SheetFacts, ThemeCard, card_art_id, colour_facts};
 use plith_core::theme::registry::{Registry, ThemeId};
@@ -80,6 +80,11 @@ pub fn idle_facts(lang: Lang) -> IdleFacts {
     }
 }
 
+/// The six previews of `idle` while the weather switch is `weather`.
+pub fn previews(idle: &IdleFacts, weather: bool) -> [Arc<plith_core::draw::DisplayList>; 6] {
+    LOOKS.map(|look| Arc::new(preview_pill(look, idle, weather)))
+}
+
 /// Default settings in `lang`, with the six previews built from [`idle_facts`].
 pub fn sheet_facts(lang: Lang) -> SheetFacts {
     let idle = idle_facts(lang);
@@ -91,7 +96,7 @@ pub fn sheet_facts(lang: Lang) -> SheetFacts {
         picks,
         pack,
         lang,
-        previews: LOOKS.map(|look| Arc::new(idle_pill(look, &idle))),
+        previews: previews(&idle, false),
         version: env!("CARGO_PKG_VERSION"),
         build_date: "2026-11-20",
         flyout_locked: false,

@@ -20,6 +20,9 @@ const SQUARE_RADIUS: f64 = 4.0;
 const GAP: f64 = 6.0;
 /// Width and height of the separator after the pack default.
 const SEPARATOR: (f64, f64) = (1.0, 18.0);
+/// Gap on each side of the separator: the ring of a selected square beside it (4 DIP out) keeps
+/// 4 DIP clear.
+const SEPARATOR_GAP: f64 = 8.0;
 /// How far the ring of the current pick stands outside its item.
 const RING_OUT: f64 = 4.0;
 /// How much rounder the ring is than its item: a 4 DIP square gets a radius 6 ring.
@@ -187,6 +190,7 @@ impl Line {
 
     /// Draws the separator after the pack default.
     fn separator(&mut self, p: &mut Page) {
+        self.x += SEPARATOR_GAP - GAP;
         let at = rect(
             self.x,
             self.t + (ROW - SEPARATOR.1) / 2.0,
@@ -198,7 +202,7 @@ impl Line {
             radius: 0.0,
             ink: Ink::Border,
         });
-        self.x += SEPARATOR.0 + GAP;
+        self.x += SEPARATOR.0 + SEPARATOR_GAP;
     }
 }
 
@@ -250,6 +254,7 @@ pub(super) fn draw(p: &mut Page, row: u8, t: f64, kind: ColourKind, facts: &Shee
     let total = squares as f64 * SQUARE
         + SEPARATOR.0
         + (squares + words.len()) as f64 * GAP
+        + 2.0 * (SEPARATOR_GAP - GAP)
         + words.iter().map(|(w, _)| word_w(caption(*w))).sum::<f64>();
     let mut line = Line {
         x: R - total,

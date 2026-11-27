@@ -324,3 +324,64 @@ fn default_is_not_repeated_in_swatches() {
     // The default square, the other swatches and WINDOWS.
     assert_eq!(accent_changes, 1 + differing + 1);
 }
+
+/// The ring of the default square, the separator and the first swatch's ring edge, as x values.
+#[test]
+fn the_ring_of_a_selected_square_keeps_clear_of_the_separator() {
+    let f = on("gece", |_| {});
+    let (list, targets) = build(&f);
+    let separator = list
+        .nodes
+        .iter()
+        .find_map(|n| match n {
+            Node::Fill {
+                rect,
+                ink: Ink::Border,
+                radius,
+            } if (rect.w - 1.0).abs() < 1e-9
+                && (rect.h - 18.0).abs() < 1e-9
+                && *radius == 0.0
+                && rect.y > 200.0 =>
+            {
+                Some(*rect)
+            }
+            _ => None,
+        })
+        .expect("the Vurgu separator");
+    let row = row_targets(&targets, ACCENT_ROW);
+    // Targets carry 2 DIP of slack around their square.
+    let default = row[0].rect;
+    let first_swatch = row[1].rect;
+    let ring_right = default.x + default.w - 2.0 + 4.0;
+    let ring_left_of_next = first_swatch.x + 2.0 - 4.0;
+    assert!(
+        separator.x - ring_right >= 3.0 - 1e-9,
+        "default ring to separator: {}",
+        separator.x - ring_right
+    );
+    assert!(
+        ring_left_of_next - (separator.x + separator.w) >= 3.0 - 1e-9,
+        "separator to the next ring: {}",
+        ring_left_of_next - (separator.x + separator.w)
+    );
+    assert!(
+        has_ring(&list, default),
+        "the default square wears its ring"
+    );
+}
+
+fn has_ring(list: &DisplayList, target: Rect) -> bool {
+    let square = Rect {
+        x: target.x + 2.0,
+        y: target.y + 2.0,
+        w: target.w - 4.0,
+        h: target.h - 4.0,
+    };
+    let ring = Rect {
+        x: square.x - 4.0,
+        y: square.y - 4.0,
+        w: square.w + 8.0,
+        h: square.h + 8.0,
+    };
+    has_fill(list, ring, Ink::Ink)
+}

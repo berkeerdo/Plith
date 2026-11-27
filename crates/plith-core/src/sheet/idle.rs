@@ -25,8 +25,8 @@ const LOOKS: [(IdleLook, Text); 6] = [
 ];
 /// Gap between two preview cells across; down it is half of it.
 const CELL_GAP: f64 = 10.0;
-const CELL_H: f64 = 46.0;
-const CELL_Y: f64 = 92.0;
+const CELL_H: f64 = 44.0;
+const CELL_Y: f64 = 96.0;
 /// Where the first rule of the rows sits, under the preview grid.
 const ROWS_Y: f64 = 190.0;
 /// Width the preview note gets on the caption line, right-aligned.
@@ -34,14 +34,14 @@ const NOTE_W: f64 = 300.0;
 
 fn previews(p: &mut Page, facts: &SheetFacts) {
     p.text(
-        rect(X, 77.0, 200.0, 12.0),
+        rect(X, 81.0, 200.0, 12.0),
         p.word(S::CaptionClosed),
         TextStyle::Label,
         Ink::Faint,
         Align::Start,
     );
     p.text(
-        rect(R - NOTE_W, 75.0, NOTE_W, 16.0),
+        rect(R - NOTE_W, 79.0, NOTE_W, 16.0),
         p.word(S::PreviewNote),
         TextStyle::Body,
         Ink::Faint,
@@ -70,11 +70,11 @@ fn previews(p: &mut Page, facts: &SheetFacts) {
         p.nodes.extend(pill_preview(
             look,
             facts.previews[i].clone(),
-            (inset_x, y + 4.0),
+            (inset_x, y + 3.0),
             PREVIEW_SCALE,
         ));
         p.text(
-            rect(x + 4.0, y + 32.0, cell_w - 8.0, 12.0),
+            rect(x + 4.0, y + 30.5, cell_w - 8.0, 12.0),
             text(name, facts.lang),
             TextStyle::Label,
             if on { Ink::Ink } else { Ink::Faint },

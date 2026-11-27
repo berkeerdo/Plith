@@ -9,6 +9,7 @@ use crate::sheet::layout::{R, X};
 use crate::sheet::{FocusId, SheetAction, SheetFacts, ThemeCard};
 
 pub mod art;
+mod outline;
 
 /// Cards per row.
 const SLOTS: usize = 5;
@@ -96,10 +97,12 @@ fn card_at(p: &mut Page, card: &ThemeCard, blurb: &[String], at: Rect, on: bool)
         ink: fill,
     });
     let (x, mut y) = (at.x + PAD, at.y + PAD);
+    let thumb = rect(x, y, CARD_THUMB_W, CARD_THUMB_H);
     p.nodes.push(Node::Image {
-        rect: rect(x, y, CARD_THUMB_W, CARD_THUMB_H),
+        rect: thumb,
         art: card.art,
     });
+    p.nodes.push(outline::thumb_outline(thumb));
     y += CARD_THUMB_H + STACK_GAP;
     let name_ink = if on { Ink::Ink } else { Ink::Muted };
     p.text(

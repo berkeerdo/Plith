@@ -4,12 +4,14 @@
 use super::*;
 use crate::handles::hwnd_of;
 use std::cell::RefCell;
+use windows::Win32::Foundation::WPARAM;
 use windows::Win32::UI::HiDpi::{
     DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetProcessDpiAwarenessContext,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     DispatchMessageW, IsWindow, MSG, PM_REMOVE, PeekMessageW, SendMessageW, TranslateMessage,
-    WM_CAPTURECHANGED, WM_CLOSE, WM_LBUTTONDOWN, WM_LBUTTONUP,
+    WA_ACTIVE, WA_CLICKACTIVE, WA_INACTIVE, WM_ACTIVATE, WM_CAPTURECHANGED, WM_CLOSE,
+    WM_LBUTTONDOWN, WM_LBUTTONUP,
 };
 
 fn pump() {
@@ -186,5 +188,41 @@ fn a_click_is_a_release_inside_after_a_press_here() {
     // Capture changing with no press held tells nothing.
     send(WM_CAPTURECHANGED, LPARAM(0));
     assert_eq!(ups(), before + 1);
+    window.close();
+}
+
+#[test]
+fn losing_activation_is_told_and_gaining_it_is_not() {
+    let events: Rc<RefCell<Vec<SheetEvent>>> = Rc::default();
+    let sink = Rc::clone(&events);
+    let window = SheetWindow::open_with(
+        0,
+        "Plith test",
+        Box::new(move |event| sink.borrow_mut().push(event)),
+        Box::new(|_| {}),
+        (false, true),
+    )
+    .expect("hidden window opens");
+    pump();
+    let hwnd = hwnd_of(window.hwnd());
+    let count = || {
+        events
+            .borrow()
+            .iter()
+            .filter(|e| matches!(e, SheetEvent::Deactivated))
+            .count()
+    };
+    let send = |state: usize| {
+        // SAFETY: the window is ours and alive.
+        unsafe { SendMessageW(hwnd, WM_ACTIVATE, Some(WPARAM(state)), None) };
+    };
+    send(WA_ACTIVE as usize);
+    send(WA_CLICKACTIVE as usize);
+    assert_eq!(count(), 0, "gaining activation tells nothing");
+    send(WA_INACTIVE as usize);
+    assert_eq!(count(), 1, "Alt+Tab away tells once");
+    // The minimized flag in the high word does not hide the low word's state.
+    send(WA_INACTIVE as usize | (1 << 16));
+    assert_eq!(count(), 2);
     window.close();
 }

@@ -97,6 +97,7 @@ pub fn route(
             scale,
         } => vec![Step::Resize(width_px, height_px, scale)],
         SheetEvent::Closed => close(view),
+        SheetEvent::Deactivated => deactivate::route(facts, view),
     }
 }
 
@@ -439,6 +440,7 @@ impl SheetSide {
     }
 }
 
+mod deactivate;
 mod field;
 mod icon;
 

@@ -136,10 +136,33 @@ fn previews_show_the_title_while_its_scroll_runs() {
     let karot = IdleLook::ALL.iter().position(|l| *l == IdleLook::Karot);
     let live = idle_pill(IdleLook::Karot, &running);
     assert!(has_live(&live), "the real pill scrolls");
-    let previews = static_previews(&running);
+    let previews = static_previews(&running, true);
     assert!(previews.iter().all(|list| !has_live(list)));
     assert_eq!(
         previews[karot.unwrap()].as_ref(),
         &idle_pill(IdleLook::Karot, &long_title_facts(None))
     );
+}
+
+#[test]
+fn the_karot_preview_shows_the_clock_only_while_the_weather_is_off() {
+    let facts = long_title_facts(None);
+    let karot = IdleLook::ALL
+        .iter()
+        .position(|l| *l == IdleLook::Karot)
+        .unwrap();
+    let texts = |list: &DisplayList| -> Vec<String> {
+        list.nodes
+            .iter()
+            .filter_map(|n| match n {
+                plith_core::draw::Node::Text { text, .. } => Some(text.to_string()),
+                _ => None,
+            })
+            .collect()
+    };
+    let on = static_previews(&facts, true);
+    assert!(texts(&on[karot]).len() > 1, "the title beside the clock");
+    let off = static_previews(&facts, false);
+    assert_eq!(texts(&off[karot]), vec!["10:05".to_owned()]);
+    assert_eq!(off[1..], on[1..], "the other looks are the same");
 }

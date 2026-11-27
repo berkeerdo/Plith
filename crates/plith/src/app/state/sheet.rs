@@ -40,7 +40,7 @@ const CARET_MS: u32 = 530;
 type Wake = Arc<dyn Fn() + Send + Sync>;
 
 /// What the six previews were built from, and the previews.
-type Previews = (IdleFacts, [Arc<DisplayList>; 6]);
+type Previews = (IdleFacts, bool, [Arc<DisplayList>; 6]);
 
 /// The facts a list was last built with, besides the previews: the settings, the language, a
 /// failed save and the start with Windows switch.
@@ -334,16 +334,13 @@ impl App {
         let Some(facts) = self.feed.as_ref().and_then(Feed::idle_facts) else {
             return false;
         };
-        if self
-            .sheet
-            .previews
-            .as_ref()
-            .is_some_and(|(f, _)| f == facts)
-        {
+        let weather = self.settings.weather;
+        let (shown, now) = (self.sheet.previews.as_ref(), (facts, weather));
+        if shown.is_some_and(|(f, w, _)| (f, *w) == now) {
             return false;
         }
-        let lists = static_previews(facts);
-        self.sheet.previews = Some((facts.clone(), lists));
+        let lists = static_previews(facts, weather);
+        self.sheet.previews = Some((facts.clone(), weather, lists));
         true
     }
 
@@ -355,7 +352,7 @@ impl App {
             .map_or_else(|| language_of(&self.settings), Feed::lang);
         let previews = self.sheet.previews.as_ref().map_or_else(
             || std::array::from_fn(|_| Arc::new(blank())),
-            |(_, lists)| lists.clone(),
+            |(_, _, lists)| lists.clone(),
         );
         let (resolved, picks, pack) = self.colour_facts();
         SheetFacts {

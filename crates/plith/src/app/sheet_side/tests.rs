@@ -304,4 +304,5 @@ fn the_language_list_opens_picks_and_closes() {
     assert_eq!(view.open_list, None);
 }
 
+mod deactivate;
 mod field;

@@ -168,6 +168,7 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         let mut facts = facts::sheet_facts(lang);
         facts.update = update;
         facts.settings.weather = weather;
+        facts.previews = facts::previews(&facts::idle_facts(lang), weather);
         facts.settings.theme = theme.clone();
         facts.set_colour(&Registry::builtin(), None);
         // Turkish shows the Windows start switch off, German on, so one run covers both.
