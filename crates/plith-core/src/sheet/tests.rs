@@ -4,6 +4,7 @@ use crate::lang::sheet::{SheetText, sheet_text};
 use crate::pages::idle_pill::{IdleFacts, idle_pill};
 use crate::pages::pill::{PillFacts, PillState};
 use crate::settings::{FlyoutPref, HeadSlot, IdleLook, LocationMode, RunSpan};
+use crate::theme::registry::Registry;
 
 const LOOKS: [IdleLook; 6] = [
     IdleLook::Karot,
@@ -29,8 +30,13 @@ pub(super) fn facts_in(lang: Lang) -> SheetFacts {
         lang,
         scroll_start: None,
     };
+    let settings = Settings::default();
+    let (resolved, picks, pack) = colour_facts(&Registry::builtin(), &settings, None);
     SheetFacts {
-        settings: Settings::default(),
+        settings,
+        resolved,
+        picks,
+        pack,
         lang,
         previews: LOOKS.map(|l| Arc::new(idle_pill(l, &idle))),
         version: "0.4.0",

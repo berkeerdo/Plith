@@ -13,9 +13,9 @@ use crate::settings_file;
 use plith_core::draw::DisplayList;
 use plith_core::lang::Lang;
 use plith_core::lang::sheet::{SheetText, sheet_text};
-use plith_core::pages::idle_pill::{IdleFacts, idle_pill};
+use plith_core::pages::idle_pill::IdleFacts;
+use plith_core::settings::Settings;
 use plith_core::settings::change::SettingChange;
-use plith_core::settings::{IdleLook, Settings};
 use plith_core::sheet::{Section, SheetFacts, SheetView, commit_field};
 use plith_core::theme::Palette;
 use plith_core::update::UpdateRow;
@@ -357,8 +357,12 @@ impl App {
             || std::array::from_fn(|_| Arc::new(blank())),
             |(_, lists)| lists.clone(),
         );
+        let (resolved, picks, pack) = self.colour_facts();
         SheetFacts {
             settings: self.settings.clone(),
+            resolved,
+            picks,
+            pack,
             lang,
             previews,
             version: env!("CARGO_PKG_VERSION"),
@@ -392,16 +396,6 @@ impl App {
     }
 }
 
-/// The six previews of `facts`, with no running title scroll: a scrolling title is a live node,
-/// which a preview skips, so the title would vanish for the seconds the scroll runs.
-fn static_previews(facts: &IdleFacts) -> [Arc<DisplayList>; 6] {
-    let still = IdleFacts {
-        scroll_start: None,
-        ..facts.clone()
-    };
-    IdleLook::ALL.map(|look| Arc::new(idle_pill(look, &still)))
-}
-
 fn shown(facts: &SheetFacts) -> Shown {
     (
         facts.settings.clone(),
@@ -413,6 +407,8 @@ fn shown(facts: &SheetFacts) -> Shown {
 }
 
 mod cards;
+mod previews;
+use previews::static_previews;
 
 #[cfg(test)]
 mod tests;

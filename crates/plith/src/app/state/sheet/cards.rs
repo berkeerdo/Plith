@@ -3,10 +3,16 @@
 
 use super::App;
 use plith_core::lang::{Lang, upper};
-use plith_core::sheet::{ThemeCard, card_art_id};
-use plith_core::theme::registry::ThemeId;
+use plith_core::sheet::{ColourPicks, PackFacts, ThemeCard, card_art_id, colour_facts};
+use plith_core::theme::registry::{ResolvedTheme, ThemeId};
 
 impl App {
+    /// The colour rows' facts for the active theme. The live Windows accent is not wired yet, so
+    /// a `Windows` pick shows the pack's own colour.
+    pub(super) fn colour_facts(&self) -> (ResolvedTheme, ColourPicks, PackFacts) {
+        colour_facts(&self.registry, &self.settings, None)
+    }
+
     /// One card per pack of the registry, in its order: the name upper-cased under Turkish rules
     /// in every language (a Plith word), the blurb in `lang` (English when the pack has none in
     /// it) and the thumbnail the window was opened with.

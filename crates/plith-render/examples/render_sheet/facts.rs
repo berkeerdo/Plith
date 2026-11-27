@@ -6,7 +6,7 @@ use plith_core::pages::audio::DeviceKind;
 use plith_core::pages::fixtures;
 use plith_core::pages::idle_pill::{IdleFacts, idle_pill, sound_words, weather_words};
 use plith_core::settings::{IdleLook, Settings, TempUnit};
-use plith_core::sheet::{SheetFacts, ThemeCard, card_art_id};
+use plith_core::sheet::{SheetFacts, ThemeCard, card_art_id, colour_facts};
 use plith_core::theme::registry::{Registry, ThemeId};
 use plith_core::weather::{Day, Forecast, Hour, Sky, Stamp};
 use std::sync::Arc;
@@ -83,8 +83,13 @@ pub fn idle_facts(lang: Lang) -> IdleFacts {
 /// Default settings in `lang`, with the six previews built from [`idle_facts`].
 pub fn sheet_facts(lang: Lang) -> SheetFacts {
     let idle = idle_facts(lang);
+    let settings = Settings::default();
+    let (resolved, picks, pack) = colour_facts(&Registry::builtin(), &settings, None);
     SheetFacts {
-        settings: Settings::default(),
+        settings,
+        resolved,
+        picks,
+        pack,
         lang,
         previews: LOOKS.map(|look| Arc::new(idle_pill(look, &idle))),
         version: env!("CARGO_PKG_VERSION"),

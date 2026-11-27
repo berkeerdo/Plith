@@ -11,6 +11,8 @@
 
 #[path = "render_sheet/cards.rs"]
 mod cards;
+#[path = "render_sheet/colour.rs"]
+mod colour;
 #[path = "render_sheet/facts.rs"]
 mod facts;
 #[path = "common/png.rs"]
@@ -163,6 +165,7 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         facts.update = update;
         facts.settings.weather = weather;
         facts.settings.theme = theme.clone();
+        facts.set_colour(&Registry::builtin(), None);
         // Turkish shows the Windows start switch off, German on, so one run covers both.
         facts.autostart = lang == Lang::De;
         for &section in &sections {
@@ -180,6 +183,9 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
                 let rows = render_sheet_offscreen(&list, 1.0, palette, &art_for(side, 1.0)?)?;
                 let name = format!("general-open-{}-1x.png", lang.code());
                 write_png(&dir.join(name), &rows, 760, 560)?;
+            }
+            if section == Section::Look {
+                colour::render(&dir, &facts, lang)?;
             }
             let (list, _) = sheet_build(&facts, &view);
             // The About icon is also checked at 250 %, where the 256 px tile is scaled up.

@@ -158,6 +158,8 @@ fn act(facts: &SheetFacts, view: &mut SheetView, action: SheetAction, steps: &mu
         SheetAction::Autostart(on) => steps.push(Step::Autostart(on)),
         SheetAction::UpdateCheck => steps.push(Step::UpdateCheck),
         SheetAction::UpdateInstall => steps.push(Step::UpdateInstall),
+        // The custom colour field is a later task; the click does nothing yet.
+        SheetAction::OpenField(_) => {}
     }
 }
 

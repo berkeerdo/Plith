@@ -6,8 +6,16 @@ use plith_core::sheet::{FocusId, Section, SheetKey, sheet_build};
 use std::sync::Arc;
 
 fn facts(settings: Settings) -> SheetFacts {
+    let (resolved, picks, pack) = plith_core::sheet::colour_facts(
+        &plith_core::theme::registry::Registry::builtin(),
+        &settings,
+        None,
+    );
     SheetFacts {
         settings,
+        resolved,
+        picks,
+        pack,
         lang: Lang::En,
         previews: std::array::from_fn(|_| Arc::new(blank())),
         version: "0.0.0",

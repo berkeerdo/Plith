@@ -80,5 +80,6 @@ pub fn text(t: SheetText) -> &'static str {
         SheetText::RowUpdateCheck => "Güncellemeleri denetle",
         SheetText::SubUpdateCheck => "İstek IP adresin dışında hiçbir veri taşımaz",
         SheetText::SaveError => "Ayarlar kaydedilemedi, bu oturumda geçerli.",
+        t => super::colour::text(t, crate::lang::Lang::Tr),
     }
 }

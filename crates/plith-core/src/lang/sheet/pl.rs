@@ -78,5 +78,6 @@ pub fn text(t: SheetText) -> &'static str {
         SheetText::RowUpdateCheck => "Sprawdzaj aktualizacje",
         SheetText::SubUpdateCheck => "Żądanie niesie tylko twój adres IP",
         SheetText::SaveError => "Nie udało się zapisać ustawień, obowiązują tylko w tej sesji.",
+        t => super::colour::text(t, crate::lang::Lang::Pl),
     }
 }

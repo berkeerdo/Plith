@@ -71,6 +71,24 @@ fn theme_places() -> impl Iterator<Item = Place> {
     })
 }
 
+/// The labels and lines of the Vurgu and Zemin rows.
+fn colour_places(lang: Lang) -> impl Iterator<Item = Place> {
+    use SheetText as S;
+    let labels = [S::RowAccent, S::RowFloor].map(|id| place(id, lang, TextStyle::Name, LABEL_W));
+    let lines = [
+        S::SubAccent,
+        S::SubFloor,
+        S::ShiftLighter,
+        S::ShiftDarker,
+        S::ShiftFallback,
+        S::FloorRefused,
+        S::FloorFixed,
+        S::AccentFixed,
+    ]
+    .map(|id| place(id, lang, TextStyle::Body, LINE_W));
+    labels.into_iter().chain(lines)
+}
+
 /// The update state captions, which hold a placeholder the code fills.
 fn is_state(id: SheetText) -> bool {
     matches!(
@@ -162,6 +180,7 @@ pub fn places(lang: Lang) -> Vec<Place> {
         out.push(place(id, lang, TextStyle::Body, LINE_W));
     }
     out.extend(look_places(lang));
+    out.extend(colour_places(lang));
     out.extend(theme_places());
     out.extend(state_places(lang));
     out.push(place(S::SubData, lang, TextStyle::Body, WIDE_W));

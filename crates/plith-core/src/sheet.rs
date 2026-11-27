@@ -7,11 +7,12 @@ use crate::draw::{ArtId, DisplayList, Ink, Node, Rect};
 use crate::lang::Lang;
 use crate::settings::Settings;
 use crate::settings::change::SettingChange;
-use crate::theme::registry::ThemeId;
+use crate::theme::registry::{ResolvedTheme, ThemeId};
 use crate::update::UpdateRow;
 use std::sync::Arc;
 
 mod about;
+mod colour_row;
 mod controls;
 mod field;
 mod general;
@@ -23,6 +24,8 @@ mod look;
 mod osd;
 pub(crate) mod preview;
 
+pub use colour_row::ColourKind;
+pub use colour_row::facts::{ColourPicks, PackFacts, colour_facts};
 pub use field::{FIELD_MAX, FieldOutcome, TextField};
 pub use keys::{KeyOutcome, SheetKey, commit_field, focus_field, on_key};
 pub use list::{close_list, open_list};
@@ -112,6 +115,12 @@ pub struct SheetFacts {
     pub update: UpdateRow,
     /// The theme packs the Look row offers, in listing order.
     pub themes: Vec<ThemeCard>,
+    /// The palettes of the active theme under the user's picks: the shift and refusal lines.
+    pub resolved: ResolvedTheme,
+    /// The user's accent and floor picks for the active theme.
+    pub picks: ColourPicks,
+    /// What the active pack fixes and offers.
+    pub pack: PackFacts,
 }
 
 /// Where keyboard focus or the pointer is.
@@ -168,6 +177,8 @@ pub enum SheetAction {
     UpdateCheck,
     /// Download and start the installer of the ready update.
     UpdateInstall,
+    /// Open the custom colour field of a colour row. The app ignores it until the field exists.
+    OpenField(ColourKind),
 }
 
 /// A clickable rectangle.

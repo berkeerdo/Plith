@@ -2,6 +2,7 @@
 
 use super::Lang;
 
+mod colour;
 mod de;
 mod en;
 mod es;
@@ -161,11 +162,35 @@ pub enum SheetText {
     SubUpdateCheck,
     /// Shown when the settings file cannot be written.
     SaveError,
+    /// Boxed word: pick a custom colour.
+    WordCustom,
+    /// Boxed word: remove the pick of the active theme.
+    WordReset,
+    /// Label of the accent row.
+    RowAccent,
+    /// Sub line of the accent row.
+    SubAccent,
+    /// Label of the floor row.
+    RowFloor,
+    /// Sub line of the floor row.
+    SubFloor,
+    /// Shift line: the solve made the accent lighter.
+    ShiftLighter,
+    /// Shift line: the solve made the accent darker.
+    ShiftDarker,
+    /// Shift line: no lightness passed, the theme colour is used.
+    ShiftFallback,
+    /// Line of the floor row when the picked floor was refused.
+    FloorRefused,
+    /// Line of the floor row on a pack that fixes its floor.
+    FloorFixed,
+    /// Line of the accent row on a pack that fixes its accent.
+    AccentFixed,
 }
 
 impl SheetText {
     /// Every variant, for exhaustive checks.
-    pub const ALL: [SheetText; 71] = [
+    pub const ALL: [SheetText; 83] = [
         SheetText::WindowTitle,
         SheetText::Caption,
         SheetText::SectionGeneral,
@@ -237,6 +262,18 @@ impl SheetText {
         SheetText::RowUpdateCheck,
         SheetText::SubUpdateCheck,
         SheetText::SaveError,
+        SheetText::WordCustom,
+        SheetText::WordReset,
+        SheetText::RowAccent,
+        SheetText::SubAccent,
+        SheetText::RowFloor,
+        SheetText::SubFloor,
+        SheetText::ShiftLighter,
+        SheetText::ShiftDarker,
+        SheetText::ShiftFallback,
+        SheetText::FloorRefused,
+        SheetText::FloorFixed,
+        SheetText::AccentFixed,
     ];
 
     /// Whether the string is drawn in the upper-cased caption style (`Label`), so its copy is
@@ -272,6 +309,8 @@ impl SheetText {
                 | SheetText::StateUpdateFailed
                 | SheetText::WordCheck
                 | SheetText::WordInstall
+                | SheetText::WordCustom
+                | SheetText::WordReset
         )
     }
 }

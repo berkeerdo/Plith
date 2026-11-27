@@ -82,5 +82,6 @@ pub fn text(t: SheetText) -> &'static str {
         SheetText::SaveError => {
             "Impossibile salvare le impostazioni, valide solo per questa sessione."
         }
+        t => super::colour::text(t, crate::lang::Lang::It),
     }
 }
