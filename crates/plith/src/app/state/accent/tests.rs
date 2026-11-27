@@ -65,8 +65,7 @@ fn neutral_windows_accent_falls_back() {
     app.on_windows_accent(Some(rgb("#808080")));
     let resolved = app.resolved();
     assert_eq!(resolved.open.flow, pack_default);
-    // The pack default passes its own floor, so the solve reports it as kept.
-    assert_eq!(resolved.accent_shift, Shift::Kept);
+    assert_eq!(resolved.accent_shift, Shift::Fallback);
 }
 
 #[test]

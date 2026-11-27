@@ -151,8 +151,13 @@ impl Registry {
             Some(p) => (plain_face(p), plain_face(p)),
             None => (pack.open, pack.collapsed),
         };
-        let wanted = wanted_accent(pack, &picks);
-        let (open_flow, shift) = solve(pack, wanted, &open);
+        let (wanted, swapped) = wanted_accent(pack, &picks);
+        let (open_flow, solved_shift) = solve(pack, wanted, &open);
+        let shift = if swapped {
+            Shift::Fallback
+        } else {
+            solved_shift
+        };
         let collapsed_flow = pack
             .collapsed_flow
             .unwrap_or_else(|| solve(pack, wanted, &collapsed).0);
@@ -200,18 +205,20 @@ fn plain_face(p: &PlainInk) -> Face {
     }
 }
 
-/// The accent before the solve: the pick, or the pack's own flow.
-fn wanted_accent(pack: &Pack, picks: &Picks) -> Rgb {
+/// The accent before the solve: the pick, or the pack's own flow. The flag is set when a
+/// near-neutral Windows accent was swapped for the pack's flow (the row then says so).
+fn wanted_accent(pack: &Pack, picks: &Picks) -> (Rgb, bool) {
     if !pack.flow_adjustable {
-        return pack.flow;
+        return (pack.flow, false);
     }
     match picks.accent {
-        Some(AccentPick::Colour(c)) => *c,
-        Some(AccentPick::Windows) => picks
-            .windows_accent
-            .filter(|c| Oklch::from_rgb(*c).c >= NEUTRAL_CHROMA)
-            .unwrap_or(pack.flow),
-        None => pack.flow,
+        Some(AccentPick::Colour(c)) => (*c, false),
+        Some(AccentPick::Windows) => match picks.windows_accent {
+            Some(c) if Oklch::from_rgb(c).c >= NEUTRAL_CHROMA => (c, false),
+            Some(_) => (pack.flow, true),
+            None => (pack.flow, false),
+        },
+        None => (pack.flow, false),
     }
 }
 
