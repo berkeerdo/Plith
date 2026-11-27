@@ -26,6 +26,8 @@ pub(crate) mod preview;
 pub use field::{FIELD_MAX, FieldOutcome, TextField};
 pub use keys::{KeyOutcome, SheetKey, commit_field, focus_field, on_key};
 pub use list::{close_list, open_list};
+pub use look::cards::art::{CardPixels, card_art_id, card_gradient, card_px, cut_bottom_corners};
+pub use look::cards::{CARD_CORNER, CARD_THUMB_H, CARD_THUMB_W, blurb_lines as card_blurb_lines};
 
 #[cfg(test)]
 mod idle_tests;
@@ -78,6 +80,10 @@ pub struct ThemeCard {
     pub id: ThemeId,
     /// The pack name, already upper case under Turkish rules in every UI language.
     pub name: String,
+    /// The pack's blurb in the UI language, or in English when the pack has none in it.
+    pub blurb: String,
+    /// The thumbnail: the pack's whole open floor in miniature, delivered with the window.
+    pub art: ArtId,
 }
 
 /// What the sheet needs to know, besides the view state.

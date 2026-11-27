@@ -48,9 +48,12 @@ pub(super) fn facts_in(lang: Lang) -> SheetFacts {
 pub(super) fn theme_cards() -> Vec<ThemeCard> {
     ["gece", "halka", "firn", "kablo"]
         .into_iter()
-        .map(|id| ThemeCard {
+        .zip(0x700..)
+        .map(|(id, art)| ThemeCard {
             id: ThemeId::parse(id).unwrap(),
             name: crate::lang::upper(id, Lang::Tr),
+            blurb: format!("{id} blurb"),
+            art: crate::draw::ArtId(art),
         })
         .collect()
 }

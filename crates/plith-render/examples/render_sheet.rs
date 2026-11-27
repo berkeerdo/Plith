@@ -9,6 +9,8 @@
 //! update row, `--sections general,about` renders only those sections and `--lang tr` only that
 //! language; `--weather on` turns the weather rows of Idle on; each flag may follow the folder in any order.
 
+#[path = "render_sheet/cards.rs"]
+mod cards;
 #[path = "render_sheet/facts.rs"]
 mod facts;
 #[path = "common/png.rs"]
@@ -38,6 +40,14 @@ fn load_icon(side: u32) -> Result<Arc<ArtPixels>> {
         height,
         bgra: Arc::from(pixels),
     }))
+}
+
+/// The About icon at `side` pixels and the theme card thumbnails at `scale`: the artwork the
+/// lists may name.
+fn art_for(side: u32, scale: f64) -> Result<Vec<Arc<ArtPixels>>> {
+    let mut art = vec![load_icon(side)?];
+    art.extend(cards::card_arts(scale));
+    Ok(art)
 }
 
 fn section_name(section: Section) -> &'static str {
@@ -167,7 +177,7 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
                 let mut open = view.clone();
                 open_list(&facts, &mut open, 0);
                 let (list, _) = sheet_build(&facts, &open);
-                let rows = render_sheet_offscreen(&list, 1.0, palette, &[load_icon(side)?])?;
+                let rows = render_sheet_offscreen(&list, 1.0, palette, &art_for(side, 1.0)?)?;
                 let name = format!("general-open-{}-1x.png", lang.code());
                 write_png(&dir.join(name), &rows, 760, 560)?;
             }
@@ -181,7 +191,7 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
             for &scale in scales {
                 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
                 let side = (ICON_DIP * scale).round().min(256.0) as u32;
-                let rows = render_sheet_offscreen(&list, scale, palette, &[load_icon(side)?])?;
+                let rows = render_sheet_offscreen(&list, scale, palette, &art_for(side, scale)?)?;
                 let name = format!("{}-{}-{scale}x.png", section_name(section), lang.code());
                 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
                 let px = |dip: f64| (dip * scale).ceil() as u32;

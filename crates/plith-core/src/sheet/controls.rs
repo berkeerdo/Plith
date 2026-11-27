@@ -175,7 +175,7 @@ impl Page {
         ROW.max(need)
     }
 
-    fn target(&mut self, r: Rect, id: FocusId, action: SheetAction) {
+    pub(super) fn target(&mut self, r: Rect, id: FocusId, action: SheetAction) {
         self.targets.push(SheetTarget {
             rect: r,
             id,
@@ -343,6 +343,7 @@ impl Page {
 pub(super) const BODY_ADVANCE: f64 = 6.6;
 
 /// Estimated width of a `Body` line.
+#[cfg(test)]
 #[allow(clippy::cast_precision_loss)] // a few characters
 pub(super) fn body_w(text: &str) -> f64 {
     text.chars().count() as f64 * BODY_ADVANCE
@@ -351,12 +352,18 @@ pub(super) fn body_w(text: &str) -> f64 {
 /// Breaks `text` at spaces into lines of at most `room` estimated DIP; a word wider than the
 /// room keeps a line of its own.
 fn wrap_words(text: &str, room: f64) -> Vec<String> {
+    wrap_with(text, room, BODY_ADVANCE)
+}
+
+/// Like [`wrap_words`] for text whose characters advance `advance` DIP each.
+#[allow(clippy::cast_precision_loss)] // a few characters
+pub(super) fn wrap_with(text: &str, room: f64, advance: f64) -> Vec<String> {
     let mut lines: Vec<String> = vec![String::new()];
     for word in text.split(' ') {
         let line = lines.last_mut().expect("never empty");
         if line.is_empty() {
             word.clone_into(line);
-        } else if body_w(&format!("{line} {word}")) > room {
+        } else if format!("{line} {word}").chars().count() as f64 * advance > room {
             lines.push(word.to_owned());
         } else {
             line.push(' ');

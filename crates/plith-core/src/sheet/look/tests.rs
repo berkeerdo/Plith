@@ -1,4 +1,4 @@
-use crate::draw::{DisplayList, Ink, Node, Rect};
+use crate::draw::{DisplayList, Node};
 use crate::lang::Lang;
 use crate::settings::change::SettingChange;
 use crate::sheet::tests::{facts, view};
@@ -64,15 +64,9 @@ fn the_look_section_sits_between_general_and_idle() {
 }
 
 #[test]
-fn the_theme_row_lists_the_pack_names_of_the_facts() {
+fn the_cards_list_the_pack_names_of_the_facts() {
     let (list, targets) = sheet_build(&facts(), &view(Section::Look));
     let all = texts(&list);
-    let mut at = 0;
-    for label in ["G\u{f6}r\u{fc}n\u{fc}m", "Tema"] {
-        let found = all[at..].iter().position(|t| t == label);
-        assert!(found.is_some(), "{label} missing or out of order");
-        at += found.unwrap() + 1;
-    }
     for name in ["GECE", "HALKA", "F\u{130}RN", "KABLO"] {
         assert!(all.iter().any(|t| t == name), "{name}");
     }
@@ -93,32 +87,6 @@ fn clicking_a_theme_word_picks_that_theme() {
             .unwrap();
         let (x, y) = (t.rect.x + t.rect.w / 2.0, t.rect.y + t.rect.h / 2.0);
         assert_eq!(sheet_hit(&targets, x, y).unwrap().action, pick(theme));
-    }
-}
-
-#[test]
-fn only_the_current_theme_is_filled() {
-    let mut f = facts();
-    for theme in ids() {
-        f.settings.theme = theme.clone();
-        let (list, targets) = sheet_build(&f, &view(Section::Look));
-        let at = targets
-            .iter()
-            .find(|t| t.action == pick(theme.clone()))
-            .unwrap();
-        let picked: Vec<Rect> = list
-            .nodes
-            .iter()
-            .filter_map(|n| match n {
-                Node::Fill {
-                    rect,
-                    ink: Ink::Ink,
-                    radius,
-                } if (*radius - 4.0).abs() < 1e-9 => Some(*rect),
-                _ => None,
-            })
-            .collect();
-        assert_eq!(picked, [at.rect], "{theme:?}");
     }
 }
 

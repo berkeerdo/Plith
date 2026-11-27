@@ -11,14 +11,13 @@ use crate::app::idle_wiring::language_of;
 use crate::app::sheet_side::{Opening, SheetSide, Step, blank};
 use crate::settings_file;
 use plith_core::draw::DisplayList;
+use plith_core::lang::Lang;
 use plith_core::lang::sheet::{SheetText, sheet_text};
-use plith_core::lang::{Lang, upper};
 use plith_core::pages::idle_pill::{IdleFacts, idle_pill};
 use plith_core::settings::change::SettingChange;
 use plith_core::settings::{IdleLook, Settings};
-use plith_core::sheet::{Section, SheetFacts, SheetView, ThemeCard, commit_field};
+use plith_core::sheet::{Section, SheetFacts, SheetView, commit_field};
 use plith_core::theme::Palette;
-use plith_core::theme::registry::ThemeId;
 use plith_core::update::UpdateRow;
 use plith_host::autostart::Autostart;
 use plith_host::log::LogFile;
@@ -348,21 +347,6 @@ impl App {
         true
     }
 
-    /// The theme packs the Look row offers: names upper-cased under Turkish rules in every
-    /// language, as the row draws them.
-    fn theme_cards(&self) -> Vec<ThemeCard> {
-        self.registry
-            .packs()
-            .iter()
-            .filter_map(|pack| {
-                Some(ThemeCard {
-                    id: ThemeId::parse(&pack.id)?,
-                    name: upper(&pack.name, Lang::Tr),
-                })
-            })
-            .collect()
-    }
-
     /// What the window shows besides its view state.
     pub(super) fn sheet_facts(&self) -> SheetFacts {
         let lang = self
@@ -384,7 +368,7 @@ impl App {
             save_failed: self.save_failed(),
             autostart: self.sheet.autostart_on,
             update: self.update_row(),
-            themes: self.theme_cards(),
+            themes: self.theme_cards(lang),
         }
     }
 
@@ -427,6 +411,8 @@ fn shown(facts: &SheetFacts) -> Shown {
         facts.update,
     )
 }
+
+mod cards;
 
 #[cfg(test)]
 mod tests;

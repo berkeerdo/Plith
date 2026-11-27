@@ -6,7 +6,7 @@ use plith_core::pages::audio::DeviceKind;
 use plith_core::pages::fixtures;
 use plith_core::pages::idle_pill::{IdleFacts, idle_pill, sound_words, weather_words};
 use plith_core::settings::{IdleLook, Settings, TempUnit};
-use plith_core::sheet::{SheetFacts, ThemeCard};
+use plith_core::sheet::{SheetFacts, ThemeCard, card_art_id};
 use plith_core::theme::registry::{Registry, ThemeId};
 use plith_core::weather::{Day, Forecast, Hour, Sky, Stamp};
 use std::sync::Arc;
@@ -94,12 +94,12 @@ pub fn sheet_facts(lang: Lang) -> SheetFacts {
         save_failed: false,
         autostart: false,
         update: plith_core::update::UpdateRow::Current,
-        themes: theme_cards(),
+        themes: theme_cards(lang),
     }
 }
 
-/// The theme cards of the built-in packs, named as the app names them.
-fn theme_cards() -> Vec<ThemeCard> {
+/// The theme cards of the built-in packs, named and blurbed as the app does.
+fn theme_cards(lang: Lang) -> Vec<ThemeCard> {
     Registry::builtin()
         .packs()
         .iter()
@@ -107,6 +107,8 @@ fn theme_cards() -> Vec<ThemeCard> {
             Some(ThemeCard {
                 id: ThemeId::parse(&pack.id)?,
                 name: upper(&pack.name, Lang::Tr),
+                blurb: pack.blurb(lang.code()).to_owned(),
+                art: card_art_id(&pack.id),
             })
         })
         .collect()

@@ -2,6 +2,7 @@
 //! idle-check driver, the message loop and a clean shutdown.
 
 mod backstop;
+mod card_art;
 mod feed;
 mod idle_facts;
 mod idle_wiring;

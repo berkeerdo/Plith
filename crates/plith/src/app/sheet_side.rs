@@ -2,6 +2,7 @@
 //! routing of window events to the steps the app takes. Routing is pure ([`route`]); the app
 //! owns the settings and applies every change.
 
+use crate::app::card_art::all_card_art;
 use plith_core::draw::{DisplayList, TextStyle};
 use plith_core::settings::change::SettingChange;
 use plith_core::sheet::{
@@ -253,7 +254,9 @@ impl SheetSide {
             height_px,
             scale,
             palette: opening.palette,
-            art: icon.into_iter().collect(),
+            // The theme card thumbnails ride along; like the icon they are fixed for the
+            // window's life, decoded at the scale it opens on.
+            art: icon.into_iter().chain(all_card_art(scale)).collect(),
         };
         let render = SheetRender::spawn(config, on_fatal)
             .map_err(|error| format!("settings window: render failed to start: {error}"))?;
