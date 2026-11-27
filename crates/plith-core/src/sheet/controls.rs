@@ -5,7 +5,7 @@
 
 use super::layout::{R, ROW, X};
 use super::{FocusId, SheetAction, SheetTarget};
-use crate::draw::{Align, Ink, Node, Rect, StationMark, TextStyle, Trim};
+use crate::draw::{Align, Ink, Node, Rect, TextStyle, Trim};
 use crate::lang::Lang;
 use crate::lang::sheet::{SheetText as S, sheet_text};
 use crate::settings::change::SettingChange;
@@ -116,10 +116,6 @@ impl Page {
             ink,
             dashed: false,
         });
-    }
-
-    pub fn station(&mut self, x: f64, y: f64, mark: StationMark, ink: Ink) {
-        self.nodes.push(Node::Station { x, y, mark, ink });
     }
 
     pub fn word(&self, id: S) -> &'static str {

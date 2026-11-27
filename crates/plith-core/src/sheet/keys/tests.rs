@@ -10,6 +10,7 @@ const FIELD: FocusId = FocusId::Row(5, 3);
 fn city_facts() -> SheetFacts {
     let mut f = facts();
     f.settings.location = LocationMode::City;
+    f.settings.weather = true;
     f.settings.city = "Izmir".into();
     f
 }

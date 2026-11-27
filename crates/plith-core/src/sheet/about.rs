@@ -108,14 +108,14 @@ fn header(p: &mut Page, facts: &SheetFacts) {
     });
     let x = X + ICON_DIP + NAME_GAP;
     p.text(
-        rect(x, FIRST_ROW + 14.0, R - x, 36.0),
+        rect(x, FIRST_ROW + 2.0, R - x, 36.0),
         "Plith",
         TextStyle::Hero,
         Ink::Ink,
         Align::Start,
     );
     p.text(
-        rect(x, FIRST_ROW + 58.0, R - x, 14.0),
+        rect(x, FIRST_ROW + 40.0, R - x, 14.0),
         &format!("{}  {}", facts.version, facts.build_date),
         TextStyle::Value,
         Ink::Muted,

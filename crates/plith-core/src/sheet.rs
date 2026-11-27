@@ -28,6 +28,8 @@ pub use keys::{KeyOutcome, SheetKey, commit_field, focus_field, on_key};
 pub use list::{close_list, open_list};
 
 #[cfg(test)]
+mod idle_tests;
+#[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod update_tests;
@@ -40,7 +42,7 @@ pub const SHEET_H: f64 = 560.0;
 /// The artwork id of the app icon tile drawn at the top of the About section.
 pub const ICON_ART: ArtId = ArtId(0x504C_4954);
 /// Side of the About icon in DIP.
-pub const ICON_DIP: f64 = 96.0;
+pub const ICON_DIP: f64 = 56.0;
 
 /// A section of the sidebar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

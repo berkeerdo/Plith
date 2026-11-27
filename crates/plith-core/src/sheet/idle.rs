@@ -4,15 +4,16 @@ use super::controls::{FieldMark, Page, TOGGLE_W, Word, choice_w, rect, word};
 use super::layout::{R, X};
 use super::preview::pill_preview;
 use super::{SheetAction, SheetFacts, SheetView};
-use crate::draw::{Align, Ink, StationMark, TextStyle};
+use crate::draw::{Align, Ink, Node, TextStyle};
 use crate::lang::Text;
 use crate::lang::sheet::{SheetText as S, sheet_text};
 use crate::lang::text;
 use crate::settings::change::SettingChange;
 use crate::settings::{HeadSlot, IdleLook, LocationMode, RunSpan, Settings, TempUnit};
+use crate::shapes::REST;
 
-/// Scale of a preview inset: 200 x 32 becomes 84 x 13.4.
-const PREVIEW_SCALE: f64 = 0.42;
+/// Scale of a preview inset: 200 x 32 becomes 168 x 26.9.
+const PREVIEW_SCALE: f64 = 0.84;
 /// The looks in preview order, with their names.
 const LOOKS: [(IdleLook, Text); 6] = [
     (IdleLook::Karot, Text::LookKarot),
@@ -22,53 +23,62 @@ const LOOKS: [(IdleLook, Text); 6] = [
     (IdleLook::Plain, Text::LookPlain),
     (IdleLook::Hidden, Text::LookHidden),
 ];
-const CELL_W: f64 = 86.0;
-const CELL_H: f64 = 44.0;
-const CELL_Y: f64 = 100.0;
-/// Where the first rule of the rows sits, under the preview note.
-const ROWS_Y: f64 = 172.0;
+/// Gap between two preview cells across; down it is half of it.
+const CELL_GAP: f64 = 10.0;
+const CELL_H: f64 = 46.0;
+const CELL_Y: f64 = 92.0;
+/// Where the first rule of the rows sits, under the preview grid.
+const ROWS_Y: f64 = 190.0;
+/// Width the preview note gets on the caption line, right-aligned.
+const NOTE_W: f64 = 300.0;
 
 fn previews(p: &mut Page, facts: &SheetFacts) {
     p.text(
-        rect(X, 86.0, 300.0, 12.0),
+        rect(X, 77.0, 200.0, 12.0),
         p.word(S::CaptionClosed),
         TextStyle::Label,
         Ink::Faint,
         Align::Start,
     );
-    let gap = (R - X - 6.0 * CELL_W) / 5.0;
+    p.text(
+        rect(R - NOTE_W, 75.0, NOTE_W, 16.0),
+        p.word(S::PreviewNote),
+        TextStyle::Body,
+        Ink::Faint,
+        Align::End,
+    );
+    let cell_w = (R - X - 20.0) / 3.0;
     for (i, (look, name)) in LOOKS.into_iter().enumerate() {
         #[allow(clippy::cast_precision_loss)] // six cells
-        let x = X + i as f64 * (CELL_W + gap);
+        let (col, row) = ((i % 3) as f64, (i / 3) as f64);
+        let x = X + col * (cell_w + CELL_GAP);
+        let y = CELL_Y + row * (CELL_H + CELL_GAP / 2.0);
         let on = facts.settings.look == look;
-        let cell = rect(x, CELL_Y, CELL_W, CELL_H);
+        let cell = rect(x, y, cell_w, CELL_H);
+        if on {
+            p.nodes.push(Node::Fill {
+                rect: cell,
+                radius: 0.0,
+                ink: Ink::FloorHigh,
+            });
+        }
         p.nodes.push(super::outline(
             cell,
             if on { Ink::Ink } else { Ink::Border },
         ));
+        let inset_x = x + (cell_w - REST.width * PREVIEW_SCALE) / 2.0;
         p.nodes.extend(pill_preview(
             look,
             facts.previews[i].clone(),
-            (x + 1.0, CELL_Y + 8.0),
+            (inset_x, y + 4.0),
             PREVIEW_SCALE,
         ));
-        let mark = if on {
-            StationMark::Filled
-        } else {
-            StationMark::Hollow
-        };
-        p.station(
-            x + 10.0,
-            CELL_Y + 34.0,
-            mark,
-            if on { Ink::Ink } else { Ink::Faint },
-        );
         p.text(
-            rect(x + 20.0, CELL_Y + 28.0, 64.0, 12.0),
+            rect(x + 4.0, y + 32.0, cell_w - 8.0, 12.0),
             text(name, facts.lang),
             TextStyle::Label,
             if on { Ink::Ink } else { Ink::Faint },
-            Align::Start,
+            Align::Center,
         );
         #[allow(clippy::cast_possible_truncation)] // six cells
         let id = super::FocusId::Row(0, i as u8);
@@ -78,13 +88,6 @@ fn previews(p: &mut Page, facts: &SheetFacts) {
             action: SheetAction::Change(SettingChange::Look(look)),
         });
     }
-    p.text(
-        rect(X, 150.0, R - X, 16.0),
-        p.word(S::PreviewNote),
-        TextStyle::Body,
-        Ink::Faint,
-        Align::Start,
-    );
 }
 
 /// The span, head and unit choice rows, which have no sub line of their own besides the text.
@@ -137,6 +140,9 @@ pub(super) fn build(p: &mut Page, facts: &SheetFacts, view: &SheetView) {
     t = choice_row(p, t, 2, S::RowTopRight, Some(S::SubTopRight), words);
 
     t = toggle_rows(p, s, t);
+    if !s.weather {
+        return;
+    }
     t = location_row(p, facts, view, t);
 
     let words = vec![
@@ -211,7 +217,7 @@ fn location_row(p: &mut Page, facts: &SheetFacts, view: &SheetView, mut t: f64) 
             caret_x: (editing && view.caret_on).then_some(view.caret_x),
         };
         p.field((5, 3), (X, t - 6.0), shown, mark);
-        t += 34.0;
+        t += 20.0;
     }
     p.rule(t);
     t

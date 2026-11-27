@@ -117,7 +117,9 @@ fn five_sections_in_sidebar() {
 
 #[test]
 fn idle_rows_in_order() {
-    let (list, _) = sheet_build(&facts(), &view(Section::Idle));
+    let mut f = facts();
+    f.settings.weather = true;
+    let (list, _) = sheet_build(&f, &view(Section::Idle));
     let all = texts(&list);
     let mut at = 0;
     for label in [
@@ -273,6 +275,7 @@ fn city_field_only_for_city() {
     let (_, targets) = sheet_build(&f, &view(Section::Idle));
     assert!(!targets.iter().any(|t| t.action == SheetAction::FocusField));
     f.settings.location = LocationMode::City;
+    f.settings.weather = true;
     f.settings.city = "Izmir".into();
     let (list, targets) = sheet_build(&f, &view(Section::Idle));
     assert!(targets.iter().any(|t| t.action == SheetAction::FocusField));
@@ -283,6 +286,7 @@ fn city_field_only_for_city() {
 fn field_shows_the_edit_text_while_focused() {
     let mut f = facts();
     f.settings.location = LocationMode::City;
+    f.settings.weather = true;
     f.settings.city = "Izmir".into();
     let mut v = view(Section::Idle);
     v.focus = Some(FocusId::Row(5, 3));
@@ -466,6 +470,7 @@ fn flow_only_on_the_selected_station() {
     let mut f = facts();
     f.settings.head = HeadSlot::Playing;
     f.settings.location = LocationMode::City;
+    f.settings.weather = true;
     for s in Section::ALL {
         let (list, _) = sheet_build(&f, &view(s));
         for n in &list.nodes {
@@ -503,6 +508,7 @@ fn fits_760_by_560() {
 fn fits_in(lang: Lang) {
     let mut f = facts_in(lang);
     f.settings.location = LocationMode::City;
+    f.settings.weather = true;
     f.save_failed = true;
     for s in Section::ALL {
         let (list, targets) = sheet_build(&f, &view(s));
@@ -526,7 +532,10 @@ fn fits_in(lang: Lang) {
         for n in &list.nodes {
             match n {
                 Node::Stroke { points, .. } | Node::Polygon { points, .. } => {
-                    assert!(points.iter().all(|&(x, y)| inside(x, y)), "{lang:?} {s:?}");
+                    assert!(
+                        points.iter().all(|&(x, y)| inside(x, y)),
+                        "{lang:?} {s:?} {points:?}"
+                    );
                 }
                 Node::Station { x, y, .. } => assert!(inside(*x, *y), "{lang:?} {s:?}"),
                 _ => {}

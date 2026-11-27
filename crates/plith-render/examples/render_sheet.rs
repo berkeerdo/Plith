@@ -7,7 +7,7 @@
 //! section in that theme (default `gece`), with the same theme marked in the Look section.
 //! `--update current|checking|ready|downloading|signature|failed` shows that state in the About
 //! update row, `--sections general,about` renders only those sections and `--lang tr` only that
-//! language; each flag may follow the folder in any order.
+//! language; `--weather on` turns the weather rows of Idle on; each flag may follow the folder in any order.
 
 #[path = "render_sheet/facts.rs"]
 mod facts;
@@ -56,6 +56,7 @@ struct Options {
     update: UpdateRow,
     sections: Vec<Section>,
     langs: Vec<Lang>,
+    weather: bool,
 }
 
 fn section_of(key: &str) -> Option<Section> {
@@ -86,6 +87,7 @@ fn options(
         update: UpdateRow::Current,
         sections: Section::ALL.to_vec(),
         langs: vec![Lang::Tr, Lang::De],
+        weather: false,
     };
     while let Some(flag) = args.next() {
         let flag = flag.to_string_lossy().into_owned();
@@ -109,6 +111,7 @@ fn options(
                     .map(|key| section_of(key).ok_or(format!("unknown section {key}")))
                     .collect::<std::result::Result<_, _>>()?;
             }
+            "--weather" => out.weather = value == "on",
             "--lang" => {
                 let lang = Lang::ALL.into_iter().find(|l| l.code() == value);
                 out.langs = vec![lang.ok_or(format!("unknown language {value}"))?];
@@ -130,6 +133,7 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         update,
         sections,
         langs,
+        weather,
     } = options(args)?;
     if let Some(parent) = dir.parent() {
         std::fs::create_dir_all(parent)?;
@@ -147,6 +151,7 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     for lang in langs {
         let mut facts = facts::sheet_facts(lang);
         facts.update = update;
+        facts.settings.weather = weather;
         facts.settings.theme = theme.clone();
         // Turkish shows the Windows start switch off, German on, so one run covers both.
         facts.autostart = lang == Lang::De;
