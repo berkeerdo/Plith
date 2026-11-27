@@ -89,7 +89,7 @@ fn update_state(p: &mut Page, t: f64, row: UpdateRow) {
         return;
     }
     p.text(
-        rect(edge - STATE_W, t + 9.0, STATE_W, 14.0),
+        rect(edge - STATE_W, t + 21.0, STATE_W, 14.0),
         &state,
         TextStyle::Label,
         ink,

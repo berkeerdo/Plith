@@ -169,7 +169,7 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
                 let name = format!("{}-{}-{scale}x.png", section_name(section), lang.code());
                 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
                 let px = |dip: f64| (dip * scale).ceil() as u32;
-                write_png(&dir.join(name), &rows, px(840.0), px(640.0))?;
+                write_png(&dir.join(name), &rows, px(760.0), px(560.0))?;
             }
         }
     }

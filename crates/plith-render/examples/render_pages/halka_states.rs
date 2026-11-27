@@ -283,10 +283,10 @@ fn render_settings(dir: &Path, factor: f64) -> Result<(), Error> {
         let icon_px = (ICON_DIP * factor).round().min(256.0) as u32;
         let rows = render_sheet_offscreen(&list, factor, palette, &[load_icon(icon_px)?])?;
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-        // The sheet is 840 by 640 DIP.
+        // The sheet is 760 by 560 DIP.
         let size = |dip: f64| (dip * factor).ceil() as u32;
         let file = dir.join(format!("halka-settings-{name}-{factor}x.png"));
-        png::write_png(&file, &rows, size(840.0), size(640.0))?;
+        png::write_png(&file, &rows, size(760.0), size(560.0))?;
     }
     Ok(())
 }

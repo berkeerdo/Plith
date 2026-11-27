@@ -1,7 +1,7 @@
 //! The Idle section: the six look previews and the welcome view settings.
 
 use super::controls::{FieldMark, Page, Word, rect, word};
-use super::layout::X;
+use super::layout::{R, X};
 use super::preview::pill_preview;
 use super::{SheetAction, SheetFacts, SheetView};
 use crate::draw::{Align, Ink, StationMark, TextStyle};
@@ -11,8 +11,8 @@ use crate::lang::text;
 use crate::settings::change::SettingChange;
 use crate::settings::{HeadSlot, IdleLook, LocationMode, RunSpan, Settings, TempUnit};
 
-/// Scale of a preview inset: 200 x 32 becomes 90 x 14.4.
-const PREVIEW_SCALE: f64 = 0.45;
+/// Scale of a preview inset: 200 x 32 becomes 84 x 13.4.
+const PREVIEW_SCALE: f64 = 0.42;
 /// The looks in preview order, with their names.
 const LOOKS: [(IdleLook, Text); 6] = [
     (IdleLook::Karot, Text::LookKarot),
@@ -22,21 +22,21 @@ const LOOKS: [(IdleLook, Text); 6] = [
     (IdleLook::Plain, Text::LookPlain),
     (IdleLook::Hidden, Text::LookHidden),
 ];
-const CELL_W: f64 = 96.0;
-const CELL_H: f64 = 64.0;
-const CELL_Y: f64 = 116.0;
+const CELL_W: f64 = 86.0;
+const CELL_H: f64 = 44.0;
+const CELL_Y: f64 = 100.0;
 /// Where the first rule of the rows sits, under the preview note.
-const ROWS_Y: f64 = 226.0;
+const ROWS_Y: f64 = 172.0;
 
 fn previews(p: &mut Page, facts: &SheetFacts) {
     p.text(
-        rect(X, 94.0, 300.0, 12.0),
+        rect(X, 86.0, 300.0, 12.0),
         p.word(S::CaptionClosed),
         TextStyle::Label,
         Ink::Faint,
         Align::Start,
     );
-    let gap = (628.0 - 6.0 * CELL_W) / 5.0;
+    let gap = (R - X - 6.0 * CELL_W) / 5.0;
     for (i, (look, name)) in LOOKS.into_iter().enumerate() {
         #[allow(clippy::cast_precision_loss)] // six cells
         let x = X + i as f64 * (CELL_W + gap);
@@ -49,7 +49,7 @@ fn previews(p: &mut Page, facts: &SheetFacts) {
         p.nodes.extend(pill_preview(
             look,
             facts.previews[i].clone(),
-            (x + 3.0, CELL_Y + 12.0),
+            (x + 1.0, CELL_Y + 8.0),
             PREVIEW_SCALE,
         ));
         let mark = if on {
@@ -58,13 +58,13 @@ fn previews(p: &mut Page, facts: &SheetFacts) {
             StationMark::Hollow
         };
         p.station(
-            x + 12.0,
-            CELL_Y + 52.0,
+            x + 10.0,
+            CELL_Y + 34.0,
             mark,
             if on { Ink::Ink } else { Ink::Faint },
         );
         p.text(
-            rect(x + 22.0, CELL_Y + 46.0, 70.0, 12.0),
+            rect(x + 20.0, CELL_Y + 28.0, 64.0, 12.0),
             text(name, facts.lang),
             TextStyle::Label,
             if on { Ink::Ink } else { Ink::Faint },
@@ -79,7 +79,7 @@ fn previews(p: &mut Page, facts: &SheetFacts) {
         });
     }
     p.text(
-        rect(X, 192.0, 600.0, 16.0),
+        rect(X, 150.0, R - X, 16.0),
         p.word(S::PreviewNote),
         TextStyle::Body,
         Ink::Faint,

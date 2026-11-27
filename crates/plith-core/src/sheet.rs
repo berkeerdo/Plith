@@ -1,4 +1,4 @@
-//! The settings window content as a display list with click targets, 840 x 640 DIP.
+//! The settings window content as a display list with click targets, 760 x 560 DIP.
 //!
 //! The layout follows the drawn Idle section in `docs/design/r7/karot.html`. Everything is pure:
 //! the window feeds facts and view state in and gets nodes and targets back.
@@ -31,9 +31,9 @@ mod tests;
 mod update_tests;
 
 /// Width of the sheet in DIP.
-pub const SHEET_W: f64 = 840.0;
+pub const SHEET_W: f64 = 760.0;
 /// Height of the sheet in DIP.
-pub const SHEET_H: f64 = 640.0;
+pub const SHEET_H: f64 = 560.0;
 
 /// The artwork id of the app icon tile drawn at the top of the About section.
 pub const ICON_ART: ArtId = ArtId(0x504C_4954);

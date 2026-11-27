@@ -41,7 +41,7 @@ const CLASS: PCWSTR = w!("Plith.Settings");
 /// The resource id the build script gives the exe's icon (the tray reads the same id).
 const ICON_RESOURCE: usize = 1;
 /// Client size in DIP, as drawn.
-const CLIENT_DIP: (u32, u32) = (840, 640);
+const CLIENT_DIP: (u32, u32) = (760, 560);
 const STYLE: WINDOW_STYLE =
     WINDOW_STYLE(WS_OVERLAPPED.0 | WS_CAPTION.0 | WS_SYSMENU.0 | WS_MINIMIZEBOX.0);
 const EX_STYLE: WINDOW_EX_STYLE = WS_EX_NOREDIRECTIONBITMAP;
@@ -126,7 +126,7 @@ fn scaled(dip: u32, dpi: u32) -> i32 {
     i32::try_from((u64::from(dip) * u64::from(dpi) + 48) / 96).unwrap_or(i32::MAX)
 }
 
-/// Outer window rectangle in pixels and the scale: the 840 x 640 DIP client area at `monitor`'s
+/// Outer window rectangle in pixels and the scale: the 760 x 560 DIP client area at `monitor`'s
 /// scale, centered on its work area.
 fn placement(monitor: isize) -> (RECT, f64) {
     let mut hmon = HMONITOR(monitor as *mut c_void);

@@ -189,7 +189,7 @@ impl Drop for SheetRender {
     }
 }
 
-/// Draws `list` on WARP into a bitmap of the list's size at `scale` (the sheet is 840 x 640 DIP,
+/// Draws `list` on WARP into a bitmap of the list's size at `scale` (the sheet is 760 x 560 DIP,
 /// so scale 2 gives 1680 x 1280) on the opaque floor of `palette`, and returns tightly packed
 /// premultiplied BGRA rows. `art` is the artwork `Node::Image` may name. For renders and tests;
 /// no window is involved.

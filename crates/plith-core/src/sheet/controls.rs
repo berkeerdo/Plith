@@ -1,9 +1,9 @@
 //! The page builder and the four controls: choice group, toggle, text field and button.
 //!
-//! A row starts at its top rule `t`: the label sits 8 below it, the sub line 27 below, the control
-//! on the label line. A dead control (`live` false) is drawn in the faint ink and gets no target.
+//! A row starts at its top rule and is 56 high: the label sits 10 below it (19 without a sub line),
+//! the sub line 29 below, the control centred on the row.
 
-use super::layout::{R, ROW_PLAIN, ROW_SUB, X};
+use super::layout::{R, ROW, X};
 use super::{FocusId, SheetAction, SheetTarget};
 use crate::draw::{Align, Ink, Node, Rect, StationMark, TextStyle, Trim};
 use crate::lang::Lang;
@@ -102,23 +102,23 @@ impl Page {
     /// The label and optional sub line of the row at `t`; returns the row height.
     pub fn head(&mut self, t: f64, label: &str, sub: Option<&str>, live: bool) -> f64 {
         let ink = if live { Ink::Ink } else { Ink::Faint };
+        let label_y = if sub.is_some() { t + 10.0 } else { t + 19.0 };
         self.text(
-            rect(X, t + 8.0, 300.0, 18.0),
+            rect(X, label_y, 300.0, 18.0),
             label,
             TextStyle::Name,
             ink,
             Align::Start,
         );
-        let Some(sub) = sub else {
-            return ROW_PLAIN;
-        };
-        self.push_text(
-            rect(X, t + 27.0, 560.0, 16.0),
-            sub,
-            (TextStyle::Body, Ink::Faint),
-            (Align::Start, Trim::Middle),
-        );
-        ROW_SUB
+        if let Some(sub) = sub {
+            self.push_text(
+                rect(X, t + 29.0, 360.0, 16.0),
+                sub,
+                (TextStyle::Body, Ink::Faint),
+                (Align::Start, Trim::Middle),
+            );
+        }
+        ROW
     }
 
     fn target(&mut self, r: Rect, id: FocusId, action: SheetAction) {
@@ -158,18 +158,18 @@ impl Page {
         let (x, t, w) = at;
         let on = word.on && live;
         self.text(
-            rect(x, t + 9.0, w - 4.0, 14.0),
+            rect(x, t + 21.0, w - 4.0, 14.0),
             &word.text,
             TextStyle::Label,
             if on { Ink::Ink } else { Ink::Faint },
             Align::End,
         );
         if on {
-            self.stroke(vec![(x + 4.0, t + 26.0), (x + w - 4.0, t + 26.0)], Ink::Ink);
+            self.stroke(vec![(x + 4.0, t + 38.0), (x + w - 4.0, t + 38.0)], Ink::Ink);
         }
         if live {
             self.target(
-                rect(x, t + 4.0, w, 24.0),
+                rect(x, t + 16.0, w, 24.0),
                 FocusId::Row(row, ctl),
                 word.action.clone(),
             );
@@ -183,7 +183,7 @@ impl Page {
 
     /// A toggle whose click is any action, for a switch that is not a setting of the file.
     pub fn toggle_to(&mut self, row: u8, t: f64, on: bool, to: SheetAction, live: bool) {
-        let y = t + 16.0;
+        let y = t + 28.0;
         let (ink, hollow) = if live {
             (Ink::Ink, Ink::Faint)
         } else {
@@ -199,14 +199,14 @@ impl Page {
         }
         let word = self.word(if on { S::WordOn } else { S::WordOff });
         self.text(
-            rect(R - 134.0, t + 9.0, 84.0, 14.0),
+            rect(R - 134.0, t + 21.0, 84.0, 14.0),
             word,
             TextStyle::Label,
             if on { ink } else { hollow },
             Align::End,
         );
         if live {
-            let r = rect(R - 134.0, t + 4.0, 134.0, 24.0);
+            let r = rect(R - 134.0, t + 16.0, 134.0, 24.0);
             self.target(r, FocusId::Row(row, 0), to);
         }
     }
@@ -216,15 +216,15 @@ impl Page {
     pub fn button(&mut self, row: u8, ctl: u8, t: f64, word: &str, action: SheetAction) -> f64 {
         let w = (cell_w(word) - WORD_PAD).max(60.0);
         self.text(
-            rect(R - w - 4.0, t + 9.0, w, 14.0),
+            rect(R - w - 4.0, t + 21.0, w, 14.0),
             word,
             TextStyle::Label,
             Ink::Ink,
             Align::End,
         );
-        self.stroke(vec![(R - w, t + 26.0), (R - 4.0, t + 26.0)], Ink::Muted);
+        self.stroke(vec![(R - w, t + 38.0), (R - 4.0, t + 38.0)], Ink::Muted);
         self.target(
-            rect(R - w - 8.0, t + 4.0, w + 8.0, 24.0),
+            rect(R - w - 8.0, t + 16.0, w + 8.0, 24.0),
             FocusId::Row(row, ctl),
             action,
         );

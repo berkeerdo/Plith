@@ -44,8 +44,8 @@ fn hidden_open_queues_events_and_closes_once() {
     assert!(events.borrow().is_empty(), "events delivered during open");
 
     let (width, height, scale) = window.client_px();
-    assert!((f64::from(width) / scale - 840.0).abs() < 1.0);
-    assert!((f64::from(height) / scale - 640.0).abs() < 1.0);
+    assert!((f64::from(width) / scale - 760.0).abs() < 1.0);
+    assert!((f64::from(height) / scale - 560.0).abs() < 1.0);
 
     pump();
     {

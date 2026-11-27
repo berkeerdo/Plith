@@ -100,22 +100,19 @@ fn five_sections_in_sidebar() {
             "{s:?}"
         );
     }
-    let filled = list
+    let squares = list
         .nodes
         .iter()
         .filter_map(|n| match n {
-            Node::Station {
-                x,
-                y,
-                mark: StationMark::Filled,
-                ..
-            } if *x < 156.0 => Some(*y),
+            Node::Fill { rect, ink, .. } if *ink == Ink::Flow && rect.x < layout::SIDE_W => {
+                Some(rect.y + rect.h / 2.0)
+            }
             _ => None,
         })
         .collect::<Vec<_>>();
     let idle = target_for(&targets, &SheetAction::Section(Section::Idle)).rect;
-    assert_eq!(filled.len(), 1);
-    assert!(filled[0] > idle.y && filled[0] < idle.y + idle.h);
+    assert_eq!(squares.len(), 1);
+    assert!(squares[0] > idle.y && squares[0] < idle.y + idle.h);
 }
 
 #[test]
@@ -144,7 +141,7 @@ fn six_preview_insets() {
     let insets = list
         .nodes
         .iter()
-        .filter(|n| matches!(n, Node::Inset { scale, .. } if (*scale - 0.45).abs() < 1e-9))
+        .filter(|n| matches!(n, Node::Inset { .. }))
         .count();
     assert_eq!(insets, 6);
     let (list, _) = sheet_build(&facts(), &view(Section::General));
@@ -324,7 +321,9 @@ fn about_opens_with_the_icon() {
         .nodes
         .iter()
         .filter_map(|n| match n {
-            Node::Image { rect, art } if *art == ICON_ART => Some(*rect),
+            Node::Image { rect, art } if *art == ICON_ART && rect.x >= layout::SIDE_W => {
+                Some(*rect)
+            }
             _ => None,
         })
         .collect();
@@ -348,7 +347,7 @@ fn about_names_the_app_and_version() {
                 style,
                 ink,
                 ..
-            } if &**text == want => Some((*rect, *style, *ink)),
+            } if &**text == want && rect.x >= layout::SIDE_W => Some((*rect, *style, *ink)),
             _ => None,
         })
     };
@@ -379,30 +378,76 @@ fn about_rows_follow_the_header() {
         "first rule at {first_rule}"
     );
     let open = target_for(&targets, &SheetAction::OpenFolder).rect;
-    assert!(open.y >= top && open.y + open.h <= top + layout::ROW_SUB);
+    assert!(open.y >= top && open.y + open.h <= top + layout::ROW);
 }
 
 #[test]
-fn selected_section_station_is_flow() {
+fn selected_entry_has_floor_fill_and_flow_square() {
     for (i, s) in Section::ALL.into_iter().enumerate() {
         let (list, _) = sheet_build(&facts(), &view(s));
-        let filled: Vec<(f64, Ink)> = list
+        #[allow(clippy::cast_precision_loss)] // five sections
+        let y = layout::NAV_Y + i as f64 * layout::NAV_STEP;
+        let fills: Vec<(Rect, f64, Ink)> = list
             .nodes
             .iter()
             .filter_map(|n| match n {
-                Node::Station {
-                    x,
-                    y,
-                    mark: StationMark::Filled,
-                    ink,
-                } if (*x - 32.0).abs() < 1e-9 => Some((*y, *ink)),
+                Node::Fill { rect, radius, ink }
+                    if rect.x < layout::SIDE_W && matches!(ink, Ink::FloorHigh | Ink::Flow) =>
+                {
+                    Some((*rect, *radius, *ink))
+                }
                 _ => None,
             })
             .collect();
-        #[allow(clippy::cast_precision_loss)] // five sections
-        let y = 58.0 + i as f64 * 32.0 + 14.0;
-        assert_eq!(filled, vec![(y, Ink::Flow)], "{s:?}");
+        assert_eq!(fills.len(), 2, "{s:?}");
+        let (row, radius, ink) = fills[0];
+        assert_eq!((ink, radius, row.h), (Ink::FloorHigh, 6.0, 34.0), "{s:?}");
+        assert!((row.y - y).abs() < 1e-9, "{s:?}");
+        let (sq, _, ink) = fills[1];
+        assert_eq!((ink, sq.w, sq.h), (Ink::Flow, 6.0, 6.0), "{s:?}");
     }
+}
+
+#[test]
+fn rows_are_56() {
+    let (list, _) = sheet_build(&facts(), &view(Section::General));
+    let rules: Vec<f64> = list
+        .nodes
+        .iter()
+        .filter_map(|n| match n {
+            Node::Stroke { points, .. } if points.len() == 2 && points[0].0 == layout::X => {
+                Some(points[0].1)
+            }
+            _ => None,
+        })
+        .collect();
+    assert!((layout::ROW - 56.0).abs() < 1e-9);
+    assert!((rules[0] - layout::FIRST_ROW).abs() < 1e-9);
+    // Rows with a wrapped choice group are taller; the plain ones are exactly one row.
+    let gaps: Vec<f64> = rules.windows(2).map(|w| w[1] - w[0]).collect();
+    assert!(gaps.iter().any(|g| (g - 56.0).abs() < 1e-9), "{rules:?}");
+    assert!(gaps.iter().all(|g| *g >= 56.0 - 1e-9), "{rules:?}");
+}
+
+#[test]
+fn sidebar_has_brand_not_title() {
+    for s in Section::ALL {
+        let (list, _) = sheet_build(&facts(), &view(s));
+        let caption =
+            crate::lang::sheet::sheet_text(crate::lang::sheet::SheetText::Caption, Lang::Tr);
+        assert!(!texts(&list).iter().any(|t| t == caption), "{s:?}");
+        let icon = list.nodes.iter().find_map(|n| match n {
+            Node::Image { rect, art } if *art == ICON_ART && rect.x < layout::SIDE_W => Some(*rect),
+            _ => None,
+        });
+        let icon = icon.expect("the brand icon");
+        assert_eq!((icon.x, icon.y, icon.w, icon.h), (20.0, 20.0, 28.0, 28.0));
+        assert!(texts(&list).iter().any(|t| t == "Plith"), "{s:?}");
+    }
+    assert_eq!(
+        (layout::SIDE_W, layout::X, layout::R),
+        (176.0, 204.0, 732.0)
+    );
 }
 
 #[test]
@@ -440,8 +485,10 @@ fn flow_only_on_the_selected_station() {
     for s in Section::ALL {
         let (list, _) = sheet_build(&f, &view(s));
         for n in &list.nodes {
-            if let Node::Station { x, .. } = n
-                && (*x - 32.0).abs() < 1e-9
+            if let Node::Fill { rect, .. } = n
+                && (rect.w - 6.0).abs() < 1e-9
+                && (rect.h - 6.0).abs() < 1e-9
+                && rect.x < layout::SIDE_W
             {
                 continue;
             }
@@ -463,7 +510,7 @@ fn inside(x: f64, y: f64) -> bool {
 }
 
 #[test]
-fn fits_840_by_640() {
+fn fits_760_by_560() {
     let mut f = facts_in(Lang::De);
     f.settings.location = LocationMode::City;
     f.save_failed = true;

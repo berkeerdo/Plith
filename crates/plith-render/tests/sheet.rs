@@ -46,7 +46,7 @@ fn pixel(rows: &[u8], w: usize, x: usize, y: usize) -> [u8; 4] {
 #[test]
 fn sheet_offscreen_size() {
     let rows = render_sheet_offscreen(&idle_list(Lang::Tr), 2.0, palette(), &[]).unwrap();
-    assert_eq!(rows.len(), 1680 * 1280 * 4);
+    assert_eq!(rows.len(), 1520 * 1120 * 4);
 }
 
 #[test]
@@ -54,8 +54,8 @@ fn sheet_floor_is_opaque() {
     let rows = render_sheet_offscreen(&idle_list(Lang::Tr), 1.0, palette(), &[]).unwrap();
     let floor = palette().floor;
     let want = [byte(floor[2]), byte(floor[1]), byte(floor[0]), 255];
-    for (x, y) in [(0, 0), (839, 0), (0, 639), (839, 639)] {
-        assert_eq!(pixel(&rows, 840, x, y), want, "corner ({x}, {y})");
+    for (x, y) in [(0, 0), (759, 0), (0, 559), (759, 559)] {
+        assert_eq!(pixel(&rows, 760, x, y), want, "corner ({x}, {y})");
     }
 }
 
@@ -71,7 +71,7 @@ fn offscreen_draws_sheet_art() {
             },
             art: ArtId(7),
         }],
-        size: (840.0, 640.0),
+        size: (760.0, 560.0),
     };
     let red = Arc::new(ArtPixels {
         id: ArtId(7),
@@ -80,10 +80,10 @@ fn offscreen_draws_sheet_art() {
         bgra: Arc::from([0u8, 0, 255, 255].repeat(4)),
     });
     let rows = render_sheet_offscreen(&list, 1.0, palette(), &[red]).unwrap();
-    assert_eq!(pixel(&rows, 840, 20, 20), [0, 0, 255, 255]);
+    assert_eq!(pixel(&rows, 760, 20, 20), [0, 0, 255, 255]);
     let floor = palette().floor;
     let want = [byte(floor[2]), byte(floor[1]), byte(floor[0]), 255];
-    assert_eq!(pixel(&rows, 840, 5, 5), want);
+    assert_eq!(pixel(&rows, 760, 5, 5), want);
 }
 
 #[test]
@@ -115,7 +115,7 @@ fn inset_preview_visible() {
     let inked = (px(top + 2.0)..px(top + height - 2.0))
         .flat_map(|row| cols.clone().map(move |col| (col, row)))
         .filter(|&(col, row)| {
-            let p = pixel(&rows, 1680, col, row);
+            let p = pixel(&rows, 1520, col, row);
             (0..3).any(|k| p[k].abs_diff(base[k]) > 64)
         })
         .count();
@@ -149,8 +149,8 @@ fn hidden_window() -> HWND {
             WS_POPUP,
             0,
             0,
-            840,
-            640,
+            760,
+            560,
             None,
             None,
             None,
@@ -174,8 +174,8 @@ fn a_new_palette_repaints_the_last_list_once_and_the_thread_parks_again() {
     let hwnd = hidden_window();
     let config = SheetConfig {
         hwnd: hwnd.0 as isize,
-        width_px: 840,
-        height_px: 640,
+        width_px: 760,
+        height_px: 560,
         scale: 1.0,
         palette: palette(),
         art: Vec::new(),
@@ -205,8 +205,8 @@ fn sheet_thread_paints_on_demand() {
     let hwnd = hidden_window();
     let config = SheetConfig {
         hwnd: hwnd.0 as isize,
-        width_px: 840,
-        height_px: 640,
+        width_px: 760,
+        height_px: 560,
         scale: 1.0,
         palette: palette(),
         art: Vec::new(),
