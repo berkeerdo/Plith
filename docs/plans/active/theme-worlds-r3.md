@@ -80,12 +80,12 @@
 - `Page::button` is a `Track`-bordered box, radius 6, padding 7 x 12.
 - Choice wrapping keeps `CHOICE_W` but wraps whole boxes.
 
-- [ ] **Step 1: failing tests:**
+- [x] **Step 1: failing tests:**
   - `choice_selected_cell_is_filled` (a `Fill` with `Ink::Ink` behind the picked word, `Floor` text on it)
   - `toggle_is_a_switch` (no ON/OFF text; knob x differs by 16 DIP between on and off)
   - `button_is_boxed`
   - render test `fixed_ink_draws_its_colour` (offscreen pixel equals the RGB within 2 levels)
-- [ ] **Step 2:** FAIL, then implement, then PASS. Update the fit budgets in `lang/sheet/fit.rs` for the box padding (labels may wrap, never shorten). Commit `feat(sheet): boxed segments and switches`.
+- [x] **Step 2:** FAIL, then implement, then PASS. Update the fit budgets in `lang/sheet/fit.rs` for the box padding (labels may wrap, never shorten). Commit `feat(sheet): boxed segments and switches`.
 
 ### Task A4: Language list in the window
 **Files:**
