@@ -160,7 +160,7 @@
 - `floor_refused` shows "Bu zeminde yazı okunmuyor" on Zemin.
 - Where the pack fixes a colour, the row stays dimmed: label `Muted`, no controls, sub line "Bu temanın zemini malzemenin kendisi, değişmez" (Zemin) or "Bu temada işaretin rengi malzemenin kendisi" (Vurgu). Berke's pick over spec 5.1.
 
-- [ ] **Step 1: failing tests:**
+- [x] **Step 1: failing tests:**
   - `halka_zemin_is_dimmed` (Zemin row has its reason line and no targets)
   - `gece_has_both`
   - `serit_has_both_dimmed` (a test pack with `flow.adjustable=false`)
@@ -169,7 +169,7 @@
   - `reset_touches_only_active_theme` (Review Focus 1)
   - `york_user_resets_to_gece` (Review Focus 2: parse `theme=york`, build Görünüm, assert the Zemin Özel ring is on `#1C2420`, apply SIFIRLA, `serialize` has no `floor.gece`)
   - `shift_line_follows_solve`
-- [ ] **Step 2:** FAIL, then implement, then PASS (`cargo test -p plith-core`; then the full suite through heavy-run). Commit `feat(sheet): accent and floor rows with reset`.
+- [x] **Step 2:** FAIL, then implement, then PASS (`cargo test -p plith-core`; then the full suite through heavy-run). Commit `feat(sheet): accent and floor rows with reset`.
 
 ### Task A8: The Özel colour field
 **Files:**
