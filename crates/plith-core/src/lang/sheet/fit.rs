@@ -15,11 +15,13 @@ const LOOK_W: f64 = 70.0;
 const LABEL_W: f64 = 300.0;
 /// Room of a sub line, a section line, a note or the save error.
 const LINE_W: f64 = 400.0;
-/// Room of one choice word in its cell.
+/// Room of the text of one choice word. The cell adds 9 DIP of padding each side; a group wraps
+/// whole boxes at 420, so the all-language fit of the window test guards the cell.
 const WORD_W: f64 = 90.0;
 /// Room of a sidebar section name.
 const SECTION_W: f64 = 120.0;
-/// Room of the `all settings` button word and the update buttons.
+/// Room of the text of the `all settings` button and the update buttons; the box adds 12 DIP of
+/// padding each side and a 1 DIP border.
 const BUTTON_W: f64 = 150.0;
 /// Room of the update state caption, as laid out in the About section.
 const STATE_W: f64 = 260.0;

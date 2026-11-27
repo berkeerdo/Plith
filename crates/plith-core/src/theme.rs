@@ -94,6 +94,7 @@ impl Palette {
             Ink::Track => self.track,
             Ink::FaintTrack => self.faint_track,
             Ink::Flow => self.flow,
+            Ink::Fixed([r, g, b]) => hex(r, g, b),
         }
     }
 }

@@ -1,5 +1,5 @@
 use super::*;
-use crate::draw::{Ink, Node, Rect, StationMark, TextStyle};
+use crate::draw::{Ink, Node, Rect, TextStyle};
 use crate::lang::sheet::{SheetText, sheet_text};
 use crate::pages::idle_pill::{IdleFacts, idle_pill};
 use crate::pages::pill::{PillFacts, PillState};
@@ -511,7 +511,13 @@ fn inside(x: f64, y: f64) -> bool {
 
 #[test]
 fn fits_760_by_560() {
-    let mut f = facts_in(Lang::De);
+    for lang in Lang::ALL {
+        fits_in(lang);
+    }
+}
+
+fn fits_in(lang: Lang) {
+    let mut f = facts_in(lang);
     f.settings.location = LocationMode::City;
     f.save_failed = true;
     for s in Section::ALL {
@@ -530,15 +536,15 @@ fn fits_760_by_560() {
         for r in rects.chain(targets.iter().map(|t| t.rect)) {
             assert!(
                 inside(r.x, r.y) && inside(r.x + r.w, r.y + r.h),
-                "{s:?} {r:?}"
+                "{lang:?} {s:?} {r:?}"
             );
         }
         for n in &list.nodes {
             match n {
                 Node::Stroke { points, .. } | Node::Polygon { points, .. } => {
-                    assert!(points.iter().all(|&(x, y)| inside(x, y)), "{s:?}");
+                    assert!(points.iter().all(|&(x, y)| inside(x, y)), "{lang:?} {s:?}");
                 }
-                Node::Station { x, y, .. } => assert!(inside(*x, *y), "{s:?}"),
+                Node::Station { x, y, .. } => assert!(inside(*x, *y), "{lang:?} {s:?}"),
                 _ => {}
             }
         }
@@ -604,22 +610,23 @@ fn wrapped_language_line_clears_the_sub_line() {
     }
 }
 
-fn filled_stations(list: &DisplayList) -> usize {
+/// The switch fills at the right edge: those with the `Ink` colour.
+fn lit_switches(list: &DisplayList) -> usize {
     list.nodes
         .iter()
-        .filter(|n| matches!(n, Node::Station { x, mark: StationMark::Filled, .. } if *x > 700.0))
+        .filter(|n| matches!(n, Node::Fill { rect, radius, ink: Ink::Ink } if rect.x > 690.0 && (*radius - 10.0).abs() < 1e-9))
         .count()
 }
 
 #[test]
-fn toggle_off_has_no_filled_station() {
+fn toggle_off_has_no_lit_switch() {
     let mut f = facts();
     f.settings.osd = false;
     let (off, _) = sheet_build(&f, &view(Section::Osd));
-    assert_eq!(filled_stations(&off), 0);
+    assert_eq!(lit_switches(&off), 0);
     f.settings.osd = true;
     let (on, _) = sheet_build(&f, &view(Section::Osd));
-    assert_eq!(filled_stations(&on), 1);
+    assert_eq!(lit_switches(&on), 1);
 }
 
 #[test]

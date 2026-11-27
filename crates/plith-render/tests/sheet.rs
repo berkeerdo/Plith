@@ -4,7 +4,7 @@
 #[path = "../examples/render_sheet/facts.rs"]
 mod facts;
 
-use plith_core::draw::{ArtId, ArtPixels, DisplayList, Node, Rect, TextStyle, Trim};
+use plith_core::draw::{ArtId, ArtPixels, DisplayList, Ink, Node, Rect, TextStyle, Trim};
 use plith_core::lang::Lang;
 use plith_core::sheet::{Section, SheetView, sheet_build};
 use plith_core::theme::Palette;
@@ -252,4 +252,28 @@ fn kagit() -> Palette {
 
 fn york() -> Palette {
     migrated(Some([0x1C, 0x24, 0x20]), [0xFF, 0xE9, 0xA8])
+}
+
+#[test]
+fn fixed_ink_draws_its_colour() {
+    let list = DisplayList {
+        nodes: vec![Node::Fill {
+            rect: Rect {
+                x: 100.0,
+                y: 100.0,
+                w: 40.0,
+                h: 40.0,
+            },
+            radius: 0.0,
+            ink: Ink::Fixed([200, 50, 100]),
+        }],
+        size: (760.0, 560.0),
+    };
+    for palette in [palette(), kagit()] {
+        let rows = render_sheet_offscreen(&list, 1.0, palette, &[]).unwrap();
+        let got = pixel(&rows, 760, 120, 120);
+        for (have, want) in got.iter().zip([100u8, 50, 200, 255]) {
+            assert!(have.abs_diff(want) <= 2, "{got:?}");
+        }
+    }
 }

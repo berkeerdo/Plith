@@ -26,6 +26,8 @@ pub enum Ink {
     FaintTrack,
     /// The signal-flow accent.
     Flow,
+    /// A colour of its own in any palette, for swatches and cards.
+    Fixed([u8; 3]),
 }
 
 /// A rectangle in page DIP, relative to the page origin.

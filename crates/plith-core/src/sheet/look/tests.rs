@@ -1,4 +1,4 @@
-use crate::draw::{DisplayList, Node};
+use crate::draw::{DisplayList, Ink, Node, Rect};
 use crate::lang::Lang;
 use crate::settings::change::SettingChange;
 use crate::sheet::tests::{facts, view};
@@ -97,7 +97,7 @@ fn clicking_a_theme_word_picks_that_theme() {
 }
 
 #[test]
-fn only_the_current_theme_is_underlined() {
+fn only_the_current_theme_is_filled() {
     let mut f = facts();
     for theme in ids() {
         f.settings.theme = theme.clone();
@@ -106,24 +106,19 @@ fn only_the_current_theme_is_underlined() {
             .iter()
             .find(|t| t.action == pick(theme.clone()))
             .unwrap();
-        let underlines: Vec<f64> = list
+        let picked: Vec<Rect> = list
             .nodes
             .iter()
             .filter_map(|n| match n {
-                Node::Stroke { points, .. }
-                    if points.len() == 2
-                        && (points[0].1 - points[1].1).abs() < f64::EPSILON
-                        && points[0].0 > 184.0
-                        && points[0].1 > at.rect.y
-                        && points[0].1 < at.rect.y + at.rect.h + 4.0 =>
-                {
-                    Some(points[0].0)
-                }
+                Node::Fill {
+                    rect,
+                    ink: Ink::Ink,
+                    radius,
+                } if (*radius - 4.0).abs() < 1e-9 => Some(*rect),
                 _ => None,
             })
             .collect();
-        assert_eq!(underlines.len(), 1, "{theme:?}");
-        assert!(underlines[0] > at.rect.x && underlines[0] < at.rect.x + at.rect.w);
+        assert_eq!(picked, [at.rect], "{theme:?}");
     }
 }
 

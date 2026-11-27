@@ -11,16 +11,34 @@ use crate::lang::sheet::{SheetText as S, sheet_text};
 use crate::settings::change::SettingChange;
 use std::sync::Arc;
 
-/// Room of a choice group before it wraps.
+/// Room of a choice group's box before it wraps.
 const CHOICE_W: f64 = 420.0;
 /// Advance of one mono caption character, with its tracking.
 const ADVANCE: f64 = 7.4;
-/// Padding inside a choice word's cell.
-const WORD_PAD: f64 = 8.0;
-/// Gap between choice words.
-const WORD_GAP: f64 = 10.0;
-/// Distance between wrapped lines of a choice group.
+/// Side padding inside a choice word's cell.
+const CELL_PAD: f64 = 9.0;
+/// Gap between the cells of a segment box.
+const CELL_GAP: f64 = 2.0;
+/// Border plus padding between a segment box and its cells.
+const BOX_INSET: f64 = 3.0;
+/// Height of a choice cell.
+const CELL_H: f64 = 24.0;
+/// Distance between wrapped boxes of a choice group.
 const LINE_STEP: f64 = 40.0;
+/// Corner radius of a segment box and of a button.
+const BOX_RADIUS: f64 = 6.0;
+/// Corner radius of a selected cell.
+const CELL_RADIUS: f64 = 4.0;
+/// Side padding of a button's caption.
+const BUTTON_PAD: f64 = 12.0;
+/// Height of a button box.
+const BUTTON_H: f64 = 30.0;
+/// Width and height of a switch.
+const SWITCH: (f64, f64) = (36.0, 20.0);
+/// Side of a switch knob.
+const KNOB: f64 = 12.0;
+/// Travel of the knob from off to on.
+const KNOB_TRAVEL: f64 = 16.0;
 
 /// A rectangle from its parts.
 pub(super) fn rect(x: f64, y: f64, w: f64, h: f64) -> Rect {
@@ -129,8 +147,8 @@ impl Page {
         });
     }
 
-    /// A choice group right-aligned at the content edge, wrapped onto more lines when it does
-    /// not fit. Returns the extra height of the wrapped lines.
+    /// A choice group of segment boxes right-aligned at the content edge, wrapped onto more
+    /// boxes when it does not fit. Returns the extra height of the wrapped boxes.
     #[allow(clippy::cast_precision_loss)] // a handful of lines
     pub fn choice(&mut self, row: u8, t: f64, words: Vec<Word>, live: bool) -> f64 {
         let widths: Vec<f64> = words.iter().map(|w| cell_w(&w.text)).collect();
@@ -138,97 +156,114 @@ impl Page {
         let mut index = 0u8;
         let mut words = words.into_iter();
         for (n, line) in lines.iter().enumerate() {
-            #[allow(clippy::cast_precision_loss)] // a handful of words
-            let total: f64 =
-                line.iter().sum::<f64>() + WORD_GAP * line.len().saturating_sub(1) as f64;
-            #[allow(clippy::cast_precision_loss)] // a handful of lines
             let dy = n as f64 * LINE_STEP;
-            let mut x = R - total;
+            let inner = line.iter().sum::<f64>() + CELL_GAP * line.len().saturating_sub(1) as f64;
+            let outer = inner + 2.0 * BOX_INSET;
+            let frame = rect(R - outer, t + dy + 13.0, outer, CELL_H + 2.0 * BOX_INSET);
+            self.bordered(frame, BOX_RADIUS, live);
+            let mut x = frame.x + BOX_INSET;
             for &w in line {
                 let word = words.next().expect("one width per word");
                 self.choice_word(row, index, (x, t + dy, w), &word, live);
                 index += 1;
-                x += w + WORD_GAP;
+                x += w + CELL_GAP;
             }
         }
         (lines.len() - 1) as f64 * LINE_STEP
     }
 
+    /// A rounded box with a 1 DIP border over the floor.
+    fn bordered(&mut self, r: Rect, radius: f64, live: bool) {
+        let border = if live { Ink::Track } else { Ink::FaintTrack };
+        self.nodes.push(Node::Fill {
+            rect: r,
+            radius,
+            ink: border,
+        });
+        self.nodes.push(Node::Fill {
+            rect: rect(r.x + 1.0, r.y + 1.0, r.w - 2.0, r.h - 2.0),
+            radius: radius - 1.0,
+            ink: Ink::Floor,
+        });
+    }
+
     fn choice_word(&mut self, row: u8, ctl: u8, at: (f64, f64, f64), word: &Word, live: bool) {
         let (x, t, w) = at;
+        let cell = rect(x, t + 16.0, w, CELL_H);
         let on = word.on && live;
+        if on {
+            self.nodes.push(Node::Fill {
+                rect: cell,
+                radius: CELL_RADIUS,
+                ink: Ink::Ink,
+            });
+        }
+        let ink = match (on, live) {
+            (true, _) => Ink::Floor,
+            (false, true) => Ink::Muted,
+            (false, false) => Ink::Faint,
+        };
         self.text(
-            rect(x, t + 21.0, w - 4.0, 14.0),
+            rect(x, t + 21.0, w, 14.0),
             &word.text,
             TextStyle::Label,
-            if on { Ink::Ink } else { Ink::Faint },
-            Align::End,
+            ink,
+            Align::Center,
         );
-        if on {
-            self.stroke(vec![(x + 4.0, t + 38.0), (x + w - 4.0, t + 38.0)], Ink::Ink);
-        }
         if live {
-            self.target(
-                rect(x, t + 16.0, w, 24.0),
-                FocusId::Row(row, ctl),
-                word.action.clone(),
-            );
+            self.target(cell, FocusId::Row(row, ctl), word.action.clone());
         }
     }
 
-    /// A toggle: the word, then a track with two stations; filled on the right is on, both hollow is off.
+    /// A toggle: a 36 by 20 switch, a `Floor` knob on the right over an `Ink` fill when on, a
+    /// `Muted` knob on the left inside a `Track` border when off.
     pub fn toggle(&mut self, row: u8, t: f64, on: bool, to: SettingChange, live: bool) {
         self.toggle_to(row, t, on, SheetAction::Change(to), live);
     }
 
     /// A toggle whose click is any action, for a switch that is not a setting of the file.
     pub fn toggle_to(&mut self, row: u8, t: f64, on: bool, to: SheetAction, live: bool) {
-        let y = t + 28.0;
-        let (ink, hollow) = if live {
-            (Ink::Ink, Ink::Faint)
+        let sw = rect(R - SWITCH.0, t + 18.0, SWITCH.0, SWITCH.1);
+        let radius = SWITCH.1 / 2.0;
+        let knob = if on {
+            let fill = if live { Ink::Ink } else { Ink::Faint };
+            self.nodes.push(Node::Fill {
+                rect: sw,
+                radius,
+                ink: fill,
+            });
+            Ink::Floor
         } else {
-            (Ink::Faint, Ink::Faint)
+            self.bordered(sw, radius, live);
+            if live { Ink::Muted } else { Ink::Faint }
         };
-        self.stroke(vec![(R - 40.0, y), (R - 4.0, y)], Ink::Track);
-        if on {
-            self.station(R - 40.0, y, StationMark::Hollow, hollow);
-            self.station(R - 4.0, y, StationMark::Filled, ink);
-        } else {
-            self.station(R - 40.0, y, StationMark::Hollow, ink);
-            self.station(R - 4.0, y, StationMark::Hollow, hollow);
-        }
-        let word = self.word(if on { S::WordOn } else { S::WordOff });
-        self.text(
-            rect(R - 134.0, t + 21.0, 84.0, 14.0),
-            word,
-            TextStyle::Label,
-            if on { ink } else { hollow },
-            Align::End,
-        );
+        let left = if on { 3.0 + KNOB_TRAVEL } else { 3.0 };
+        self.nodes.push(Node::Fill {
+            rect: rect(sw.x + left, sw.y + (SWITCH.1 - KNOB) / 2.0, KNOB, KNOB),
+            radius: KNOB / 2.0,
+            ink: knob,
+        });
         if live {
-            let r = rect(R - 134.0, t + 16.0, 134.0, 24.0);
-            self.target(r, FocusId::Row(row, 0), to);
+            let hit = rect(R - 40.0, t + 16.0, 40.0, CELL_H);
+            self.target(hit, FocusId::Row(row, 0), to);
         }
     }
 
-    /// A button word at the right edge, at least 60 wide and wider for a long word. Returns the
-    /// width of its target, so a caption can sit to its left.
+    /// A button box at the right edge, at least 60 wide and wider for a long word. Returns its
+    /// width, so a caption can sit to its left.
     pub fn button(&mut self, row: u8, ctl: u8, t: f64, word: &str, action: SheetAction) -> f64 {
-        let w = (cell_w(word) - WORD_PAD).max(60.0);
+        let w = (chars(word) * ADVANCE + 2.0 * BUTTON_PAD + 2.0).max(60.0);
+        let r = rect(R - w, t + 13.0, w, BUTTON_H);
+        self.bordered(r, BOX_RADIUS, true);
         self.text(
-            rect(R - w - 4.0, t + 21.0, w, 14.0),
+            rect(r.x + 1.0, t + 21.0, w - 2.0, 14.0),
             word,
             TextStyle::Label,
             Ink::Ink,
-            Align::End,
+            Align::Center,
         );
-        self.stroke(vec![(R - w, t + 38.0), (R - 4.0, t + 38.0)], Ink::Muted);
-        self.target(
-            rect(R - w - 8.0, t + 16.0, w + 8.0, 24.0),
-            FocusId::Row(row, ctl),
-            action,
-        );
-        w + 8.0
+        self.target(r, FocusId::Row(row, ctl), action);
+        w
     }
 
     /// A one line text field box at `(x, y)`, 240 wide, showing `shown`, with the selection
@@ -267,14 +302,20 @@ impl Page {
     }
 }
 
-/// Width of one choice word's cell.
+/// Number of characters of a caption.
 #[allow(clippy::cast_precision_loss)] // a few characters
-fn cell_w(text: &str) -> f64 {
-    text.chars().count() as f64 * ADVANCE + WORD_PAD
+fn chars(text: &str) -> f64 {
+    text.chars().count() as f64
 }
 
-/// Groups cell widths into lines of at most `CHOICE_W` (a lone wide cell still gets a line).
+/// Width of one choice word's cell.
+fn cell_w(text: &str) -> f64 {
+    chars(text) * ADVANCE + 2.0 * CELL_PAD
+}
+
+/// Groups cell widths into boxes of at most `CHOICE_W` (a lone wide cell still gets a box).
 fn wrap(widths: &[f64]) -> Vec<Vec<f64>> {
+    let room = CHOICE_W - 2.0 * BOX_INSET;
     let mut lines: Vec<Vec<f64>> = vec![Vec::new()];
     let mut used = 0.0;
     for &w in widths {
@@ -282,9 +323,9 @@ fn wrap(widths: &[f64]) -> Vec<Vec<f64>> {
         let need = if line.is_empty() {
             w
         } else {
-            used + WORD_GAP + w
+            used + CELL_GAP + w
         };
-        if !line.is_empty() && need > CHOICE_W {
+        if !line.is_empty() && need > room {
             lines.push(vec![w]);
             used = w;
         } else {
@@ -303,3 +344,6 @@ pub(super) fn word(text: impl Into<String>, on: bool, change: SettingChange) -> 
         action: SheetAction::Change(change),
     }
 }
+
+#[cfg(test)]
+mod tests;
