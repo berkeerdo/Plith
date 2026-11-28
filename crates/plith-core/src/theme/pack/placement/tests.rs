@@ -109,3 +109,13 @@ fn halka_places_match_old_constants() {
     let names: Vec<&str> = BUILTIN[1].files.iter().map(|(n, _)| *n).collect();
     assert!(pack.check_files(&names).is_ok());
 }
+
+#[test]
+fn a_stray_overlay_line_is_refused() {
+    // A place for a name that motion.overlays does not list would be silently ignored.
+    let stray = format!("{HALKA}{}overlay.ghost=top,0,0", '\n');
+    assert_eq!(
+        refused(&stray),
+        ("overlay.ghost".to_owned(), "not in motion.overlays")
+    );
+}

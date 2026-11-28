@@ -74,6 +74,15 @@ pub(super) fn read(
         Some(_) => return Err(PackError::new("edge.height", "bad number")),
         None => None,
     };
+    if let Some((name, _)) = fields
+        .with_prefix("overlay.")
+        .find(|(name, _)| !overlays.iter().any(|o| o == name))
+    {
+        return Err(PackError::new(
+            format!("overlay.{name}"),
+            "not in motion.overlays",
+        ));
+    }
     let overlays = overlays
         .iter()
         .map(|name| overlay(fields, name))
