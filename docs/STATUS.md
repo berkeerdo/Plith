@@ -22,16 +22,16 @@ Updated 2026-11-28. Rewritten, not appended; old content goes to `journal/`.
   `PPgArGSRbE82QB6q3ZdytY`, rasters in `docs/design/themes/r2/` (that script checks the floor
   mean only). Berke's word on the matte collapsed pill is open; `make-halka.ps1` still writes
   the dropped pill files.
-- **Plan 3 part A (settings r2) done on `feature/settings-r2`**, not merged, not pushed
-  (`plans/active/theme-worlds-r3.md` A1 to A10; rulings, checks and the 2026-11-28 session in
-  `journal/2026-11.md`). Last commit `a771989` (idle previews without frames, after Berke's
-  "iç içe geçmiş"). Console motion with this build: 240 fps, 0 hitches. A10 Step 4 click list
-  left without log evidence (settings changes are not logged); Berke reported no fault. The
-  plan commit `24f8bf3` on `main` is unpushed too.
-- **Next:** Berke's yes to merge `feature/settings-r2` into `main` and push; then **plan 3
-  part B** on `feature/theme-worlds` from `main` (B1 to B8: Firn, Kablo, Şerit; B3 Step 3 cards
-  show the open rest; B5 asks the Higgsfield credit budget and stops for Berke's picks; B7, B8
-  need his look and a console session). No release before plan 3.
+- **Plan 3 part A (settings r2) merged as `c03d77d`** and pushed (2026-11-28;
+  `plans/active/theme-worlds-r3.md` A1 to A10; rulings, checks and the 2026-11-28 session in
+  `journal/2026-11.md`). Last fix `a771989` (idle previews without frames, after Berke's
+  "iç içe geçmiş"). Checks: 1845 tests, clippy, fmt, structure; console motion with this build
+  240 fps, 0 hitches. A10 Step 4 click list left without log evidence (settings changes are not
+  logged); Berke reported no fault.
+- **Next: plan 3 part B** on `feature/theme-worlds` (from `c03d77d`), Task B1. Same plan and
+  SDD ledger (`.superpowers/sdd/theme-worlds-r3/progress.md`, gitignored). B3 Step 3: cards
+  show the open rest. B5 asks the Higgsfield credit budget and stops for Berke's picks. B7 and
+  B8 need his look and a console session. No release before plan 3.
 - Release held until parity and the theme worlds (Berke asked 2026-11-26). After plan 3: R7
   parity close (vs WPF 0.3.1, WPF out of `src/`), then public 0.4.0 (0.4.1 tests the update).
 - **New idea (Berke 2026-11-24), not started:** in the Hidden idle look, hover slides down a
