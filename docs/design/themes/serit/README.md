@@ -45,7 +45,9 @@ island width) tape x 620 to 1240 shows, and the slide runs the tape rightwards i
   (`#F2E1C5`) and bottom third (`#EFDCBE`); body = middle half in x, 15 to 85 % of the pill height,
   so the punched holes in the middle third are left out.
 - Sizes in bytes: floor 179,916 / 712,400. **Embedded 892,316** (under 1 MB). **Decoded at 2x
-  8,332,800** RGBA bytes: over the 3 MB target, because a 2480x840 floor cannot fit it.
+  8,332,800** RGBA bytes (under the 9 MB of ruling B14).
+- No bottom art, so the pack keeps `floor.reserve_bottom` 0 (left out) and Halka's zone: the zone's
+  rows pass over the whole tape width with room to spare.
 
 ## Manifest lines for B6
 ```

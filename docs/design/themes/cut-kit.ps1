@@ -51,8 +51,12 @@ public static class Cut {
     public static byte[] Load(string path, out int w, out int h) {
         using (var b = new Bitmap(path)) { w = b.Width; h = b.Height; return ReadBmp(b); }
     }
+    // Saves a 32 bit PNG. A fully transparent pixel's colour is never seen (the renderer
+    // premultiplies), so it is written as black: the noise left there only cost bytes.
     public static void Save(byte[] px, int w, int h, string path) {
-        using (var b = ToBmp(px, w, h)) b.Save(path, ImageFormat.Png);
+        var o = (byte[])px.Clone();
+        for (int j = 0; j < w * h; j++) if (o[j * 4 + 3] == 0) { o[j * 4] = 0; o[j * 4 + 1] = 0; o[j * 4 + 2] = 0; }
+        using (var b = ToBmp(o, w, h)) b.Save(path, ImageFormat.Png);
     }
 
     // Opaque resize, high quality bicubic, edges mirrored so the border columns keep their colour.
@@ -84,6 +88,18 @@ public static class Cut {
     public static byte[] Crop(byte[] px, int w, int x0, int y0, int cw, int ch) {
         var o = new byte[cw * ch * 4];
         for (int y = 0; y < ch; y++) Array.Copy(px, ((y + y0) * w + x0) * 4, o, y * cw * 4, cw * 4);
+        return o;
+    }
+    // The image widened by pad columns on each side, mirrored past its ends (ruling B15: a strip
+    // must outreach the overshoot island).
+    public static byte[] PadX(byte[] px, int w, int h, int pad) {
+        int ow = w + 2 * pad;
+        var o = new byte[ow * h * 4];
+        for (int y = 0; y < h; y++) for (int x = 0; x < ow; x++) {
+            int sx = x - pad;
+            if (sx < 0) sx = -sx - 1; else if (sx >= w) sx = 2 * w - sx - 1;
+            Array.Copy(px, (y * w + sx) * 4, o, (y * ow + x) * 4, 4);
+        }
         return o;
     }
     // Exact half size of a straight-alpha layer: 2x2 boxes, colour weighted by alpha.
@@ -323,14 +339,14 @@ function Save-Floor([byte[]]$Px, [int]$W, [int]$H, [int[]]$Rect, [object[]]$Inks
 
 # An open rest at scale M: the floor with its column FloorX at the island's left edge, then each
 # bottom overlay @{ px; w; h; x; y } (DIP from the island centre and bottom edge) on a W x H DIP
-# island. Writes <Path>.png, plus a copy with 1 px ticks at both sides on the text zone's bottom
-# (H - 14) and its top (12). Not shipped.
-function Save-Composite([byte[]]$Floor, [int]$Fw, [int]$Fh, [double]$FloorX, [object[]]$Layers, [int]$W, [int]$H, [int]$M, [string]$Path) {
+# island. Writes <Path>.png, plus a copy with 1 px ticks at both sides on the text zone's top (12)
+# and the lowest text (H - Tick: the reserve, or 14 for the audio footer without one). Not shipped.
+function Save-Composite([byte[]]$Floor, [int]$Fw, [int]$Fh, [double]$FloorX, [object[]]$Layers, [int]$W, [int]$H, [int]$M, [string]$Path, [int]$Tick = 14) {
     $cw = $W * $M; $ch = $H * $M
     $c = [Cut]::Crop($Floor, $Fw, [int]($FloorX * $M), 0, $cw, $ch)
     foreach ($l in $Layers) { [Cut]::Over($c, $cw, $ch, $l.px, $l.w, $l.h, [int][Math]::Round(($W / 2 + $l.x) * $M), [int][Math]::Round(($H + $l.y) * $M)) }
     [Cut]::Save($c, $cw, $ch, "$Path.png")
-    foreach ($ty in 12, ($H - 14)) { for ($x = 0; $x -lt 6 * $M; $x++) { foreach ($xx in $x, ($cw - 1 - $x)) {
+    foreach ($ty in 12, ($H - $Tick)) { for ($x = 0; $x -lt 6 * $M; $x++) { foreach ($xx in $x, ($cw - 1 - $x)) {
         $i = (($ty * $M) * $cw + $xx) * 4; $c[$i] = 255; $c[$i + 1] = 0; $c[$i + 2] = 255 } } }
     [Cut]::Save($c, $cw, $ch, "$Path-ticks.png")
 }
@@ -346,5 +362,6 @@ function Write-Budget([string]$Out) {
         "  {0,-18} {1,-10} {2,9} bytes" -f $_.Name, $wh, $_.Length
     }
     "  embedded (all PNG bytes, 1x + 2x): {0:N0} bytes against 1,048,576 ({1})" -f $emb, ($(if ($emb -le 1048576) { 'within' } else { 'OVER' }))
-    "  decoded at 2x (RGBA of the 2x files): {0:N0} bytes against 3,145,728 ({1})" -f $dec, ($(if ($dec -le 3145728) { 'within' } else { 'OVER' }))
+    # Ruling B14 (2026-11-29): 9 MB decoded at 2x per pack.
+    "  decoded at 2x (RGBA of the 2x files): {0:N0} bytes against 9,437,184 ({1})" -f $dec, ($(if ($dec -le 9437184) { 'within' } else { 'OVER' }))
 }

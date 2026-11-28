@@ -10,13 +10,18 @@ param(
     [string]$In,
     [string]$Out,
     [string]$Pill = "$PSScriptRoot\..\r2\kablo-pill.jpg",
-    [int[]]$Zone = @(30, 12, 566, 394),
+    [int[]]$Zone = @(30, 12, 566, 368),
     [double]$FloorX = 10,
-    [double]$Gap = 14,
+    # The pack's floor.reserve_bottom: the bottom art lives in these DIP, no text reaches them.
+    [double]$Gap = 40,
     # Cable thickness, the slack wave's height (peak to peak) and the cable centre above the bottom edge, DIP.
-    [double]$CableDip = 8,
-    [double]$Wave = 5,
-    [double]$CentreAt = 7.5,
+    [double]$CableDip = 30,
+    [double]$Wave = 7,
+    [double]$CentreAt = 18.5,
+    # Strip width in DIP (ruling B15: at least 664, the 651 DIP overshoot island plus margin).
+    [int]$Wide = 664,
+    # The shortest open page with the reserve: the outputs view with no output, 86 + 40.
+    [int]$Shortest = 126,
     # A column belongs to the cable where a channel differs from the face colour by more than this.
     [int]$Threshold = 45
 )
@@ -178,7 +183,8 @@ foreach ($name in 'wire-slack', 'wire-taut') {
     $ssh = $tsrc + 2 * $mgn
     $per = [Wire]::Period($strip, $ww, $ssh, 100)
     $s2 = $t2 / $tsrc
-    $need = [int][Math]::Ceiling(1280 / $s2) + 8
+    $cw2 = $Wide * 2
+    $need = [int][Math]::Ceiling($cw2 / $s2) + 8
     $fade = [int][Math]::Max(4, $per / 2)
     $k = [int][Math]::Floor(($ww - $fade - 8) / $per)
     $lag = $per * $k
@@ -189,21 +195,26 @@ foreach ($name in 'wire-slack', 'wire-taut') {
     $tiled = [Wire]::Tile($strip, $ww, $ssh, $fade + 4, $best, $fade, $need)
     $h2 = [int][Math]::Round($ssh * $s2)
     $w2 = [int][Math]::Round($need * $s2)
-    $small = [Cut]::Crop([Cut]::ResizeLayer($tiled, $need, $ssh, $w2, $h2), $w2, 0, 0, 1280, $h2)
-    $bend = [double[]]::new(1280)
+    # The tiled twist runs on past 640 DIP to Wide (a mirror would turn the helix round); the
+    # slack wave spans the floor's 640 DIP and is mirrored into the padding.
+    $small = [Cut]::Crop([Cut]::ResizeLayer($tiled, $need, $ssh, $w2, $h2), $w2, 0, 0, $cw2, $h2)
+    $bend = [double[]]::new($cw2)
+    $padPx = ($cw2 - 1280) / 2
     if ($name -eq 'wire-slack') {
-        for ($x = 0; $x -lt 1280; $x++) {
-            $sx = [Math]::Min($ww - 1, [int](($x + 0.5) * $ww / 1280))
+        for ($x = 0; $x -lt $cw2; $x++) {
+            $u = $x - $padPx
+            if ($u -lt 0) { $u = -$u - 1 } elseif ($u -ge 1280) { $u = 2 * 1280 - $u - 1 }
+            $sx = [Math]::Min($ww - 1, [int](($u + 0.5) * $ww / 1280))
             $bend[$x] = ($cen[$sx] - ($cmax + $cmin) / 2) / ($cmax - $cmin) * $Wave * 2 }
     }
-    $canvas = [Wire]::Bend($small, 1280, $h2, $bend, $ch, $cy)
-    $one = [Cut]::Half($canvas, 1280, $ch)
-    $box = [Cut]::Box($one, 640, [int]$Gap, 2)
-    $p1 = [Cut]::Crop($one, 640, $box[0], $box[1], $box[2], $box[3])
+    $canvas = [Wire]::Bend($small, $cw2, $h2, $bend, $ch, $cy)
+    $one = [Cut]::Half($canvas, $cw2, $ch)
+    $box = [Cut]::Box($one, $Wide, [int]$Gap, 2)
+    $p1 = [Cut]::Crop($one, $Wide, $box[0], $box[1], $box[2], $box[3])
     [Cut]::Save($p1, $box[2], $box[3], "$Out\$name-1x.png")
-    $p2 = [Cut]::Crop($canvas, 1280, $box[0] * 2, $box[1] * 2, $box[2] * 2, $box[3] * 2)
+    $p2 = [Cut]::Crop($canvas, $cw2, $box[0] * 2, $box[1] * 2, $box[2] * 2, $box[3] * 2)
     [Cut]::Save($p2, $box[2] * 2, $box[3] * 2, "$Out\$name-2x.png")
-    $ox = $box[0] - 320; $oy = $box[1] - $Gap
+    $ox = $box[0] - $Wide / 2; $oy = $box[1] - $Gap
     "  {0}: 1x {1}x{2}, 2x {3}x{4}; overlay.{0}=bottom,{5},{6}" -f $name, $box[2], $box[3], ($box[2] * 2), ($box[3] * 2), $ox, $oy
     $layers += @{ name = $name; one = $p1; w = $box[2]; h = $box[3]; two = $p2; x = $ox; y = $oy }
 }
@@ -215,14 +226,14 @@ $stops = [Cut]::PillStops($pillPx, $pw, $ph)
 "$($stops[2]); collapsed.floor.color=$($stops[0]) (top third median), collapsed.floor.color_high=$($stops[1]) (bottom third median)"
 
 "--- composites (not shipped): the rest shows wire-taut; the slack copies show the start of the motion"
-foreach ($hgt in 420, 112) {
+foreach ($hgt in 420, $Shortest) {
     foreach ($pick in 'wire-taut', 'wire-slack') {
         $sel = @($layers | Where-Object { $_.name -eq $pick })
         $one = @($sel | ForEach-Object { @{ px = $_.one; w = $_.w; h = $_.h; x = $_.x; y = $_.y } })
         $two = @($sel | ForEach-Object { @{ px = $_.two; w = $_.w * 2; h = $_.h * 2; x = $_.x; y = $_.y } })
         $tag = $pick.Substring(5)
-        Save-Composite $floors[1] 640 420 $FloorX $one 620 $hgt 1 "$Out\composite-1x-620x$hgt-$tag"
-        Save-Composite $floors[2] 1280 840 $FloorX $two 620 $hgt 2 "$Out\composite-2x-620x$hgt-$tag"
+        Save-Composite $floors[1] 640 420 $FloorX $one 620 $hgt 1 "$Out\composite-1x-620x$hgt-$tag" ([int]$Gap)
+        Save-Composite $floors[2] 1280 840 $FloorX $two 620 $hgt 2 "$Out\composite-2x-620x$hgt-$tag" ([int]$Gap)
         "composite-1x-620x$hgt-$tag.png, composite-2x-620x$hgt-$tag.png (and -ticks copies)"
     }
 }
