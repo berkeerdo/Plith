@@ -219,8 +219,8 @@
 - [x] **Step 1:** Run `render_sheet` into a fresh folder: every section in tr and de, the language list open, Görünüm for Gece (both rows, field open), Halka (Vurgu, a shifted pick), and a york-migrated user. Inspect every PNG yourself first.
 - [x] **Step 2:** Publish on Berke's private page. **Stop until Berke has looked.** Apply what he asks, then rerun Step 1.
 - [x] **Step 3:** Run the checks: `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, the full suite through heavy-run, `node scripts/structure-check.mjs`, `node scripts/check-deps.mjs`, and a release build.
-- [ ] **Step 4:** Do a console session with Berke: open settings, click each card with the island open, a swatch, WINDOWS (change the Windows accent in Windows Settings), Özel drag, SIFIRLA, and the language list with keys.
-- [ ] **Step 5:** Update STATUS and ROADMAP. **Ask before merging** to `main` and pushing.
+- [ ] **Step 4:** Do a console session with Berke: open settings, click each card with the island open, a swatch, WINDOWS (change the Windows accent in Windows Settings), Özel drag, SIFIRLA, and the language list with keys. (2026-11-28, partly: console motion with this build measured at 240 fps, 0 hitches; the Idle page reworked on Berke's word, `a771989`; the click list has no log evidence, see `journal/2026-11.md`.)
+- [x] **Step 5:** Update STATUS and ROADMAP. **Ask before merging** to `main` and pushing.
 
 ---
 

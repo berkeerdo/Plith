@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-11-26 (late evening). Rewritten, not appended; old content goes to `journal/`.
+Updated 2026-11-28. Rewritten, not appended; old content goes to `journal/`.
 
 ## Now
 - R0 to R3, R5, R7 languages, theme switch, settings window, identity r3 and the app icon are
@@ -15,37 +15,23 @@ Updated 2026-11-26 (late evening). Rewritten, not appended; old content goes to 
 - Label rule (Berke 2026-11-16): Turkish UI strings upper-case with Turkish rules; names from
   Windows or Voicemeeter with invariant rules ("DISPLAY", never "DİSPLAY").
 - Engine: frame latency 2 (ADR 0008), tune `brisk`. R3 direction Ray Paneli (ADR 0007).
-- **Next: theme worlds and settings r2** (Berke 2026-11-26: "temalarımız kötü", the theme part
-  must be made good; settings r2 mock "çok daha iyi"; comps r2 "güzel baya"). Every theme is a
-  material world like Halka: Halka, Firn (glacier firn), Kablo (1866 Atlantic cable), Şerit
-  (punched telegraph tape), plus plain Gece; York, Sodyum, Kağıt retire. Text must read on
-  every material: per-theme ink colours, a quiet text zone, contrast tested (ink 7, muted 4.5,
-  faint and flow 3, measured per pixel, not on the mean). Themes are data packs so a later
-  theme designer and marketplace fit on top. Settings r2 brings back Görünüm as a visual
-  theme picker (cards with a mini island; overrides the old no-cards anti-goal). Comps r2 and
-  palettes: artifact `PPgArGSRbE82QB6q3ZdytY`; page, rasters and contrast
-  script in `docs/design/themes/r2/` (the script checks the floor mean only; the per-pixel
-  check is still owed). Settings r2 mock: artifact `UQpu8w5MWVvn9diUWpZUjs`, not in the repo.
-  **Spec approved** (Berke 2026-11-26): `specs/2026-11-26-theme-worlds-design.md`, ADR 0022
-  (supersedes 0007). **Plans 1 and 2 done** (`plans/done/theme-packs.md`,
-  `plans/done/halka-island.md`; merges `3b868f6`, `b72bdb7`, tuning `f6cccfe`; history and
-  rulings in `journal/2026-11.md`).
-- **Halka measured on the console** (2026-11-26 and 27, `quality/2026-11-26-halka-motion.md`):
-  240 fps, 0 to 2 hitches per run except one 16-hitch expand that did not repeat in 39 more;
-  live switch Halka to Gece and back while open is clean; idle 1 wake in 60 s (allowed 2).
-  Berke: the slower ripples read now. The welcome label fix was not remarked on.
-- **Pill fix merged as `691c43e`** (PR #4 green, 2026-11-27): the "off-centre" idle pill
-  was the pill raster's rim, curving in from the top while the island's corner is a 16 DIP arc.
-  The raster and its three-slice code are gone; the collapsed Halka pill is the collapsed
-  palette's gradient and border on the island's own outline. Checks: 1759 passed, 1 ignored,
-  clippy, fmt, structure. Berke's word on the matte look (vs the old glossy black) is open;
-  `docs/design/themes/halka/make-halka.ps1` still writes the dropped pill files.
-- **Next: theme worlds plan 3, written 2026-11-27** (`plans/active/theme-worlds-r3.md`; spec
-  items 3 and 4 in one plan, two merges). Part A `feature/settings-r2` (settings r2, cards,
-  Vurgu, Zemin, Özel, Sıfırla, Windows accent) starts with Task A1: the Görünüm mock for
-  Berke. Part B `feature/theme-worlds` (Firn, Kablo, Şerit) follows Part A's merge. Master's
-  calls listed at the top of the plan (cards crop the open floor since the pill raster is gone;
-  placement as pack data; punch as a renderer rule). No release before plan 3.
+- **Theme worlds** (spec `specs/2026-11-26-theme-worlds-design.md`, ADR 0022): Halka, Firn,
+  Kablo, Şerit plus plain Gece; York, Sodyum, Kağıt retire; themes are data packs; text
+  contrast per pixel (ink 7, muted 4.5, faint and flow 3). Plans 1 and 2 done and merged; Halka
+  measured on the console (`quality/2026-11-26-halka-motion.md`). Comps r2 artifact
+  `PPgArGSRbE82QB6q3ZdytY`, rasters in `docs/design/themes/r2/` (that script checks the floor
+  mean only). Berke's word on the matte collapsed pill is open; `make-halka.ps1` still writes
+  the dropped pill files.
+- **Plan 3 part A (settings r2) done on `feature/settings-r2`**, not merged, not pushed
+  (`plans/active/theme-worlds-r3.md` A1 to A10; rulings, checks and the 2026-11-28 session in
+  `journal/2026-11.md`). Last commit `a771989` (idle previews without frames, after Berke's
+  "iç içe geçmiş"). Console motion with this build: 240 fps, 0 hitches. A10 Step 4 click list
+  left without log evidence (settings changes are not logged); Berke reported no fault. The
+  plan commit `24f8bf3` on `main` is unpushed too.
+- **Next:** Berke's yes to merge `feature/settings-r2` into `main` and push; then **plan 3
+  part B** on `feature/theme-worlds` from `main` (B1 to B8: Firn, Kablo, Şerit; B3 Step 3 cards
+  show the open rest; B5 asks the Higgsfield credit budget and stops for Berke's picks; B7, B8
+  need his look and a console session). No release before plan 3.
 - Release held until parity and the theme worlds (Berke asked 2026-11-26). After plan 3: R7
   parity close (vs WPF 0.3.1, WPF out of `src/`), then public 0.4.0 (0.4.1 tests the update).
 - **New idea (Berke 2026-11-24), not started:** in the Hidden idle look, hover slides down a
