@@ -11,6 +11,22 @@ impl App {
     /// across palette-only switches); a plain theme costs nothing. A decode error is logged and
     /// the island falls back to the plain default paint.
     pub(super) fn theme_paint(&mut self, resolved: &ResolvedTheme) -> ThemePaint {
+        let mut reserve = 0.0;
+        let paint = self.material_paint(resolved, &mut reserve);
+        self.set_reserve(reserve);
+        paint
+    }
+
+    /// Tells the feed the strip height of the drawn pack, and keeps it for a feed attached later.
+    fn set_reserve(&mut self, reserve: f64) {
+        self.reserve_bottom = reserve;
+        if let Some(feed) = &mut self.feed {
+            feed.set_reserve_bottom(reserve, &self.mailbox);
+        }
+    }
+
+    /// The paint itself; `reserve` receives the pack's `floor.reserve_bottom`.
+    fn material_paint(&mut self, resolved: &ResolvedTheme, reserve: &mut f64) -> ThemePaint {
         if !resolved.material {
             let drawn = resolved.drawn.clone();
             return ThemePaint::colour(drawn, resolved.open, resolved.collapsed);
@@ -18,6 +34,7 @@ impl App {
         match self.art.get(&resolved.drawn, self.scale) {
             Ok(art) => match self.art.pack() {
                 Some(pack) => {
+                    *reserve = pack.placement.reserve_bottom;
                     let drawn = resolved.drawn.clone();
                     ThemePaint::material(drawn, resolved.open, resolved.collapsed, art, pack)
                         .unwrap_or_else(|error| {

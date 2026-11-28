@@ -140,6 +140,8 @@ pub struct Feed {
     drag: Option<drag::Override>,
     /// The settings window is open: its pill previews need the minute clock.
     sheet_open: bool,
+    /// The drawn pack's bottom strip height: every page keeps clear of it.
+    reserve_bottom: f64,
     /// The shelf items, the hot slot and the saver.
     shelf: shelf::ShelfState,
 }
@@ -167,6 +169,7 @@ impl Feed {
             shelf: ShelfView::default(),
             idle: None,
             lang,
+            reserve_bottom: 0.0,
         });
         let feed = Self {
             services,
@@ -189,6 +192,7 @@ impl Feed {
             lang,
             drag: None,
             sheet_open: false,
+            reserve_bottom: 0.0,
             shelf: shelf::ShelfState::default(),
         };
         feed.publish(mailbox);
@@ -220,6 +224,7 @@ impl Feed {
                 .zip(self.idle_facts.as_ref())
                 .map(|(idle, facts)| (idle.look(), facts)),
             lang: self.lang,
+            reserve_bottom: self.reserve_bottom,
         };
         self.pages.rebuild(dirty, &inputs);
         self.publish(mailbox);

@@ -5,11 +5,12 @@ use crate::services::Facts;
 use plith_core::draw::{ArtPixels, DisplayList, PageContent};
 use plith_core::geometry::IslandShape;
 use plith_core::lang::Lang;
-use plith_core::pages::audio::{PickMode, audio_page, audio_view};
+use plith_core::pages::audio::{PickMode, audio_page_reserved, audio_view};
 use plith_core::pages::idle_pill::{IdleFacts, idle_pill};
 use plith_core::pages::media::media_page;
 use plith_core::pages::pill::pill;
 use plith_core::pages::quick::{QuickFacts, quick_page};
+use plith_core::pages::reserve::clear;
 use plith_core::pages::shelf::{ShelfView, shelf_page_with};
 use plith_core::pages::system::system_page;
 use plith_core::pages::tabbar::tabbar;
@@ -37,6 +38,9 @@ pub struct Inputs<'a> {
     pub idle: Option<(IdleLook, &'a IdleFacts)>,
     /// The interface language, resolved once at start.
     pub lang: Lang,
+    /// The height of the pack's bottom strip, which no text, mark or control may reach into; 0
+    /// for a pack without one (every page is then built as before).
+    pub reserve_bottom: f64,
 }
 
 /// Which lists need a rebuild.
@@ -112,11 +116,18 @@ impl Dirty {
 /// Builds one page.
 #[must_use]
 pub fn build_page(page: PageId, inputs: &Inputs) -> PageBuild {
+    let built = build_unreserved(page, inputs);
+    clear(built, inputs.reserve_bottom)
+}
+
+/// One page as its layout draws it; `build_page` lifts it clear of the reserve. The audio page
+/// shrinks its rows to the reserve itself, so it is built with it.
+fn build_unreserved(page: PageId, inputs: &Inputs) -> PageBuild {
     let facts = inputs.facts;
     match page {
         PageId::Audio => {
             let view = audio_view(&facts.audio, inputs.pick, inputs.lang);
-            audio_page(&view, inputs.clock, inputs.lang)
+            audio_page_reserved(&view, inputs.clock, inputs.lang, inputs.reserve_bottom)
         }
         PageId::Media => media_page(&facts.media, inputs.clock, inputs.lang),
         PageId::Shelf => shelf_page_with(&inputs.shelf, inputs.clock, inputs.lang),

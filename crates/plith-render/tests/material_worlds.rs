@@ -119,6 +119,7 @@ fn paint(
     pack.placement = Placement {
         anchor: fake.anchor,
         edge_height: fake.edge_height,
+        reserve_bottom: 0.0,
         overlays: fake
             .overlays
             .iter()

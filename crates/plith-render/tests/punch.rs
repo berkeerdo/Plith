@@ -71,6 +71,7 @@ fn paint(style: FlowStyle) -> ThemePaint {
     pack.placement = Placement {
         anchor: (0.0, 0.0),
         edge_height: None,
+        reserve_bottom: 0.0,
         overlays: Vec::new(),
     };
     let id = ThemeId::parse("halka").expect("id");

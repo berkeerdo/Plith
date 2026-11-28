@@ -185,3 +185,17 @@ fn overlays_must_match_the_signature() {
         Err(count)
     );
 }
+
+#[test]
+#[allow(clippy::float_cmp)]
+fn reserve_parses() {
+    assert_eq!(parse_pack(HALKA).unwrap().placement.reserve_bottom, 0.0);
+    let pack = parse_pack(&format!("{HALKA}\nfloor.reserve_bottom=40")).unwrap();
+    assert_eq!(pack.placement.reserve_bottom, 40.0);
+    let negative = refused(&format!("{HALKA}\nfloor.reserve_bottom=-1"));
+    assert_eq!(negative, ("floor.reserve_bottom".to_owned(), "bad number"));
+    let tall = refused(&format!("{HALKA}\nfloor.reserve_bottom=120"));
+    assert_eq!(tall, ("floor.reserve_bottom".to_owned(), "bad number"));
+    let word = refused(&format!("{HALKA}\nfloor.reserve_bottom=x"));
+    assert_eq!(word, ("floor.reserve_bottom".to_owned(), "bad number"));
+}

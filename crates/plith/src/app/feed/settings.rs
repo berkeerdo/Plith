@@ -65,6 +65,20 @@ impl Feed {
         }
     }
 
+    /// The drawn pack's bottom strip height changed (a theme switch): every page is rebuilt to
+    /// keep clear of it. The same value changes nothing.
+    pub fn set_reserve_bottom(&mut self, reserve: f64, mailbox: &SceneMailbox) {
+        if (self.reserve_bottom - reserve).abs() < f64::EPSILON {
+            return;
+        }
+        self.reserve_bottom = reserve;
+        let all = Dirty {
+            pages: [true; PAGE_COUNT],
+            pill: false,
+        };
+        self.apply(all, mailbox);
+    }
+
     /// The settings window opened or closed. While it is open the minute clock runs for every
     /// look and island state, so its pill previews (the Karot clock) follow the time.
     pub fn set_sheet_open(&mut self, open: bool, mailbox: &SceneMailbox) {

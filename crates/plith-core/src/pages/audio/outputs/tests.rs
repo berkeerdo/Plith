@@ -2,7 +2,7 @@
 
 use crate::draw::{Ink, Node, StationMark, TextStyle, Trim};
 use crate::lang::Lang;
-use crate::pages::audio::{PickMode, audio_page, audio_view};
+use crate::pages::audio::{Footer, PickMode, audio_page, audio_page_reserved, audio_view};
 use crate::pages::fixtures::{self, CLOCK};
 use crate::pages::{Action, PageBuild, hit};
 use crate::shapes;
@@ -244,4 +244,30 @@ fn the_page_has_a_tab_bar_and_the_audio_tab_hit() {
         hit(&page.targets, 64.0, 30.0),
         Some(Action::Tab(crate::pages::PageId::Audio))
     );
+}
+
+#[test]
+fn outputs_footer_clears_reserve() {
+    let reserve = 40.0;
+    let footer = Footer::Outputs.text(Lang::Tr);
+    for facts in [
+        fixtures::no_voicemeeter(),
+        fixtures::no_voicemeeter_many(),
+        fixtures::no_voicemeeter_no_endpoints(),
+    ] {
+        let view = audio_view(&facts, PickMode::None, Lang::Tr);
+        let plain = audio_page(&view, CLOCK, Lang::Tr);
+        let page = audio_page_reserved(&view, CLOCK, Lang::Tr, reserve);
+        assert!(page.list.size.1 <= shapes::PAGE_MAX_HEIGHT);
+        let limit = page.list.size.1 - reserve;
+        for node in &page.list.nodes {
+            if let Node::Text { rect, .. } = node {
+                assert!(rect.y + rect.h <= limit, "{node:?}");
+            }
+        }
+        if let Some(Node::Text { rect, .. }) = text_node(&page.list.nodes, footer) {
+            assert!(rect.y + rect.h <= limit - 2.0);
+        }
+        assert_eq!(audio_page_reserved(&view, CLOCK, Lang::Tr, 0.0), plain);
+    }
 }

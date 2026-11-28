@@ -7,6 +7,7 @@ use crate::draw::{Align, DisplayList, Ink, Node, TextStyle, Trim};
 use crate::lang::{Lang, Text, text as word};
 use crate::pages::glyphs::{GLYPH, glyph};
 use crate::pages::kit::{rect, text, text_trim};
+use crate::pages::reserve::clear;
 use crate::pages::system::{RIGHT, VALUE_W, draw_ruler, percent_value, ruler_rect, ruler_target};
 use crate::pages::tabbar::tabbar;
 use crate::pages::{Action, HitTarget, MARGIN_LEFT, PAGE_W, PageBuild, PageId};
@@ -47,10 +48,11 @@ const ROW_HIT_HALF: f64 = 18.0;
 const PAIR_CENTRE: f64 = 84.5;
 
 /// Other outputs that fit the maximum page height.
-fn max_others() -> usize {
+fn max_others(reserve: f64) -> usize {
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
     // The quotient is a small positive number.
-    let rows = ((shapes::PAGE_MAX_HEIGHT - BOTTOM - FIRST_OTHER_Y) / OTHER_PITCH).floor() as usize;
+    let rows = ((shapes::PAGE_MAX_HEIGHT - reserve - BOTTOM - FIRST_OTHER_Y) / OTHER_PITCH).floor()
+        as usize;
     rows + 1
 }
 
@@ -63,7 +65,7 @@ fn other_y(i: usize) -> f64 {
 }
 
 /// The outputs page nodes, hit targets and island shape.
-pub(super) fn page(view: &AudioView, clock: &str, lang: Lang) -> PageBuild {
+pub(super) fn page(view: &AudioView, clock: &str, lang: Lang, reserve: f64) -> PageBuild {
     let (mut nodes, mut targets) = tabbar(Some(PageId::Audio), clock, lang);
     let default = view.outputs.iter().find(|o| o.default);
     match default {
@@ -81,11 +83,11 @@ pub(super) fn page(view: &AudioView, clock: &str, lang: Lang) -> PageBuild {
         // Nothing to click: no footer, the page is just the empty-state line.
         HEIGHT_EMPTY
     } else {
-        let height = others_block(&others, lang, &mut nodes, &mut targets);
+        let height = others_block(&others, lang, reserve, &mut nodes, &mut targets);
         nodes.push(text_trim(
             rect(
                 MARGIN_LEFT,
-                height - FOOTER_UP,
+                height - reserve - FOOTER_UP,
                 PAGE_W - 2.0 * MARGIN_LEFT,
                 SUB_H,
             ),
@@ -100,14 +102,18 @@ pub(super) fn page(view: &AudioView, clock: &str, lang: Lang) -> PageBuild {
     let mut shape = shapes::PAGES[PageId::Audio.index()];
     shape.width = PAGE_W;
     shape.height = height;
-    PageBuild {
-        list: DisplayList {
-            nodes,
-            size: (PAGE_W, height),
+    // The empty and default-only pages carry no footer: `clear` lifts them when they reach.
+    clear(
+        PageBuild {
+            list: DisplayList {
+                nodes,
+                size: (PAGE_W, height),
+            },
+            targets,
+            shape,
         },
-        targets,
-        shape,
-    }
+        reserve,
+    )
 }
 
 /// Glyph, name, caption, ruler and value of the default output.
@@ -170,6 +176,7 @@ fn default_row(row: &OutputRow, lang: Lang, nodes: &mut Vec<Node>, targets: &mut
 fn others_block(
     others: &[&OutputRow],
     lang: Lang,
+    reserve: f64,
     nodes: &mut Vec<Node>,
     targets: &mut Vec<HitTarget>,
 ) -> f64 {
@@ -183,7 +190,7 @@ fn others_block(
         Ink::Faint,
         Align::Start,
     ));
-    let cap = max_others();
+    let cap = max_others(reserve);
     let shown = if others.len() > cap {
         cap - 1
     } else {
@@ -203,7 +210,7 @@ fn others_block(
         ));
         rows += 1;
     }
-    (other_y(rows - 1) + BOTTOM).min(shapes::PAGE_MAX_HEIGHT)
+    (other_y(rows - 1) + BOTTOM + reserve).min(shapes::PAGE_MAX_HEIGHT)
 }
 
 /// One other output: glyph, name and kind caption; the whole row makes it the default.

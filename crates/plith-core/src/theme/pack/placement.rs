@@ -6,6 +6,9 @@ use super::parse::Fields;
 use super::{Floor, Pack, PackError, Signature};
 use crate::material::MAX_OVERLAYS;
 
+/// The largest `floor.reserve_bottom`, exclusive.
+const MAX_RESERVE: f64 = 120.0;
+
 /// What an overlay's position is measured from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Edge {
@@ -36,6 +39,9 @@ pub struct Placement {
     /// The height of the bottom edge strip in DIP; present exactly when the pack ships `edge-*`
     /// files.
     pub edge_height: Option<f64>,
+    /// The height in DIP of the bottom strip no text, mark or control may reach into
+    /// (`floor.reserve_bottom`); 0 when the pack draws none.
+    pub reserve_bottom: f64,
     /// The overlays, in `motion.overlays` order.
     pub overlays: Vec<OverlayAt>,
 }
@@ -112,6 +118,11 @@ pub(super) fn read(
         Some(_) => return Err(PackError::new("edge.height", "bad number")),
         None => None,
     };
+    let reserve_bottom = match fields.number("floor.reserve_bottom")? {
+        Some(n) if (0.0..MAX_RESERVE).contains(&n) => n,
+        Some(_) => return Err(PackError::new("floor.reserve_bottom", "bad number")),
+        None => 0.0,
+    };
     if let Some((name, _)) = fields
         .with_prefix("overlay.")
         .find(|(name, _)| !overlays.iter().any(|o| o == name))
@@ -128,6 +139,7 @@ pub(super) fn read(
     Ok(Placement {
         anchor,
         edge_height,
+        reserve_bottom,
         overlays,
     })
 }

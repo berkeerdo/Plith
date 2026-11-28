@@ -103,6 +103,8 @@ pub struct App {
     /// The decoded art of the drawn material theme, and the display scale it was decoded for.
     art: ArtCache,
     scale: f64,
+    /// The drawn pack's `floor.reserve_bottom`, kept for a feed attached later.
+    reserve_bottom: f64,
     /// The theme packs of the run, built at start.
     registry: Registry,
     /// Writes the settings file; a normal run only.
@@ -150,6 +152,7 @@ impl App {
             file_theme: None,
             art: ArtCache::default(),
             scale: 1.0,
+            reserve_bottom: 0.0,
             registry: Registry::builtin(),
             saver: None,
             sheet: SheetHost::default(),
@@ -187,7 +190,8 @@ impl App {
     }
 
     /// Starts feeding the pages from the services; until then a wake or a timer does nothing.
-    pub fn attach_feed(&mut self, feed: Feed) {
+    pub fn attach_feed(&mut self, mut feed: Feed) {
+        feed.set_reserve_bottom(self.reserve_bottom, &self.mailbox);
         self.feed = Some(feed);
     }
 

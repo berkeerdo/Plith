@@ -21,13 +21,14 @@ const INK_KEYS: [&str; 6] = [
 pub(super) const FLOOR_KEYS: [&str; 6] =
     ["kind", "color", "color_high", "mean", "lum_min", "lum_max"];
 
-const SINGLE_KEYS: [&str; 16] = [
+const SINGLE_KEYS: [&str; 17] = [
     "format",
     "id",
     "name",
     "floor.adjustable",
     "floor.anchor",
     "edge.height",
+    "floor.reserve_bottom",
     "material.tintable",
     "text_zone",
     "flow.color",
