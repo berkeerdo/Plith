@@ -60,7 +60,9 @@ fn five_slots_for_registry_cards() {
             assert_eq!(target.action, pick(&card.id));
         }
     }
-    assert_eq!(registry_facts(Lang::En).themes.len(), 2);
+    let facts = registry_facts(Lang::En);
+    let ids: Vec<&str> = facts.themes.iter().map(|c| c.id.as_str()).collect();
+    assert_eq!(ids, ["gece", "halka", "firn", "kablo", "serit"]);
 }
 
 /// The first fill of `ink` with `radius` in the list.

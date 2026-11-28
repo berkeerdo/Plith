@@ -21,7 +21,7 @@ macro_rules! file {
 }
 
 /// Every built-in pack. A built-in that refuses to parse is a test failure.
-pub const BUILTIN: [BuiltinPack; 2] = [
+pub const BUILTIN: [BuiltinPack; 5] = [
     BuiltinPack {
         manifest: include_str!("../../themes/gece/theme.ini"),
         files: &[],
@@ -40,6 +40,34 @@ pub const BUILTIN: [BuiltinPack; 2] = [
             file!("halka", "disc-1x"),
             file!("halka", "disc-2x"),
         ],
+    },
+    BuiltinPack {
+        manifest: include_str!("../../themes/firn/theme.ini"),
+        files: &[
+            file!("firn", "floor-1x"),
+            file!("firn", "floor-2x"),
+            file!("firn", "band-1-1x"),
+            file!("firn", "band-1-2x"),
+            file!("firn", "band-2-1x"),
+            file!("firn", "band-2-2x"),
+            file!("firn", "band-3-1x"),
+            file!("firn", "band-3-2x"),
+        ],
+    },
+    BuiltinPack {
+        manifest: include_str!("../../themes/kablo/theme.ini"),
+        files: &[
+            file!("kablo", "floor-1x"),
+            file!("kablo", "floor-2x"),
+            file!("kablo", "wire-slack-1x"),
+            file!("kablo", "wire-slack-2x"),
+            file!("kablo", "wire-taut-1x"),
+            file!("kablo", "wire-taut-2x"),
+        ],
+    },
+    BuiltinPack {
+        manifest: include_str!("../../themes/serit/theme.ini"),
+        files: &[file!("serit", "floor-1x"), file!("serit", "floor-2x")],
     },
 ];
 

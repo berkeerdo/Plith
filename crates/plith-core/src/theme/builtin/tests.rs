@@ -26,25 +26,81 @@ fn builtin_placement_matches_files() {
     }
 }
 
+/// The raster files each built-in ships, in `BUILTIN` order.
+const SHIPPED: [(&str, &[&str]); 5] = [
+    ("gece", &[]),
+    (
+        "halka",
+        &[
+            "floor-1x",
+            "floor-2x",
+            "ring-1-1x",
+            "ring-1-2x",
+            "ring-2-1x",
+            "ring-2-2x",
+            "ring-3-1x",
+            "ring-3-2x",
+            "disc-1x",
+            "disc-2x",
+        ],
+    ),
+    (
+        "firn",
+        &[
+            "floor-1x",
+            "floor-2x",
+            "band-1-1x",
+            "band-1-2x",
+            "band-2-1x",
+            "band-2-2x",
+            "band-3-1x",
+            "band-3-2x",
+        ],
+    ),
+    (
+        "kablo",
+        &[
+            "floor-1x",
+            "floor-2x",
+            "wire-slack-1x",
+            "wire-slack-2x",
+            "wire-taut-1x",
+            "wire-taut-2x",
+        ],
+    ),
+    ("serit", &["floor-1x", "floor-2x"]),
+];
+
 #[test]
-fn halka_files_present() {
-    let files = BUILTIN[1].files;
-    let names = [
-        "floor-1x",
-        "floor-2x",
-        "ring-1-1x",
-        "ring-1-2x",
-        "ring-2-1x",
-        "ring-2-2x",
-        "ring-3-1x",
-        "ring-3-2x",
-        "disc-1x",
-        "disc-2x",
-    ];
-    assert_eq!(files.len(), names.len());
-    for name in names {
-        let found = files.iter().find(|(n, _)| *n == name);
-        assert!(found.is_some_and(|(_, bytes)| !bytes.is_empty()), "{name}");
+fn five_builtins_parse() {
+    assert_eq!(BUILTIN.len(), 5);
+    let ids: Vec<String> = BUILTIN
+        .iter()
+        .map(|b| parse_pack(b.manifest).unwrap().id)
+        .collect();
+    assert_eq!(ids, ["gece", "halka", "firn", "kablo", "serit"]);
+}
+
+#[test]
+fn each_pack_files_present() {
+    for (pack, (id, names)) in BUILTIN.iter().zip(SHIPPED) {
+        assert_eq!(pack.files.len(), names.len(), "{id}");
+        for name in names {
+            let found = pack.files.iter().find(|(n, _)| n == name);
+            assert!(
+                found.is_some_and(|(_, bytes)| !bytes.is_empty()),
+                "{id} {name}"
+            );
+        }
     }
-    assert!(BUILTIN[0].files.is_empty());
+}
+
+#[test]
+fn every_blurb_is_filled_in_every_language() {
+    for pack in &BUILTIN {
+        let parsed = parse_pack(pack.manifest).unwrap();
+        for lang in ["tr", "en", "de", "es", "fr", "it", "pl", "pt"] {
+            assert!(!parsed.blurb(lang).is_empty(), "{} {lang}", parsed.id);
+        }
+    }
 }

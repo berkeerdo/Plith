@@ -53,9 +53,9 @@ fn gece_no_picks_is_todays_palette() {
 
 #[test]
 fn unknown_id_draws_gece_keeps_id() {
-    let id = ThemeId::parse("firn").unwrap();
+    let id = ThemeId::parse("ghost").unwrap();
     let r = Registry::builtin().resolve(&id, none());
-    assert_eq!(r.id.as_str(), "firn");
+    assert_eq!(r.id.as_str(), "ghost");
     assert_eq!(r.open, todays_gece());
     assert_eq!(r.collapsed, todays_gece());
 }
@@ -227,7 +227,7 @@ fn material_floor_uses_mean() {
 
 #[test]
 fn drawn_is_gece_for_unknown() {
-    let unknown = ThemeId::parse("firn").unwrap();
+    let unknown = ThemeId::parse("ghost").unwrap();
     let r = Registry::builtin().resolve(&unknown, none());
     assert_eq!(r.id, unknown);
     assert_eq!(r.drawn, ThemeId::gece());
