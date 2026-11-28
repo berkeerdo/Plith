@@ -6,11 +6,14 @@
 //! The bitmaps are made once per art (`set` with a new `Arc`) on the first frame that needs
 //! them; a frame only moves the fabric brush and issues draw calls.
 
+mod edge;
+
 use super::{f, push_clip, snap};
+use edge::{EdgeStrip, mirror_brush};
 use plith_core::draw::ArtPixels;
 use plith_core::geometry::IslandShape;
 use plith_core::material::art::{MaterialArt, ThemePaint};
-use plith_core::material::place::{reveal_radius, source_point};
+use plith_core::material::place::{clips_to_reveal, reveal_radius, source_point};
 use plith_core::material::{MAX_OVERLAYS, MaterialLayers, Reveal};
 use plith_core::theme::pack::{Edge, OverlayAt, Placement, Signature};
 use std::sync::Arc;
@@ -19,9 +22,8 @@ use windows::Win32::Graphics::Direct2D::Common::{
     D2D_RECT_F, D2D_SIZE_U, D2D1_ALPHA_MODE_PREMULTIPLIED, D2D1_PIXEL_FORMAT,
 };
 use windows::Win32::Graphics::Direct2D::{
-    D2D1_BITMAP_BRUSH_PROPERTIES1, D2D1_BITMAP_OPTIONS_NONE, D2D1_BITMAP_PROPERTIES1, D2D1_ELLIPSE,
-    D2D1_EXTEND_MODE_MIRROR, D2D1_INTERPOLATION_MODE_LINEAR, ID2D1Bitmap1, ID2D1BitmapBrush1,
-    ID2D1DeviceContext,
+    D2D1_BITMAP_OPTIONS_NONE, D2D1_BITMAP_PROPERTIES1, D2D1_ELLIPSE,
+    D2D1_INTERPOLATION_MODE_LINEAR, ID2D1Bitmap1, ID2D1BitmapBrush1, ID2D1DeviceContext,
 };
 use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_B8G8R8A8_UNORM;
 use windows::core::{Error, Result};
@@ -30,6 +32,8 @@ use windows_numerics::{Matrix3x2, Vector2};
 /// The device objects of one art set.
 struct Bitmaps {
     floor: ID2D1BitmapBrush1,
+    /// The strip on the island's bottom edge, when the pack has one.
+    edge: Option<EdgeStrip>,
     /// In `motion.overlays` order.
     overlays: Vec<ID2D1Bitmap1>,
 }
@@ -81,20 +85,22 @@ fn build(ctx: &ID2D1DeviceContext, art: &MaterialArt) -> Result<Bitmaps> {
     // Every file of a set shares one scale class: the floor's width over its DIP width (its 1x
     // file's pixel width).
     let dpi = f(96.0 * f64::from(art.floor.width) / art.floor_dip_width());
-    let floor = bitmap(ctx, &art.floor, dpi)?;
-    let props = D2D1_BITMAP_BRUSH_PROPERTIES1 {
-        extendModeX: D2D1_EXTEND_MODE_MIRROR,
-        extendModeY: D2D1_EXTEND_MODE_MIRROR,
-        interpolationMode: D2D1_INTERPOLATION_MODE_LINEAR,
-    };
-    // SAFETY: the bitmap and `props` are live for the call.
-    let floor = unsafe { ctx.CreateBitmapBrush(&floor, Some(&raw const props), None)? };
+    let floor = mirror_brush(ctx, &art.floor, dpi)?;
+    let edge = art
+        .edge
+        .as_ref()
+        .map(|pixels| EdgeStrip::build(ctx, pixels, art.scale_class, dpi))
+        .transpose()?;
     let overlays = art
         .overlays
         .iter()
         .map(|pixels| bitmap(ctx, pixels, dpi))
         .collect::<Result<_>>()?;
-    Ok(Bitmaps { floor, overlays })
+    Ok(Bitmaps {
+        floor,
+        edge,
+        overlays,
+    })
 }
 
 fn rect(left: f64, top: f64, width: f64, height: f64) -> D2D_RECT_F {
@@ -135,8 +141,7 @@ fn fabric_origin((sx, sy): (f64, f64), anchor: (f64, f64), scale: f64) -> (f64, 
     (snap(sx - anchor.0, scale), snap(sy - anchor.1, scale))
 }
 
-/// An overlay's offset from the source centre; `None` for one measured from the bottom edge,
-/// which no pack uses until the edge strip is drawn (plan 3, task B2).
+/// An overlay's offset from the source centre; `None` for one measured from the bottom edge.
 fn top_at(overlay: &OverlayAt) -> Option<(f64, f64)> {
     (overlay.from == Edge::Top).then_some((overlay.x, overlay.y))
 }
@@ -154,22 +159,39 @@ fn overlay_origin(
     (fx + anchor.0 + at.0, fy + anchor.1 + at.1)
 }
 
-/// An overlay (a ring or the disc) at `at` from the source centre.
-fn overlay(
-    ctx: &ID2D1DeviceContext,
-    bitmap: &ID2D1Bitmap1,
-    (source, anchor): ((f64, f64), (f64, f64)),
-    at: (f64, f64),
-    opacity: f32,
+/// The geometry one frame's overlays are placed with.
+struct Frame {
+    shape: IslandShape,
+    origin: (f64, f64),
+    source: (f64, f64),
+    anchor: (f64, f64),
     scale: f64,
-) {
+}
+
+impl Frame {
+    /// The top-left of the overlay placed `at`, `dy` DIP lower: from the source centre for a
+    /// `top` overlay, from the island's current bottom edge for a `bottom` one.
+    fn overlay_at(&self, at: &OverlayAt, dy: f64) -> (f64, f64) {
+        match top_at(at) {
+            Some((x, y)) => overlay_origin(self.source, self.anchor, (x, y + dy), self.scale),
+            None => edge::bottom_origin(self.shape, self.origin, (at.x, at.y), dy, self.scale),
+        }
+    }
+}
+
+/// An overlay (a ring, the disc, a band or a wire) with its top-left at `left_top`.
+fn overlay(ctx: &ID2D1DeviceContext, bitmap: &ID2D1Bitmap1, left_top: (f64, f64), opacity: f32) {
     if opacity <= 0.0 {
         return;
     }
     // SAFETY: plain getter on a live bitmap.
     let size = unsafe { bitmap.GetSize() };
-    let (left, top) = overlay_origin(source, anchor, at, scale);
-    let dest = rect(left, top, f64::from(size.width), f64::from(size.height));
+    let dest = rect(
+        left_top.0,
+        left_top.1,
+        f64::from(size.width),
+        f64::from(size.height),
+    );
     blit(ctx, bitmap, dest, None, opacity);
 }
 
@@ -213,9 +235,10 @@ impl Material {
         Ok(())
     }
 
-    /// Draws the floor of `shape` at `origin` with `layers`, bottom to top: fabric reveal,
-    /// rings, disc (the pill is the island's own gradient, drawn by the painter before this).
-    /// Inside the frame's `BeginDraw` and the shape's clip; nothing before `ready`.
+    /// Draws the floor of `shape` at `origin` with `layers`, bottom to top: the floor at its
+    /// offset (a fabric reveal), the edge strip, then the overlays at their places (the pill is
+    /// the island's own gradient, drawn by the painter before this). Inside the frame's
+    /// `BeginDraw` and the shape's clip; nothing before `ready`.
     pub(super) fn draw(
         &self,
         ctx: &ID2D1DeviceContext,
@@ -231,49 +254,51 @@ impl Material {
         let anchor = self.placement.anchor;
         let reveal = layers.reveal.fraction();
         if reveal > 0.0 {
-            draw_fabric(ctx, &b.floor, shape, origin, (anchor, reveal), scale);
+            let dx = layers.floor_dx * shape.width;
+            draw_fabric(ctx, &b.floor, shape, origin, (anchor, reveal, dx), scale);
         }
+        let frame = Frame {
+            shape,
+            origin,
+            source,
+            anchor,
+            scale,
+        };
         // Overlay `i` is the `i`th of the pack's `motion.overlays`: its raster, its place and
-        // this frame's alpha and offset pair up by that order. The edge strip, the bottom
-        // anchored overlays and `floor_dx` are drawn from plan 3, task B3.
-        // No allocation per frame: the two passes below walk the indices.
+        // this frame's alpha and offset pair up by that order.
+        // No allocation per frame: the passes below walk the indices.
         let count = (self.placement.overlays.len())
             .min(b.overlays.len())
             .min(MAX_OVERLAYS);
-        let item = |i: usize| {
-            let (x, y) = top_at(self.placement.overlays.get(i)?)?;
-            let state = layers.overlays[i];
-            Some((&b.overlays[i], (x, y + state.dy), state.alpha))
+        let clipped = |i: usize| clips_to_reveal(self.signature, i, count);
+        let draw_one = |i: usize| {
+            let (at, state) = (&self.placement.overlays[i], layers.overlays[i]);
+            overlay(
+                ctx,
+                &b.overlays[i],
+                frame.overlay_at(at, state.dy),
+                state.alpha,
+            );
         };
-        // Overlays pressed into the fabric are clipped to its circle under a partial reveal
-        // (their rasters carry fabric, which must not show on the black base); Halka's last
-        // overlay, the source disc, floats over it unclipped. Without the clip's geometry the
-        // clipped ones are left out for the frame.
-        let cut = clipped(self.signature, count);
+        let strip = self.placement.edge_height.zip(b.edge.as_ref());
+        // The edge and the overlays pressed into the fabric are clipped to its circle under a
+        // partial reveal (their rasters carry fabric, which must not show on the black base);
+        // Halka's last overlay, the source disc, floats over it unclipped. Without the clip's
+        // geometry the clipped ones are left out for the frame.
         let partial = !matches!(layers.reveal, Reveal::Full);
-        let shown = (0..cut).filter_map(item).any(|(_, _, alpha)| alpha > 0.0)
-            && (!partial || push_reveal(ctx, shape, source, reveal));
-        if shown {
-            for (bitmap, at, alpha) in (0..cut).filter_map(item) {
-                overlay(ctx, bitmap, (source, anchor), at, alpha, scale);
+        let shown =
+            strip.is_some() || (0..count).any(|i| clipped(i) && layers.overlays[i].alpha > 0.0);
+        if shown && (!partial || push_reveal(ctx, shape, source, reveal)) {
+            if let Some((height, strip)) = strip {
+                strip.draw(ctx, shape, origin, height, scale);
             }
+            (0..count).filter(|&i| clipped(i)).for_each(draw_one);
             if partial {
                 // SAFETY: pairs the PushLayer of `push_reveal`, inside the frame's BeginDraw.
                 unsafe { ctx.PopLayer() };
             }
         }
-        for (bitmap, at, alpha) in (cut..count).filter_map(item) {
-            overlay(ctx, bitmap, (source, anchor), at, alpha, scale);
-        }
-    }
-}
-
-/// How many leading overlays (of `count`) are pressed into the fabric and so clipped to the
-/// reveal circle: all of them, except Halka's last one (the source disc).
-fn clipped(signature: Signature, count: usize) -> usize {
-    match signature {
-        Signature::Rings | Signature::Still => count.saturating_sub(1),
-        _ => count,
+        (0..count).filter(|&i| !clipped(i)).for_each(draw_one);
     }
 }
 
@@ -306,17 +331,18 @@ fn push_reveal(
 }
 
 /// The fabric over the reveal circle (the whole shape at a full reveal), anchored so its
-/// source centre lands on the island's, mirrored past its edges.
+/// source centre lands on the island's (`dx` DIP to the side: the feed's slide), mirrored past
+/// its edges.
 fn draw_fabric(
     ctx: &ID2D1DeviceContext,
     fabric: &ID2D1BitmapBrush1,
     shape: IslandShape,
     origin: (f64, f64),
-    (anchor, reveal): ((f64, f64), f64),
+    (anchor, reveal, dx): ((f64, f64), f64, f64),
     scale: f64,
 ) {
     let (sx, sy) = source_point(shape, origin);
-    let (fx, fy) = fabric_origin((sx, sy), anchor, scale);
+    let (fx, fy) = fabric_origin((sx + dx, sy), anchor, scale);
     let shift = Matrix3x2::translation(f(fx), f(fy));
     // SAFETY: plain state change and draw calls inside the frame's BeginDraw/EndDraw on a live
     // brush; the transform and shapes are live locals.
