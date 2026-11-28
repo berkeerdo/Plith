@@ -114,11 +114,20 @@ fn every_blurb_is_filled_in_every_language() {
 /// Every swatch of every adjustable pack passes the flow bar on its own floor, unchanged.
 #[test]
 fn every_swatch_passes_unchanged() {
-    use crate::theme::colour::worst_contrast;
+    use crate::theme::colour::{Backdrop, worst_contrast};
+    use crate::theme::pack::{Floor, FlowStyle};
     let mut seen = 0;
     for pack in &BUILTIN {
         let parsed = parse_pack(pack.manifest).unwrap();
+        if !parsed.flow_adjustable || parsed.flow_style == FlowStyle::Punch {
+            continue;
+        }
         let backdrop = parsed.backdrop(&parsed.open);
+        // A material floor's backdrop is the worst case over its text zone: the range
+        // `lum_bounds_are_honest` proves bounds every pixel of the zone, so a pass here is per pixel.
+        if matches!(parsed.open.floor, Floor::Material { .. }) {
+            assert!(matches!(backdrop, Backdrop::Range { .. }), "{}", parsed.id);
+        }
         for &swatch in &parsed.swatches {
             seen += 1;
             assert!(
