@@ -36,6 +36,7 @@ fn placement_parses() {
             at("ring-1", Edge::Top, -109.0, -8.23),
             at("ring-2", Edge::Top, -149.0, 21.77),
             at("ring-3", Edge::Top, -177.0, 61.77),
+            at("disc", Edge::Top, -69.0, -33.23),
         ]
     );
     let bottom = HALKA.replace("ring-3=top,", "ring-3=bottom,");
@@ -117,5 +118,70 @@ fn a_stray_overlay_line_is_refused() {
     assert_eq!(
         refused(&stray),
         ("overlay.ghost".to_owned(), "not in motion.overlays")
+    );
+}
+
+#[test]
+fn overlays_must_match_the_signature() {
+    let with = |open: &str, overlays: &str| {
+        let text = HALKA
+            .replace("motion.open=rings", open)
+            .replace("motion.overlays=ring-1,ring-2,ring-3,disc", overlays);
+        let text = if overlays.ends_with("disc") {
+            text
+        } else {
+            text.replace("overlay.disc=top,-69,-33.23", "")
+        };
+        parse_pack(&text)
+            .map(|p| p.overlays)
+            .map_err(|e| (e.key, e.reason))
+    };
+    let key = "motion.overlays".to_owned();
+    let count = (key.clone(), "wrong overlay count for the signature");
+    let names = (key.clone(), "wrong overlay names for the signature");
+    // Rings need their four, in order.
+    assert_eq!(
+        with("motion.open=rings", "motion.overlays=ring-1,ring-2,ring-3"),
+        Err(count.clone())
+    );
+    assert_eq!(
+        with(
+            "motion.open=rings",
+            "motion.overlays=ring-1,ring-3,ring-2,disc"
+        ),
+        Err(names.clone())
+    );
+    // More than MAX_OVERLAYS is refused whatever the signature.
+    let five = "motion.overlays=ring-1,ring-2,ring-3,disc,extra";
+    assert_eq!(
+        with("motion.open=rings", five),
+        Err((key.clone(), "too many overlays"))
+    );
+    // Layers take exactly three, any names (here with no places for the missing ones).
+    assert_eq!(
+        with(
+            "motion.open=layers",
+            "motion.overlays=ring-1,ring-2,ring-3,disc"
+        ),
+        Err(count.clone())
+    );
+    assert!(with("motion.open=layers", "motion.overlays=ring-1,ring-2,ring-3").is_ok());
+    // Tension is exactly wire-slack then wire-taut.
+    assert_eq!(
+        with("motion.open=tension", "motion.overlays=ring-1,ring-2"),
+        Err(names)
+    );
+    assert_eq!(
+        with("motion.open=tension", "motion.overlays=ring-1"),
+        Err(count.clone())
+    );
+    // Feed and still drive none.
+    assert_eq!(
+        with("motion.open=feed", "motion.overlays=ring-1"),
+        Err(count.clone())
+    );
+    assert_eq!(
+        with("motion.open=none", "motion.overlays=ring-1"),
+        Err(count)
     );
 }

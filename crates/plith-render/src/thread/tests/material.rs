@@ -64,6 +64,7 @@ fn halka() -> ThemePaint {
         Arc::new(art),
         &pack,
     )
+    .expect("a matching set")
 }
 
 /// The three ring opacities of a Halka frame.

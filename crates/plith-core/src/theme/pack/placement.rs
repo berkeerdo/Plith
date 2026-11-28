@@ -3,7 +3,8 @@
 //! DIP; a file's pixel size is its DIP size times its scale class.
 
 use super::parse::Fields;
-use super::{Floor, Pack, PackError};
+use super::{Floor, Pack, PackError, Signature};
+use crate::material::MAX_OVERLAYS;
 
 /// What an overlay's position is measured from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -53,6 +54,43 @@ impl Pack {
             _ => Ok(()),
         }
     }
+}
+
+/// The overlays each signature drives, by name where the timeline reads them by index.
+fn expected(signature: Signature) -> &'static [&'static str] {
+    match signature {
+        Signature::Rings => &["ring-1", "ring-2", "ring-3", "disc"],
+        Signature::Tension => &["wire-slack", "wire-taut"],
+        Signature::Layers => &["band-1", "band-2", "band-3"],
+        Signature::Feed | Signature::Still => &[],
+    }
+}
+
+/// Checks `motion.overlays` against the signature: at most `MAX_OVERLAYS`, the count the
+/// signature's timeline drives, and for `rings` and `tension` the names it reads by index
+/// (`layers` takes any three names).
+///
+/// # Errors
+/// `motion.overlays` when there are too many, the count is wrong or a name is out of order.
+pub(super) fn check_overlays(signature: Signature, overlays: &[String]) -> Result<(), PackError> {
+    if overlays.len() > MAX_OVERLAYS {
+        return Err(PackError::new("motion.overlays", "too many overlays"));
+    }
+    let want = expected(signature);
+    if overlays.len() != want.len() {
+        return Err(PackError::new(
+            "motion.overlays",
+            "wrong overlay count for the signature",
+        ));
+    }
+    let named = matches!(signature, Signature::Rings | Signature::Tension);
+    if named && overlays.iter().zip(want).any(|(a, b)| a != b) {
+        return Err(PackError::new(
+            "motion.overlays",
+            "wrong overlay names for the signature",
+        ));
+    }
+    Ok(())
 }
 
 /// Reads `floor.anchor`, `edge.height` and the `overlay.<name>` line of every name in

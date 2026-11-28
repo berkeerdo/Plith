@@ -134,10 +134,11 @@ impl Painter {
 
     /// Switches the theme: the page and pill bitmaps are redrawn on their next use, the
     /// material's bitmaps are made on the next frame (and dropped for a plain theme).
+    #[allow(clippy::needless_pass_by_value)] // the public API takes the paint the app built
     pub fn set_theme(&mut self, paint: ThemePaint) {
-        self.open = paint.open;
-        self.collapsed = paint.collapsed;
-        self.material.set(paint);
+        self.open = paint.open();
+        self.collapsed = paint.collapsed();
+        self.material.set(&paint);
     }
 
     /// The palette a cache slot draws in: the pill's collapsed one, else the open one.

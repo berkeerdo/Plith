@@ -54,9 +54,9 @@ fn windows_accent_change_reaches_island() {
     let sent = sent.borrow();
     assert_eq!(sent.len(), 1, "one new paint");
     let solved = app.resolved();
-    assert_eq!(sent[0].open, solved.open);
+    assert_eq!(sent[0].open(), solved.open);
     assert_ne!(
-        sent[0].open.flow.map(f32::to_bits),
+        sent[0].open().flow.map(f32::to_bits),
         before.flow.map(f32::to_bits)
     );
 }

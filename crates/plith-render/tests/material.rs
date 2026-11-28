@@ -12,7 +12,7 @@ use plith_core::draw::{ArtId, ArtPixels, DisplayList, Ink, Node, PageContent, Re
 use plith_core::geometry::IslandShape;
 use plith_core::lang::Lang;
 use plith_core::material::art::{MaterialArt, ThemePaint};
-use plith_core::material::{MaterialLayers, Overlay, Reveal};
+use plith_core::material::{MaterialLayers, Reveal};
 use plith_core::page::{PageLayer, PageLayers};
 use plith_core::pages::PageId;
 use plith_core::pages::audio::{PickMode, audio_page, audio_view};
@@ -28,6 +28,10 @@ use plith_render::offscreen::Offscreen;
 use plith_render::paint::PaintFrame;
 use std::sync::Arc;
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
+
+#[path = "support/halka_layers.rs"]
+mod halka_layers;
+use halka_layers::halka_layers;
 
 fn com() {
     // SAFETY: initializes COM for this test thread; a repeat call returns S_FALSE and is fine.
@@ -88,31 +92,7 @@ fn halka_files(files: &str) -> ThemePaint {
         Arc::new(art),
         &parsed,
     )
-}
-
-/// Halka layers by role: the reveal, the three rings, the disc (opacity, lift up in DIP) and
-/// the pill.
-fn halka_layers(
-    reveal: f64,
-    rings: [f32; 3],
-    (disc, lift): (f32, f64),
-    pill: f32,
-) -> MaterialLayers {
-    let ring = |alpha| Overlay { alpha, dy: 0.0 };
-    MaterialLayers {
-        reveal: Reveal::of(reveal),
-        overlays: [
-            ring(rings[0]),
-            ring(rings[1]),
-            ring(rings[2]),
-            Overlay {
-                alpha: disc,
-                dy: -lift,
-            },
-        ],
-        floor_dx: 0.0,
-        pill,
-    }
+    .expect("a matching set")
 }
 
 /// The pack's measured mean fabric colour.
@@ -257,7 +237,7 @@ fn halka_collapsed_is_black() {
     let (w, h) = px_size(REST);
     let mut off = offscreen(w, h);
     let paint = halka();
-    let (low, high) = (paint.collapsed.floor, paint.collapsed.floor_high);
+    let (low, high) = (paint.collapsed().floor, paint.collapsed().floor_high);
     off.set_theme(paint);
     let buf = off
         .render(&frame(
@@ -380,7 +360,7 @@ fn the_pill_gradient_spans_a_taller_island_while_it_fades() {
     let (w, h) = px_size(shape);
     let mut off = offscreen(w, h);
     let paint = halka();
-    let (low, high) = (paint.collapsed.floor, paint.collapsed.floor_high);
+    let (low, high) = (paint.collapsed().floor, paint.collapsed().floor_high);
     off.set_theme(paint);
     let layers = MaterialLayers {
         pill: 0.5,
@@ -520,7 +500,7 @@ fn halka_content_keeps_its_own_palette() {
     let buf = off.render(&open).unwrap();
     near(
         pixel(&buf, w, 55, 70),
-        bgra(theme.open.ink),
+        bgra(theme.open().ink),
         2,
         "page in the open ink",
     );
@@ -529,7 +509,7 @@ fn halka_content_keeps_its_own_palette() {
     let buf = off.render(&shut).unwrap();
     near(
         pixel(&buf, w, 55, 16),
-        bgra(theme.collapsed.ink),
+        bgra(theme.collapsed().ink),
         2,
         "pill in the collapsed ink",
     );

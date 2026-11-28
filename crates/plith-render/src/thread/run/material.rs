@@ -119,10 +119,10 @@ where
     /// Notes the theme the painter is about to draw: its id for the motion line, whether it
     /// has a material and its signature (a new one starts from its rest, never mid-timeline).
     pub(super) fn note_theme(&mut self, paint: &ThemePaint) {
-        self.theme.clone_from(&paint.drawn);
-        self.has_material = paint.material.is_some();
-        if paint.signature != self.material.signature() {
-            self.material.set_signature(paint.signature);
+        self.theme.clone_from(paint.drawn());
+        self.has_material = paint.art().is_some();
+        if paint.signature() != self.material.signature() {
+            self.material.set_signature(paint.signature());
         }
     }
 }

@@ -11,7 +11,7 @@ use plith_core::draw::ArtPixels;
 use plith_core::geometry::IslandShape;
 use plith_core::material::art::{MaterialArt, ThemePaint};
 use plith_core::material::place::{reveal_radius, source_point};
-use plith_core::material::{MaterialLayers, Reveal};
+use plith_core::material::{MAX_OVERLAYS, MaterialLayers, Reveal};
 use plith_core::theme::pack::{Edge, OverlayAt, Placement, Signature};
 use std::sync::Arc;
 use windows::Win32::Foundation::E_INVALIDARG;
@@ -176,15 +176,10 @@ fn overlay(
 impl Material {
     /// Takes the theme's art, placement and signature; a different art `Arc` (or none) drops
     /// the bitmaps of the old one.
-    pub(super) fn set(&mut self, paint: ThemePaint) {
-        let ThemePaint {
-            material: art,
-            placement,
-            signature,
-            ..
-        } = paint;
-        self.placement = placement;
-        self.signature = signature;
+    pub(super) fn set(&mut self, paint: &ThemePaint) {
+        let art = paint.art().cloned();
+        self.placement = Arc::clone(paint.placement());
+        self.signature = paint.signature();
         let same = match (&self.art, &art) {
             (Some(a), Some(b)) => Arc::ptr_eq(a, b),
             (None, None) => true,
@@ -241,35 +236,34 @@ impl Material {
         // Overlay `i` is the `i`th of the pack's `motion.overlays`: its raster, its place and
         // this frame's alpha and offset pair up by that order. The edge strip, the bottom
         // anchored overlays and `floor_dx` are drawn from plan 3, task B3.
-        let items: Vec<_> = (b.overlays.iter().zip(&self.placement.overlays))
-            .zip(layers.overlays)
-            .enumerate()
-            .filter_map(|(i, ((bitmap, at), state))| {
-                let (x, y) = top_at(at)?;
-                Some((i, bitmap, (x, y + state.dy), state.alpha))
-            })
-            .collect();
+        // No allocation per frame: the two passes below walk the indices.
+        let count = (self.placement.overlays.len())
+            .min(b.overlays.len())
+            .min(MAX_OVERLAYS);
+        let item = |i: usize| {
+            let (x, y) = top_at(self.placement.overlays.get(i)?)?;
+            let state = layers.overlays[i];
+            Some((&b.overlays[i], (x, y + state.dy), state.alpha))
+        };
         // Overlays pressed into the fabric are clipped to its circle under a partial reveal
         // (their rasters carry fabric, which must not show on the black base); Halka's last
         // overlay, the source disc, floats over it unclipped. Without the clip's geometry the
         // clipped ones are left out for the frame.
-        let pressed = |i: usize| i < clipped(self.signature, self.placement.overlays.len());
+        let cut = clipped(self.signature, count);
         let partial = !matches!(layers.reveal, Reveal::Full);
-        let shown = items
-            .iter()
-            .any(|(i, _, _, alpha)| pressed(*i) && *alpha > 0.0)
+        let shown = (0..cut).filter_map(item).any(|(_, _, alpha)| alpha > 0.0)
             && (!partial || push_reveal(ctx, shape, source, reveal));
         if shown {
-            for (_, bitmap, at, alpha) in items.iter().filter(|item| pressed(item.0)) {
-                overlay(ctx, bitmap, (source, anchor), *at, *alpha, scale);
+            for (bitmap, at, alpha) in (0..cut).filter_map(item) {
+                overlay(ctx, bitmap, (source, anchor), at, alpha, scale);
             }
             if partial {
                 // SAFETY: pairs the PushLayer of `push_reveal`, inside the frame's BeginDraw.
                 unsafe { ctx.PopLayer() };
             }
         }
-        for (_, bitmap, at, alpha) in items.iter().filter(|item| !pressed(item.0)) {
-            overlay(ctx, bitmap, (source, anchor), *at, *alpha, scale);
+        for (bitmap, at, alpha) in (cut..count).filter_map(item) {
+            overlay(ctx, bitmap, (source, anchor), at, alpha, scale);
         }
     }
 }

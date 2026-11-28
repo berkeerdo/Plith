@@ -50,38 +50,27 @@ impl MaterialArt {
 }
 
 /// What the render thread paints a theme with: the two palettes and, for a material theme, its
-/// pictures.
+/// pictures and where they land.
+///
+/// The fields are private and only the constructors build one: a material paint always carries
+/// the placement of its pack and has exactly one picture per placed overlay; a paint without a
+/// material (`plain`, `colour`) has nothing to place, which is a valid state.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ThemePaint {
-    /// The pack drawn (the motion log line names it).
-    pub drawn: ThemeId,
-    /// The open island's colours.
-    pub open: Palette,
-    /// The collapsed pill's colours.
-    pub collapsed: Palette,
-    /// The material's pictures; `None` for a plain colour theme.
-    pub material: Option<Arc<MaterialArt>>,
-    /// Where the material's pictures land.
-    pub placement: Arc<Placement>,
-    /// The motion the pack opens with.
-    pub signature: Signature,
-    /// How the flow colour is drawn.
-    pub flow_style: FlowStyle,
+    drawn: ThemeId,
+    open: Palette,
+    collapsed: Palette,
+    material: Option<Arc<MaterialArt>>,
+    placement: Arc<Placement>,
+    signature: Signature,
+    flow_style: FlowStyle,
 }
 
 impl ThemePaint {
     /// A plain theme drawn as Gece: one palette for both faces, no material.
     #[must_use]
     pub fn plain(palette: Palette) -> Self {
-        Self {
-            drawn: ThemeId::gece(),
-            open: palette,
-            collapsed: palette,
-            material: None,
-            placement: Arc::default(),
-            signature: Signature::Still,
-            flow_style: FlowStyle::Fill,
-        }
+        Self::colour(ThemeId::gece(), palette, palette)
     }
 
     /// A colour theme `drawn` with the two palettes of a resolved theme: no material, so
@@ -100,17 +89,26 @@ impl ThemePaint {
     }
 
     /// A material theme: the pack `drawn`, the two palettes of a resolved theme, its pictures
-    /// and the placement, signature and flow style of `pack`. A material paint cannot be made
-    /// without its pack, so it never lands at a missing anchor.
-    #[must_use]
+    /// and the placement, signature and flow style of `pack`.
+    ///
+    /// # Errors
+    /// A message when `art` does not have exactly one overlay picture per overlay the pack
+    /// places (the material is refused; the caller falls back to a plain paint).
     pub fn material(
         drawn: ThemeId,
         open: Palette,
         collapsed: Palette,
         art: Arc<MaterialArt>,
         pack: &Pack,
-    ) -> Self {
-        Self {
+    ) -> Result<Self, String> {
+        let (have, want) = (art.overlays.len(), pack.placement.overlays.len());
+        if have != want {
+            return Err(format!(
+                "theme {}: {have} overlay pictures for {want} placed overlays",
+                pack.id
+            ));
+        }
+        Ok(Self {
             drawn,
             open,
             collapsed,
@@ -118,7 +116,49 @@ impl ThemePaint {
             placement: Arc::new(pack.placement.clone()),
             signature: pack.signature,
             flow_style: pack.flow_style,
-        }
+        })
+    }
+
+    /// The pack drawn (the motion log line names it).
+    #[must_use]
+    pub fn drawn(&self) -> &ThemeId {
+        &self.drawn
+    }
+
+    /// The open island's colours.
+    #[must_use]
+    pub fn open(&self) -> Palette {
+        self.open
+    }
+
+    /// The collapsed pill's colours.
+    #[must_use]
+    pub fn collapsed(&self) -> Palette {
+        self.collapsed
+    }
+
+    /// The material's pictures; `None` for a colour theme.
+    #[must_use]
+    pub fn art(&self) -> Option<&Arc<MaterialArt>> {
+        self.material.as_ref()
+    }
+
+    /// Where the material's pictures land.
+    #[must_use]
+    pub fn placement(&self) -> &Arc<Placement> {
+        &self.placement
+    }
+
+    /// The motion the pack opens with.
+    #[must_use]
+    pub fn signature(&self) -> Signature {
+        self.signature
+    }
+
+    /// How the flow colour is drawn.
+    #[must_use]
+    pub fn flow_style(&self) -> FlowStyle {
+        self.flow_style
     }
 }
 
@@ -162,7 +202,8 @@ mod tests {
             Palette::setup(),
             Arc::clone(&art),
             &pack,
-        );
+        )
+        .expect("a matching set builds");
         assert_eq!(paint.drawn, halka);
         assert_eq!(
             *paint.placement, pack.placement,
@@ -171,5 +212,14 @@ mod tests {
         assert_eq!(paint.signature, Signature::Rings);
         assert!(Arc::ptr_eq(paint.material.as_ref().unwrap(), &art));
         assert_ne!(paint.open, paint.collapsed);
+    }
+
+    #[test]
+    fn a_material_with_the_wrong_picture_count_is_refused() {
+        let art = Arc::new(MaterialArt::without_edge(pixels(1), vec![pixels(2)], 1));
+        let halka = ThemeId::parse("halka").expect("id");
+        let pack = parse_pack(BUILTIN[1].manifest).expect("halka parses");
+        let paint = ThemePaint::material(halka, Palette::default(), Palette::setup(), art, &pack);
+        assert!(paint.is_err(), "one picture for four placed overlays");
     }
 }

@@ -232,6 +232,7 @@ pub fn parse_pack(text: &str) -> Result<Pack, PackError> {
         .list("motion.overlays")?
         .map(|items| items.into_iter().map(str::to_owned).collect())
         .unwrap_or_default();
+    placement::check_overlays(signature(&fields)?, &overlays)?;
     let placement = placement::read(&fields, &open.floor, &overlays)?;
     let pack = Pack {
         id: id.to_owned(),

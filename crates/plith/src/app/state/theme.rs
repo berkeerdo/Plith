@@ -20,6 +20,10 @@ impl App {
                 Some(pack) => {
                     let drawn = resolved.drawn.clone();
                     ThemePaint::material(drawn, resolved.open, resolved.collapsed, art, pack)
+                        .unwrap_or_else(|error| {
+                            self.log.line(&error);
+                            ThemePaint::plain(Palette::default())
+                        })
                 }
                 None => ThemePaint::plain(Palette::default()),
             },

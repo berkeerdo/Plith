@@ -134,13 +134,14 @@ fn halka_paint(scale: f64) -> Result<ThemePaint, Error> {
     };
     let resolved = Registry::builtin().resolve(&halka_id(), picks);
     let parsed = parse_pack(pack.manifest).map_err(|e| e.to_string())?;
-    Ok(ThemePaint::material(
+    ThemePaint::material(
         halka_id(),
         resolved.open,
         resolved.collapsed,
         Arc::new(art),
         &parsed,
-    ))
+    )
+    .map_err(Error::from)
 }
 
 /// Paints one shot at its own size; returns the rows and the pixel size.
@@ -157,7 +158,7 @@ fn paint_shot(shot: &Shot, paint: &ThemePaint) -> Result<(Vec<u8>, usize, usize)
     };
     let (w, h) = (px(shot.shape.width), px(shot.shape.height));
     let (w32, h32) = (u32::try_from(w)?, u32::try_from(h)?);
-    let mut target = Offscreen::new(w32, h32, super::scale(), paint.open, TextSystem::new()?)?;
+    let mut target = Offscreen::new(w32, h32, super::scale(), paint.open(), TextSystem::new()?)?;
     target.set_theme(paint.clone());
     Ok((target.render(&frame)?, w, h))
 }
