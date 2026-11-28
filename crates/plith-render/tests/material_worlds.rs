@@ -296,12 +296,14 @@ fn switch_mid_layers_to_feed_is_clean() {
     motion.advance(100.0, 0.3);
     motion.set_signature(Signature::Feed);
     assert_eq!(motion.signature(), Signature::Feed);
-    let rest = motion.layers(120.0, 1.0);
-    assert_eq!(
-        rest,
-        MaterialLayers::open(Signature::Feed),
-        "no mid-timeline state"
-    );
+    for progress in [0.3, 0.5, 0.8] {
+        assert_eq!(
+            motion.layers(120.0, progress),
+            MaterialLayers::open(Signature::Feed),
+            "no mid-timeline state at progress {progress}"
+        );
+    }
+    let rest = motion.layers(120.0, 0.5);
 
     off.set_theme(serit);
     let buf = off.render(&bare(shape, rest)).expect("feed frame");

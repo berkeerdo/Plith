@@ -89,3 +89,34 @@ fn set_signature_resets_to_rest() {
     );
     assert!(m.is_settled(70.0, 0.0), "collapsed rest, nothing running");
 }
+
+#[test]
+fn a_switch_mid_motion_holds_the_new_rest_until_the_next_timeline() {
+    for from in [Signature::Layers, Signature::Tension, Signature::Rings] {
+        let mut m = MaterialMotion::new(from);
+        m.expand(0.0, 0.0);
+        m.advance(100.0, 0.3);
+        m.set_signature(SIG);
+        for p in [0.0, 0.3, 0.5, 0.8, 1.0] {
+            assert_eq!(
+                m.layers(120.0, p),
+                MaterialLayers::open(SIG),
+                "{from:?} at {p}"
+            );
+        }
+        // A page switch while open starts no timeline.
+        m.expand(200.0, 0.5);
+        assert_eq!(m.layers(220.0, 0.5), MaterialLayers::open(SIG));
+        // A collapse does: the slide and the reveal follow the progress again.
+        m.collapse(300.0);
+        assert!(m.layers(310.0, 0.5).floor_dx < 0.0);
+    }
+    let mut closed = MaterialMotion::new(Signature::Rings);
+    closed.set_signature(SIG);
+    assert_eq!(closed.layers(0.0, 0.4), MaterialLayers::collapsed(SIG));
+    closed.expand(10.0, 0.0);
+    assert!(
+        closed.layers(20.0, 0.4).floor_dx < 0.0,
+        "a new open runs its timeline"
+    );
+}

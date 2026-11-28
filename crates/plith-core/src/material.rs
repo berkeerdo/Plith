@@ -161,6 +161,9 @@ enum Inner {
 pub struct MaterialMotion {
     sig: Signature,
     inner: Inner,
+    /// After a signature switch: the layers stay at the new signature's rest until the next
+    /// expand or collapse starts a timeline.
+    held: bool,
 }
 
 impl MaterialMotion {
@@ -172,7 +175,11 @@ impl MaterialMotion {
             Signature::Rings | Signature::Still => Inner::Rings(Rings::new()),
             _ => Inner::Staged(Staged::new(sig)),
         };
-        Self { sig, inner }
+        Self {
+            sig,
+            inner,
+            held: false,
+        }
     }
 
     /// A timeline for `sig` at rest, open (an island that jumped open with no motion, such as a
@@ -183,7 +190,11 @@ impl MaterialMotion {
             Signature::Rings | Signature::Still => Inner::Rings(Rings::open()),
             _ => Inner::Staged(Staged::open(sig)),
         };
-        Self { sig, inner }
+        Self {
+            sig,
+            inner,
+            held: false,
+        }
     }
 
     /// The signature this timeline runs.
@@ -194,17 +205,23 @@ impl MaterialMotion {
 
     /// Switches to `sig` at the rest that matches the current open or collapsed state, with no
     /// timeline running: a theme switch mid-motion starts the new signature from its rest,
-    /// never from the middle of a timeline.
+    /// never from the middle of a timeline. The layers then stay at that rest, at any morph
+    /// progress, until the next expand from collapsed or the next collapse starts a timeline.
     pub fn set_signature(&mut self, sig: Signature) {
-        let open = match &self.inner {
-            Inner::Rings(r) => r.is_open(),
-            Inner::Staged(s) => s.is_open(),
-        };
+        let open = self.is_open();
         *self = if open {
             Self::open(sig)
         } else {
             Self::new(sig)
         };
+        self.held = true;
+    }
+
+    fn is_open(&self) -> bool {
+        match &self.inner {
+            Inner::Rings(r) => r.is_open(),
+            Inner::Staged(s) => s.is_open(),
+        }
     }
 
     /// Start (or restart) the open sequence; `progress` is the morph progress right now. While
@@ -212,6 +229,9 @@ impl MaterialMotion {
     /// overlays replay only if the reveal had shrunk below `REPLAY_BELOW`; either way they
     /// continue from their current values, so nothing jumps.
     pub fn expand(&mut self, now_ms: f64, progress: f64) {
+        if !self.is_open() {
+            self.held = false;
+        }
         match &mut self.inner {
             Inner::Rings(r) => r.expand(now_ms, progress),
             Inner::Staged(s) => s.expand(now_ms, progress),
@@ -229,6 +249,7 @@ impl MaterialMotion {
 
     /// Start the collapse sequence from the layers' current overlay values.
     pub fn collapse(&mut self, now_ms: f64) {
+        self.held = false;
         match &mut self.inner {
             Inner::Rings(r) => r.collapse(now_ms),
             Inner::Staged(s) => s.collapse(now_ms),
@@ -239,6 +260,13 @@ impl MaterialMotion {
     /// last [`Self::advance`].
     #[must_use]
     pub fn layers(&self, now_ms: f64, progress: f64) -> MaterialLayers {
+        if self.held {
+            return if self.is_open() {
+                MaterialLayers::open(self.sig)
+            } else {
+                MaterialLayers::collapsed(self.sig)
+            };
+        }
         match &self.inner {
             Inner::Rings(r) => r.layers(now_ms, progress),
             Inner::Staged(s) => s.layers(now_ms, progress),
