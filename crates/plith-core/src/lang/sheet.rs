@@ -2,9 +2,11 @@
 
 use super::Lang;
 
+mod colour;
 mod de;
 mod en;
 mod es;
+mod field;
 #[doc(hidden)]
 pub mod fit;
 mod fr;
@@ -21,8 +23,6 @@ mod tests;
 pub enum SheetText {
     /// Title of the settings window.
     WindowTitle,
-    /// Caption of the settings sheet.
-    Caption,
     /// Sidebar name of the General section.
     SectionGeneral,
     /// Sidebar name of the Look section.
@@ -51,14 +51,8 @@ pub enum SheetText {
     RowOpens,
     /// Sub line of the open row.
     SubOpens,
-    /// Label of the colour theme row.
-    RowTheme,
-    /// Sub line of the colour theme row.
-    SubTheme,
     /// Caption above the closed island preview.
     CaptionClosed,
-    /// Note under the closed island preview.
-    PreviewNote,
     /// Label of the strip row.
     RowStrip,
     /// Sub line of the strip row.
@@ -93,8 +87,6 @@ pub enum SheetText {
     RowAutostart,
     /// Sub line of the start with Windows row.
     SubAutostart,
-    /// Label of the version row.
-    RowVersion,
     /// Label of the settings file row.
     RowFile,
     /// Label of the data row.
@@ -103,6 +95,8 @@ pub enum SheetText {
     SubData,
     /// Choice: automatic.
     WordAuto,
+    /// The automatic entry of the language list, in running case.
+    NameAuto,
     /// Choice: the welcome view.
     WordWelcome,
     /// Choice: the last page.
@@ -131,10 +125,6 @@ pub enum SheetText {
     WordCelsius,
     /// Choice: degrees Fahrenheit.
     WordFahrenheit,
-    /// Switch state: on.
-    WordOn,
-    /// Switch state: off.
-    WordOff,
     /// Button: open.
     WordOpen,
     /// Button: all settings.
@@ -163,13 +153,40 @@ pub enum SheetText {
     SubUpdateCheck,
     /// Shown when the settings file cannot be written.
     SaveError,
+    /// Boxed word: pick a custom colour.
+    WordCustom,
+    /// Boxed word: remove the pick of the active theme.
+    WordReset,
+    /// Label of the accent row.
+    RowAccent,
+    /// Sub line of the accent row.
+    SubAccent,
+    /// Label of the floor row.
+    RowFloor,
+    /// Sub line of the floor row.
+    SubFloor,
+    /// Shift line: the solve made the accent lighter.
+    ShiftLighter,
+    /// Shift line: the solve made the accent darker.
+    ShiftDarker,
+    /// Shift line: no lightness passed, the theme colour is used.
+    ShiftFallback,
+    /// Line of the floor row when the picked floor was refused.
+    FloorRefused,
+    /// Line of the floor row on a pack that fixes its floor.
+    FloorFixed,
+    /// Line of the accent row on a pack that fixes its accent.
+    AccentFixed,
+    /// The hint in the custom colour field.
+    FieldHint,
+    /// The keys line of the custom colour field.
+    FieldKeys,
 }
 
 impl SheetText {
     /// Every variant, for exhaustive checks.
-    pub const ALL: [SheetText; 72] = [
+    pub const ALL: [SheetText; 80] = [
         SheetText::WindowTitle,
-        SheetText::Caption,
         SheetText::SectionGeneral,
         SheetText::SectionLook,
         SheetText::SectionIdle,
@@ -184,10 +201,7 @@ impl SheetText {
         SheetText::SubLanguage,
         SheetText::RowOpens,
         SheetText::SubOpens,
-        SheetText::RowTheme,
-        SheetText::SubTheme,
         SheetText::CaptionClosed,
-        SheetText::PreviewNote,
         SheetText::RowStrip,
         SheetText::SubStrip,
         SheetText::RowTopRight,
@@ -205,11 +219,11 @@ impl SheetText {
         SheetText::SubHideWindows,
         SheetText::RowAutostart,
         SheetText::SubAutostart,
-        SheetText::RowVersion,
         SheetText::RowFile,
         SheetText::RowData,
         SheetText::SubData,
         SheetText::WordAuto,
+        SheetText::NameAuto,
         SheetText::WordWelcome,
         SheetText::WordLastPage,
         SheetText::WordHours3,
@@ -224,8 +238,6 @@ impl SheetText {
         SheetText::WordCity,
         SheetText::WordCelsius,
         SheetText::WordFahrenheit,
-        SheetText::WordOn,
-        SheetText::WordOff,
         SheetText::WordOpen,
         SheetText::WordAllSettings,
         SheetText::RowUpdate,
@@ -240,6 +252,20 @@ impl SheetText {
         SheetText::RowUpdateCheck,
         SheetText::SubUpdateCheck,
         SheetText::SaveError,
+        SheetText::WordCustom,
+        SheetText::WordReset,
+        SheetText::RowAccent,
+        SheetText::SubAccent,
+        SheetText::RowFloor,
+        SheetText::SubFloor,
+        SheetText::ShiftLighter,
+        SheetText::ShiftDarker,
+        SheetText::ShiftFallback,
+        SheetText::FloorRefused,
+        SheetText::FloorFixed,
+        SheetText::AccentFixed,
+        SheetText::FieldHint,
+        SheetText::FieldKeys,
     ];
 
     /// Whether the string is drawn in the upper-cased caption style (`Label`), so its copy is
@@ -248,8 +274,7 @@ impl SheetText {
     pub fn is_caption(self) -> bool {
         matches!(
             self,
-            SheetText::Caption
-                | SheetText::CaptionClosed
+            SheetText::CaptionClosed
                 | SheetText::WordAuto
                 | SheetText::WordWelcome
                 | SheetText::WordLastPage
@@ -265,8 +290,6 @@ impl SheetText {
                 | SheetText::WordCity
                 | SheetText::WordCelsius
                 | SheetText::WordFahrenheit
-                | SheetText::WordOn
-                | SheetText::WordOff
                 | SheetText::WordOpen
                 | SheetText::WordAllSettings
                 | SheetText::StateUpdateCurrent
@@ -277,6 +300,9 @@ impl SheetText {
                 | SheetText::StateUpdateFailed
                 | SheetText::WordCheck
                 | SheetText::WordInstall
+                | SheetText::WordCustom
+                | SheetText::WordReset
+                | SheetText::FieldKeys
         )
     }
 }

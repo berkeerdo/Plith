@@ -6,7 +6,6 @@ use super::SheetText;
 pub fn text(t: SheetText) -> &'static str {
     match t {
         SheetText::WindowTitle => "Plith · Impostazioni",
-        SheetText::Caption => "IMPOSTAZIONI",
         SheetText::SectionGeneral => "Generale",
         SheetText::SectionLook => "Aspetto",
         SheetText::SectionIdle => "Riposo",
@@ -21,10 +20,7 @@ pub fn text(t: SheetText) -> &'static str {
         SheetText::SubLanguage => "Automatica, segue la lingua di Windows",
         SheetText::RowOpens => "All'apertura dell'isola",
         SheetText::SubOpens => "Cosa compare per primo al clic",
-        SheetText::RowTheme => "Tema",
-        SheetText::SubTheme => "L'isola e questa finestra cambiano subito",
         SheetText::CaptionClosed => "ISOLA CHIUSA",
-        SheetText::PreviewNote => "Anteprima ridotta; sull'isola misura 200 x 32.",
         SheetText::RowStrip => "Fascia",
         SheetText::SubStrip => "Quante ore mostra il benvenuto",
         SheetText::RowTopRight => "In alto a destra",
@@ -44,13 +40,13 @@ pub fn text(t: SheetText) -> &'static str {
         }
         SheetText::RowAutostart => "Avvia con Windows",
         SheetText::SubAutostart => "Plith si apre da solo quando accedi a Windows",
-        SheetText::RowVersion => "Versione",
         SheetText::RowFile => "File delle impostazioni",
         SheetText::RowData => "Dati",
         SheetText::SubData => {
             "Meteo da Open-Meteo, posizione IP da ipapi.co (solo se scelta), aggiornamenti da GitHub"
         }
         SheetText::WordAuto => "AUTOMATICO",
+        SheetText::NameAuto => "Automatico",
         SheetText::WordWelcome => "BENVENUTO",
         SheetText::WordLastPage => "ULTIMA",
         SheetText::WordHours3 => "±3 H",
@@ -65,8 +61,6 @@ pub fn text(t: SheetText) -> &'static str {
         SheetText::WordCity => "CITTÀ",
         SheetText::WordCelsius => "°C",
         SheetText::WordFahrenheit => "°F",
-        SheetText::WordOn => "ATTIVO",
-        SheetText::WordOff => "SPENTO",
         SheetText::WordOpen => "APRI",
         SheetText::WordAllSettings => "TUTTE LE OPZIONI",
         SheetText::RowUpdate => "Aggiornamento",
@@ -83,5 +77,6 @@ pub fn text(t: SheetText) -> &'static str {
         SheetText::SaveError => {
             "Impossibile salvare le impostazioni, valide solo per questa sessione."
         }
+        t => super::colour::text(t, crate::lang::Lang::It),
     }
 }

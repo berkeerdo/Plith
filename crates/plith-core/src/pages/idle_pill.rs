@@ -16,7 +16,9 @@ use crate::shapes;
 use std::sync::Arc;
 use std::time::SystemTime;
 
+mod preview;
 mod weather;
+pub use preview::preview_pill;
 pub use weather::{WeatherWords, weather_words};
 
 /// What the resting looks can show.

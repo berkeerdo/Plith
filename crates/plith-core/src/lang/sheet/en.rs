@@ -6,7 +6,6 @@ use super::SheetText;
 pub fn text(t: SheetText) -> &'static str {
     match t {
         SheetText::WindowTitle => "Plith · Settings",
-        SheetText::Caption => "SETTINGS",
         SheetText::SectionGeneral => "General",
         SheetText::SectionLook => "Appearance",
         SheetText::SectionIdle => "Idle",
@@ -21,10 +20,7 @@ pub fn text(t: SheetText) -> &'static str {
         SheetText::SubLanguage => "Automatic, follows the Windows language",
         SheetText::RowOpens => "When the island opens",
         SheetText::SubOpens => "What shows first on click",
-        SheetText::RowTheme => "Theme",
-        SheetText::SubTheme => "The island and this window change at once",
         SheetText::CaptionClosed => "CLOSED ISLAND",
-        SheetText::PreviewNote => "Preview scaled down; on the island it is 200 x 32.",
         SheetText::RowStrip => "Strip",
         SheetText::SubStrip => "How many hours the welcome shows",
         SheetText::RowTopRight => "Top right",
@@ -42,13 +38,13 @@ pub fn text(t: SheetText) -> &'static str {
         SheetText::SubHideWindows => "Hides Windows' own indicator while Plith's is running",
         SheetText::RowAutostart => "Start with Windows",
         SheetText::SubAutostart => "Plith opens by itself when you sign in to Windows",
-        SheetText::RowVersion => "Version",
         SheetText::RowFile => "Settings file",
         SheetText::RowData => "Data",
         SheetText::SubData => {
             "Weather from Open-Meteo, IP location from ipapi.co (only if chosen), updates from GitHub"
         }
         SheetText::WordAuto => "AUTOMATIC",
+        SheetText::NameAuto => "Automatic",
         SheetText::WordWelcome => "WELCOME",
         SheetText::WordLastPage => "LAST PAGE",
         SheetText::WordHours3 => "±3 H",
@@ -63,8 +59,6 @@ pub fn text(t: SheetText) -> &'static str {
         SheetText::WordCity => "CITY",
         SheetText::WordCelsius => "°C",
         SheetText::WordFahrenheit => "°F",
-        SheetText::WordOn => "ON",
-        SheetText::WordOff => "OFF",
         SheetText::WordOpen => "OPEN",
         SheetText::WordAllSettings => "ALL SETTINGS",
         SheetText::RowUpdate => "Update",
@@ -79,5 +73,6 @@ pub fn text(t: SheetText) -> &'static str {
         SheetText::RowUpdateCheck => "Check for updates",
         SheetText::SubUpdateCheck => "The request carries nothing but your IP address",
         SheetText::SaveError => "Settings could not be saved, valid for this session only.",
+        t => super::colour::text(t, crate::lang::Lang::En),
     }
 }

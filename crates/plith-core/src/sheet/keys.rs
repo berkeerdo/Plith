@@ -3,7 +3,9 @@
 //! Pure: the window maps Win32 key messages to [`SheetKey`], calls [`on_key`], and does what the
 //! [`KeyOutcome`] says. An `Act` is applied exactly like the same action from a click.
 
+use super::colour_field::{focus_hex, keys as colour_keys};
 use super::field::FieldOutcome;
+use super::list::on_list_key;
 use super::{FocusId, SheetAction, SheetFacts, SheetTarget, SheetView, sheet_build};
 use crate::settings::change::SettingChange;
 
@@ -118,8 +120,10 @@ fn walk(facts: &SheetFacts, view: &mut SheetView, targets: &[SheetTarget], back:
         return false;
     };
     view.focus = Some(targets[i].id);
-    if targets[i].action == SheetAction::FocusField {
-        focus_field(facts, view);
+    match targets[i].action {
+        SheetAction::FocusField => focus_field(facts, view),
+        SheetAction::FocusHex => focus_hex(view),
+        _ => {}
     }
     true
 }
@@ -179,9 +183,20 @@ fn activate(view: &SheetView, targets: &[SheetTarget]) -> KeyOutcome {
 /// Applies one key to the view.
 pub fn on_key(facts: &SheetFacts, view: &mut SheetView, key: SheetKey) -> KeyOutcome {
     let targets = sheet_build(facts, view).1;
+    if view.open_list.is_some() {
+        return on_list_key(view, &targets, &key);
+    }
     if is_field(&targets, view.focus) {
         return in_field(facts, view, &targets, key);
     }
+    if let Some(outcome) = colour_keys::on_key(facts, view, &key) {
+        return outcome;
+    }
+    // The square and the strip answer the pointer only: Tab skips them.
+    let targets: Vec<SheetTarget> = targets
+        .into_iter()
+        .filter(|t| !matches!(t.action, SheetAction::Drag(_)))
+        .collect();
     match key {
         SheetKey::Escape => KeyOutcome::Close,
         SheetKey::Tab | SheetKey::BackTab => {

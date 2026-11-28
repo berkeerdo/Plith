@@ -11,7 +11,8 @@
 **Spec:** `docs/specs/2026-11-26-theme-worlds-design.md` (binding; sections 4 to 8 and 11). Mock: artifact `UQpu8w5MWVvn9diUWpZUjs`. Comps r2: `docs/design/themes/r2/`. Done before this plan: `plans/done/theme-packs.md` and `plans/done/halka-island.md`.
 
 ## Master's calls in this plan (Berke may overrule; cost if wrong in brackets)
-- **Cards without a pill raster.** Spec 6 says a card shows the pack's `pill` raster. Halka's pill raster was dropped on 2026-11-27 (`691c43e`), and Halka's collapsed face is Gece black, so a pill-only card would look like Gece. Instead, a card is a 96 x 56 crop of the pack's **open floor** (raster crop, or the colour gradient) with the collapsed pill drawn on its top edge in the collapsed palette. [The card art function, Task A6.]
+- **Cards show the open island in miniature (Berke picked option A, 2026-11-27).** Spec 6 says a card shows the pack's `pill` raster. Halka's pill raster was dropped on 2026-11-27 (`691c43e`), Halka's collapsed face is Gece black, and each material's character sits on its bottom edge. So a card is the pack's whole open floor scaled down (or its colour gradient), with no pill. Numbers: `docs/design/settings/r2/gorunum.md`. [The card art function, Task A6.]
+- **Zemin and Vurgu rows stay, dimmed, where a pack fixes them (Berke, 2026-11-27).** This overrides spec 5.1's "only when". The row keeps its label in `Muted`, has no controls, and a sub line names the reason. [Task A7.]
 - **No pill rasters for new packs.** Firn, Kablo and Şerit have a `color` collapsed face, with stops measured from the comps' `*-pill.jpg`. Spec 4.1's `pill-*` file is struck in Task B1. [One manifest block per pack.]
 - **Placement becomes pack data.** The new keys are `floor.anchor=x,y` (the floor pixel at 1x placed on the island's source point (width / 2, 33)), `edge.height=<DIP>`, and `overlay.<name>=<top|bottom>,x,y`. In that last key, x is DIP from the island's centre, and y is DIP from the source point (`top`) or from the island's bottom edge (`bottom`). Halka's `place.rs` constants move into its `theme.ini`. [The parser keys.]
 - **Punch is a renderer rule.** With `flow.style=punch`, every `Ink::Flow` fill, stroke, station, trace, meter and seek draws as a row of round holes in `ink.primary`. A hole is 3 DIP across (or the line thickness plus 1 when thinner), at a 5 DIP pitch along the long axis. A station becomes one 6 DIP hole. Core page builders do not change. [One render module.]
@@ -50,8 +51,8 @@
 ### Task A1: Mock Görünüm and get Berke's pick
 **Files:** Create: a review page (artifact) and `docs/design/settings/r2/gorunum.md` (the picked layout in numbers).
 
-- [ ] **Step 1:** Extend the settings r2 mock with the Görünüm section at true size (760 x 560, Gece). It needs five cards in one row (the card rule above) with name and blurb, plus the Vurgu row (pack default, swatches, WINDOWS, ÖZEL, SIFIRLA, and the muted shift line "Okunsun diye biraz açıldı"). Draw it twice: Zemin row on Gece, and Halka selected (no Zemin row). The Özel field opens under Vurgu, with a hue strip, an S/L square with the unreachable part greyed, and a hex box. Use the comp rasters for the card floors.
-- [ ] **Step 2:** Publish it on Berke's private page. **Stop until Berke picks.** Record every DIP number of the picked layout in `gorunum.md` (card size and gap, swatch size, field rects). Later tasks read their numbers from there.
+- [x] **Step 1:** Extend the settings r2 mock with the Görünüm section at true size (760 x 560, Gece). It needs five cards in one row (the card rule above) with name and blurb, plus the Vurgu row (pack default, swatches, WINDOWS, ÖZEL, SIFIRLA, and the muted shift line "Okunsun diye biraz açıldı"). Draw it twice: Zemin row on Gece, and Halka selected (no Zemin row). The Özel field opens under Vurgu, with a hue strip, an S/L square with the unreachable part greyed, and a hex box. Use the comp rasters for the card floors.
+- [x] **Step 2:** Publish it on Berke's private page. **Stop until Berke picks.** Record every DIP number of the picked layout in `gorunum.md` (card size and gap, swatch size, field rects). Later tasks read their numbers from there.
 
 ### Task A2: 760 x 560 window, rows 56, brand sidebar
 **Files:**
@@ -62,12 +63,12 @@
 - Produces: `SHEET_W = 760.0`, `SHEET_H = 560.0`, and in `layout.rs`: `SIDE_W = 176.0`, `X = 204.0`, `R = 732.0`, `ROW = 56.0` (every row, with or without a sub line), `FIRST_ROW = 92.0`.
 - Sidebar: icon 28 DIP at (20, 20), "Plith" beside it, section entries 34 high. The selected entry gets a `FloorHigh` fill and a 6 DIP `Flow` square.
 
-- [ ] **Step 1: failing tests** in `sheet/tests.rs`:
+- [x] **Step 1: failing tests** in `sheet/tests.rs`:
   - `fits_760_by_560`: every target and node of every section lies inside the window in every language.
   - `rows_are_56`
   - `sidebar_has_brand_not_title`: no `SheetText::Title` node; an `Image` node of 28 DIP.
-- [ ] **Step 2:** `cargo test -p plith-core sheet`. Expected: FAIL. Implement, then PASS. Then `node ~/.claude/bin/heavy-run.mjs -- cargo test --workspace`.
-- [ ] **Step 3:** Commit `feat(sheet): 760 by 560 window and brand sidebar`.
+- [x] **Step 2:** `cargo test -p plith-core sheet`. Expected: FAIL. Implement, then PASS. Then `node ~/.claude/bin/heavy-run.mjs -- cargo test --workspace`.
+- [x] **Step 3:** Commit `feat(sheet): 760 by 560 window and brand sidebar`.
 
 ### Task A3: Boxed segments, real switches, boxed buttons, fixed colours
 **Files:** Modify: `crates/plith-core/src/sheet/controls.rs`, `crates/plith-core/src/draw.rs` (`Ink`), `crates/plith-render/src/palette` resolve site, and their tests.
@@ -79,12 +80,12 @@
 - `Page::button` is a `Track`-bordered box, radius 6, padding 7 x 12.
 - Choice wrapping keeps `CHOICE_W` but wraps whole boxes.
 
-- [ ] **Step 1: failing tests:**
+- [x] **Step 1: failing tests:**
   - `choice_selected_cell_is_filled` (a `Fill` with `Ink::Ink` behind the picked word, `Floor` text on it)
   - `toggle_is_a_switch` (no ON/OFF text; knob x differs by 16 DIP between on and off)
   - `button_is_boxed`
   - render test `fixed_ink_draws_its_colour` (offscreen pixel equals the RGB within 2 levels)
-- [ ] **Step 2:** FAIL, then implement, then PASS. Update the fit budgets in `lang/sheet/fit.rs` for the box padding (labels may wrap, never shorten). Commit `feat(sheet): boxed segments and switches`.
+- [x] **Step 2:** FAIL, then implement, then PASS. Update the fit budgets in `lang/sheet/fit.rs` for the box padding (labels may wrap, never shorten). Commit `feat(sheet): boxed segments and switches`.
 
 ### Task A4: Language list in the window
 **Files:**
@@ -97,13 +98,13 @@
 - Open, the list is 200 wide, drawn over the rows below, with each language in its own name.
 - Keys: up and down move, Enter picks, Esc closes. A click outside closes without a change.
 
-- [ ] **Step 1: failing tests:**
+- [x] **Step 1: failing tests:**
   - `language_row_is_one_box`
   - `open_list_shows_nine_items`
   - `arrow_enter_picks` (emits `SettingChange::Lang`)
   - `esc_closes_without_change`
   - `click_outside_closes`
-- [ ] **Step 2:** FAIL, then implement, then PASS. Commit `feat(sheet): language list in the window`.
+- [x] **Step 2:** FAIL, then implement, then PASS. Commit `feat(sheet): language list in the window`.
 
 ### Task A5: Idle and About refresh
 **Files:** Modify: `sheet/idle.rs`, `sheet/preview.rs`, `sheet/about.rs` (`ICON_DIP`), `sheet.rs:39-41`, and their tests.
@@ -113,13 +114,13 @@
 - Location and unit rows exist only while `settings.weather` is on.
 - `ICON_DIP = 56.0`. The update state and its one button share one row (state left, button right).
 
-- [ ] **Step 1: failing tests:**
+- [x] **Step 1: failing tests:**
   - `previews_in_two_rows_of_three`
   - `weather_off_hides_location_and_unit` (rows 5 and 6 absent; focus walk skips them)
   - `weather_on_shows_them`
   - `about_icon_is_56`
   - `update_is_one_row`
-- [ ] **Step 2:** FAIL, then implement, then PASS. Commit `feat(sheet): idle previews and about refresh`.
+- [x] **Step 2:** FAIL, then implement, then PASS. Commit `feat(sheet): idle previews and about refresh`.
 
 ### Task A6: Görünüm cards
 **Files:**
@@ -127,19 +128,19 @@
 - Create: `crates/plith/src/app/card_art.rs` and `card_art/tests.rs`.
 
 **Interfaces:**
-- `ThemeCard { id: ThemeId, name: String, blurb: String, art: ArtId, pill: [Rgb; 2] }`.
-- `pub fn card_art(pack: &BuiltinPack, parsed: &Pack, scale: f64) -> Arc<ArtPixels>` crops the open floor's top centre at the card size from `gorunum.md`. For a `color` floor it fills the gradient.
-- A card is the `Image`, the pill (`Ink::Fixed` stops, island outline at card scale), then the name (upper-cased) and the blurb in the UI language (fallback `en`) below.
+- `ThemeCard { id: ThemeId, name: String, blurb: String, art: ArtId }`.
+- `pub fn card_art(pack: &BuiltinPack, parsed: &Pack, scale: f64) -> Arc<ArtPixels>` scales the whole open floor to the thumbnail width in `gorunum.md` (87.2 DIP at aspect 1240 : 694, cropped from the top) with the island's bottom corners (radius 9) cut transparent. For a `color` floor it fills the two stops top to bottom.
+- A card is the `Image`, then the name (upper-cased) and the blurb in the UI language (fallback `en`) below.
 - Selected: a solid `Ink` border and a `FloorHigh` fill. A click emits `SettingChange::Theme(id)`. Each card is a focus target `Row(0, k)`.
 
-- [ ] **Step 1: failing tests:**
+- [x] **Step 1: failing tests:**
   - `five_slots_for_registry_cards` (cards come from `facts.themes` in registry order; two today)
   - `selected_card_has_ink_border`
   - `card_click_switches_theme`
-  - `card_art_is_floor_crop` (Halka card pixel within 12 levels of `floor.mean`)
+  - `card_art_is_whole_floor` (Halka card centre pixel within 12 levels of `floor.mean`; the bottom corner pixel is transparent)
   - `gece_card_is_gradient`
   - fit test: every pack name and blurb fits the card width in every language (wrap to two lines allowed)
-- [ ] **Step 2:** FAIL, then implement, then PASS. Commit `feat(sheet): theme cards`.
+- [x] **Step 2:** FAIL, then implement, then PASS. Commit `feat(sheet): theme cards`.
 
 ### Task A7: Vurgu and Zemin rows with Sıfırla
 **Files:**
@@ -157,18 +158,18 @@
 - The square of the current pick has an `Ink` ring.
 - Sub line: from `resolved.accent_shift`, `Lighter` gives "Okunsun diye biraz açıldı", `Darker` gives "Okunsun diye biraz koyulaştı", `Fallback` gives "Bu renk okunmuyor, tema rengi kullanılıyor". New `SheetText` entries in 8 languages.
 - `floor_refused` shows "Bu zeminde yazı okunmuyor" on Zemin.
-- A row is drawn only when the pack allows it (spec 5.1).
+- Where the pack fixes a colour, the row stays dimmed: label `Muted`, no controls, sub line "Bu temanın zemini malzemenin kendisi, değişmez" (Zemin) or "Bu temada işaretin rengi malzemenin kendisi" (Vurgu). Berke's pick over spec 5.1.
 
-- [ ] **Step 1: failing tests:**
-  - `halka_has_vurgu_no_zemin`
+- [x] **Step 1: failing tests:**
+  - `halka_zemin_is_dimmed` (Zemin row has its reason line and no targets)
   - `gece_has_both`
-  - `serit_has_neither` (a test pack with `flow.adjustable=false`)
+  - `serit_has_both_dimmed` (a test pack with `flow.adjustable=false`)
   - `swatch_click_sets_accent`
   - `reset_only_when_pick_set`
   - `reset_touches_only_active_theme` (Review Focus 1)
   - `york_user_resets_to_gece` (Review Focus 2: parse `theme=york`, build Görünüm, assert the Zemin Özel ring is on `#1C2420`, apply SIFIRLA, `serialize` has no `floor.gece`)
   - `shift_line_follows_solve`
-- [ ] **Step 2:** FAIL, then implement, then PASS (`cargo test -p plith-core`; then the full suite through heavy-run). Commit `feat(sheet): accent and floor rows with reset`.
+- [x] **Step 2:** FAIL, then implement, then PASS (`cargo test -p plith-core`; then the full suite through heavy-run). Commit `feat(sheet): accent and floor rows with reset`.
 
 ### Task A8: The Özel colour field
 **Files:**
@@ -184,7 +185,7 @@
 - The hex box applies only on a full `#RRGGBB` (or `RRGGBB`) with Enter. Esc closes and re-applies `before` (or `None`).
 - Regenerate the field art only when the hue or the backdrop changes.
 
-- [ ] **Step 1: failing tests:**
+- [x] **Step 1: failing tests:**
   - `hue_strip_ends_red`
   - `sl_square_greys_unreachable` (Halka backdrop: the white corner is greyed, the black corner is not)
   - `pick_at_round_trips_hex`
@@ -193,7 +194,7 @@
   - `esc_restores_previous`
   - `enter_applies_valid_hex`
   - `sl_square_120_px_under_2_ms` (release, `#[ignore]` locally; it times one 2x regeneration)
-- [ ] **Step 2:** FAIL, then implement, then PASS. Commit `feat(sheet): custom colour field`.
+- [x] **Step 2:** FAIL, then implement, then PASS. Commit `feat(sheet): custom colour field`.
 
 ### Task A9: Windows accent, live
 **Files:**
@@ -207,19 +208,19 @@
 - The app stores the value, and on a wake re-runs the theme path (`resolve`, `theme_paint`, `set_theme`, `refresh_sheet`) only when the value changed.
 - A near-neutral Windows accent resolves to the pack default through the existing solve (spec 11).
 
-- [ ] **Step 1: failing tests:**
+- [x] **Step 1: failing tests:**
   - `windows_accent_change_reaches_island` (Review Focus 3: app test with a fake source; `Relayouter` records a new `ThemePaint` with the solved colour)
   - `neutral_windows_accent_falls_back` (`#808080` gives the pack default, `accent_shift == Fallback`)
   - `same_value_no_resend`
   - a live `#[ignore]` test that reads the real value once
-- [ ] **Step 2:** FAIL, then implement, then PASS. `node scripts/check-deps.mjs` passes. Commit `feat(system): follow the windows accent`.
+- [x] **Step 2:** FAIL, then implement, then PASS. `node scripts/check-deps.mjs` passes. Commit `feat(system): follow the windows accent`.
 
 ### Task A10: Render set, Berke's look, merge
-- [ ] **Step 1:** Run `render_sheet` into a fresh folder: every section in tr and de, the language list open, Görünüm for Gece (both rows, field open), Halka (Vurgu, a shifted pick), and a york-migrated user. Inspect every PNG yourself first.
-- [ ] **Step 2:** Publish on Berke's private page. **Stop until Berke has looked.** Apply what he asks, then rerun Step 1.
-- [ ] **Step 3:** Run the checks: `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, the full suite through heavy-run, `node scripts/structure-check.mjs`, `node scripts/check-deps.mjs`, and a release build.
-- [ ] **Step 4:** Do a console session with Berke: open settings, click each card with the island open, a swatch, WINDOWS (change the Windows accent in Windows Settings), Özel drag, SIFIRLA, and the language list with keys.
-- [ ] **Step 5:** Update STATUS and ROADMAP. **Ask before merging** to `main` and pushing.
+- [x] **Step 1:** Run `render_sheet` into a fresh folder: every section in tr and de, the language list open, Görünüm for Gece (both rows, field open), Halka (Vurgu, a shifted pick), and a york-migrated user. Inspect every PNG yourself first.
+- [x] **Step 2:** Publish on Berke's private page. **Stop until Berke has looked.** Apply what he asks, then rerun Step 1.
+- [x] **Step 3:** Run the checks: `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, the full suite through heavy-run, `node scripts/structure-check.mjs`, `node scripts/check-deps.mjs`, and a release build.
+- [ ] **Step 4:** Do a console session with Berke: open settings, click each card with the island open, a swatch, WINDOWS (change the Windows accent in Windows Settings), Özel drag, SIFIRLA, and the language list with keys. (2026-11-28, partly: console motion with this build measured at 240 fps, 0 hitches; the Idle page reworked on Berke's word, `a771989`; the click list has no log evidence, see `journal/2026-11.md`.)
+- [x] **Step 5:** Update STATUS and ROADMAP. **Ask before merging** to `main` and pushing.
 
 ---
 
@@ -286,6 +287,7 @@
   - `halka_frames_unchanged` (the pixels of the existing Halka render fixture)
 - [ ] **Step 2:** FAIL, then implement, then PASS through `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith-render`. Commit `feat(render): edge, placed overlays and feed`.
 
+- [ ] **Step 3 (A10 look, 2026-11-27):** `card_art` composes the open rest: the floor, then the edge and the overlays at `Placement` with `MaterialLayers::open(sig)` alpha and `dy`, scaled to the thumbnail. Halka rests with its rings faded out, so its card stays the plain fabric; the edge packs (Firn, Kablo, Şerit) show their edge. Tests `edge_pack_card_shows_edge` (a 1 x 1 fake pack: a bottom pixel is the edge colour) and `halka_card_unchanged`. Commit `feat(app): cards show the open rest`.
 ### Task B4: Punch flow style
 **Files:**
 - Create: `crates/plith-render/src/punch.rs` and its test file.

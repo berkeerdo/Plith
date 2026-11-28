@@ -1,9 +1,10 @@
 use super::*;
-use crate::draw::{Ink, Node, Rect, StationMark, TextStyle};
+use crate::draw::{Ink, Node, Rect, TextStyle};
 use crate::lang::sheet::{SheetText, sheet_text};
 use crate::pages::idle_pill::{IdleFacts, idle_pill};
 use crate::pages::pill::{PillFacts, PillState};
-use crate::settings::{FlyoutPref, HeadSlot, IdleLook, LangChoice, LocationMode, RunSpan};
+use crate::settings::{FlyoutPref, HeadSlot, IdleLook, LocationMode, RunSpan};
+use crate::theme::registry::Registry;
 
 const LOOKS: [IdleLook; 6] = [
     IdleLook::Karot,
@@ -29,8 +30,13 @@ pub(super) fn facts_in(lang: Lang) -> SheetFacts {
         lang,
         scroll_start: None,
     };
+    let settings = Settings::default();
+    let (resolved, picks, pack) = colour_facts(&Registry::builtin(), &settings, None);
     SheetFacts {
-        settings: Settings::default(),
+        settings,
+        resolved,
+        picks,
+        pack,
         lang,
         previews: LOOKS.map(|l| Arc::new(idle_pill(l, &idle))),
         version: "0.4.0",
@@ -48,9 +54,12 @@ pub(super) fn facts_in(lang: Lang) -> SheetFacts {
 pub(super) fn theme_cards() -> Vec<ThemeCard> {
     ["gece", "halka", "firn", "kablo"]
         .into_iter()
-        .map(|id| ThemeCard {
+        .zip(0x700..)
+        .map(|(id, art)| ThemeCard {
             id: ThemeId::parse(id).unwrap(),
             name: crate::lang::upper(id, Lang::Tr),
+            blurb: format!("{id} blurb"),
+            art: crate::draw::ArtId(art),
         })
         .collect()
 }
@@ -100,31 +109,30 @@ fn five_sections_in_sidebar() {
             "{s:?}"
         );
     }
-    let filled = list
+    let squares = list
         .nodes
         .iter()
         .filter_map(|n| match n {
-            Node::Station {
-                x,
-                y,
-                mark: StationMark::Filled,
-                ..
-            } if *x < 156.0 => Some(*y),
+            Node::Fill { rect, ink, .. } if *ink == Ink::Flow && rect.x < layout::SIDE_W => {
+                Some(rect.y + rect.h / 2.0)
+            }
             _ => None,
         })
         .collect::<Vec<_>>();
     let idle = target_for(&targets, &SheetAction::Section(Section::Idle)).rect;
-    assert_eq!(filled.len(), 1);
-    assert!(filled[0] > idle.y && filled[0] < idle.y + idle.h);
+    assert_eq!(squares.len(), 1);
+    assert!(squares[0] > idle.y && squares[0] < idle.y + idle.h);
 }
 
 #[test]
 fn idle_rows_in_order() {
-    let (list, _) = sheet_build(&facts(), &view(Section::Idle));
+    let mut f = facts();
+    f.settings.weather = true;
+    let (list, _) = sheet_build(&f, &view(Section::Idle));
     let all = texts(&list);
     let mut at = 0;
     for label in [
-        "KAPALI ADA",
+        "KAROT",
         "\u{15e}erit",
         "Sa\u{11f} \u{fc}st",
         "Bug\u{fc}n \u{e7}alanlar",
@@ -144,7 +152,7 @@ fn six_preview_insets() {
     let insets = list
         .nodes
         .iter()
-        .filter(|n| matches!(n, Node::Inset { scale, .. } if (*scale - 0.45).abs() < 1e-9))
+        .filter(|n| matches!(n, Node::Inset { .. }))
         .count();
     assert_eq!(insets, 6);
     let (list, _) = sheet_build(&facts(), &view(Section::General));
@@ -276,6 +284,7 @@ fn city_field_only_for_city() {
     let (_, targets) = sheet_build(&f, &view(Section::Idle));
     assert!(!targets.iter().any(|t| t.action == SheetAction::FocusField));
     f.settings.location = LocationMode::City;
+    f.settings.weather = true;
     f.settings.city = "Izmir".into();
     let (list, targets) = sheet_build(&f, &view(Section::Idle));
     assert!(targets.iter().any(|t| t.action == SheetAction::FocusField));
@@ -286,28 +295,13 @@ fn city_field_only_for_city() {
 fn field_shows_the_edit_text_while_focused() {
     let mut f = facts();
     f.settings.location = LocationMode::City;
+    f.settings.weather = true;
     f.settings.city = "Izmir".into();
     let mut v = view(Section::Idle);
     v.focus = Some(FocusId::Row(5, 3));
     v.field.text = "Ank".into();
     let (list, _) = sheet_build(&f, &v);
     assert!(texts(&list).contains(&"Ank".to_owned()));
-}
-
-#[test]
-fn language_choice_wraps_and_picks() {
-    let (list, targets) = sheet_build(&facts(), &view(Section::General));
-    let pick = |c: LangChoice| SheetAction::Change(SettingChange::Lang(c));
-    let auto = target_for(&targets, &pick(LangChoice::Auto)).rect;
-    let pl = target_for(&targets, &pick(LangChoice::Code("pl".into()))).rect;
-    target_for(&targets, &pick(LangChoice::Code("tr".into())));
-    assert!(pl.y > auto.y, "nine words wrap onto a second line");
-    assert!(texts(&list).contains(&"T\u{fc}rk\u{e7}e".to_owned()));
-    let lang_targets = targets
-        .iter()
-        .filter(|t| matches!(t.action, SheetAction::Change(SettingChange::Lang(_))))
-        .count();
-    assert_eq!(lang_targets, 9);
 }
 
 #[test]
@@ -324,7 +318,9 @@ fn about_opens_with_the_icon() {
         .nodes
         .iter()
         .filter_map(|n| match n {
-            Node::Image { rect, art } if *art == ICON_ART => Some(*rect),
+            Node::Image { rect, art } if *art == ICON_ART && rect.x >= layout::SIDE_W => {
+                Some(*rect)
+            }
             _ => None,
         })
         .collect();
@@ -348,7 +344,7 @@ fn about_names_the_app_and_version() {
                 style,
                 ink,
                 ..
-            } if &**text == want => Some((*rect, *style, *ink)),
+            } if &**text == want && rect.x >= layout::SIDE_W => Some((*rect, *style, *ink)),
             _ => None,
         })
     };
@@ -379,30 +375,75 @@ fn about_rows_follow_the_header() {
         "first rule at {first_rule}"
     );
     let open = target_for(&targets, &SheetAction::OpenFolder).rect;
-    assert!(open.y >= top && open.y + open.h <= top + layout::ROW_SUB);
+    assert!(open.y >= top && open.y + open.h <= top + layout::ROW);
 }
 
 #[test]
-fn selected_section_station_is_flow() {
+fn selected_entry_has_floor_fill_and_flow_square() {
     for (i, s) in Section::ALL.into_iter().enumerate() {
         let (list, _) = sheet_build(&facts(), &view(s));
-        let filled: Vec<(f64, Ink)> = list
+        #[allow(clippy::cast_precision_loss)] // five sections
+        let y = layout::NAV_Y + i as f64 * layout::NAV_STEP;
+        let fills: Vec<(Rect, f64, Ink)> = list
             .nodes
             .iter()
             .filter_map(|n| match n {
-                Node::Station {
-                    x,
-                    y,
-                    mark: StationMark::Filled,
-                    ink,
-                } if (*x - 32.0).abs() < 1e-9 => Some((*y, *ink)),
+                Node::Fill { rect, radius, ink }
+                    if rect.x < layout::SIDE_W && matches!(ink, Ink::FloorHigh | Ink::Flow) =>
+                {
+                    Some((*rect, *radius, *ink))
+                }
                 _ => None,
             })
             .collect();
-        #[allow(clippy::cast_precision_loss)] // five sections
-        let y = 58.0 + i as f64 * 32.0 + 14.0;
-        assert_eq!(filled, vec![(y, Ink::Flow)], "{s:?}");
+        assert_eq!(fills.len(), 2, "{s:?}");
+        let (row, radius, ink) = fills[0];
+        assert_eq!((ink, radius, row.h), (Ink::FloorHigh, 6.0, 34.0), "{s:?}");
+        assert!((row.y - y).abs() < 1e-9, "{s:?}");
+        let (sq, _, ink) = fills[1];
+        assert_eq!((ink, sq.w, sq.h), (Ink::Flow, 6.0, 6.0), "{s:?}");
     }
+}
+
+#[test]
+fn rows_are_56() {
+    let (list, _) = sheet_build(&facts(), &view(Section::General));
+    let rules: Vec<f64> = list
+        .nodes
+        .iter()
+        .filter_map(|n| match n {
+            Node::Stroke { points, .. } if points.len() == 2 && points[0].0 == layout::X => {
+                Some(points[0].1)
+            }
+            _ => None,
+        })
+        .collect();
+    assert!((layout::ROW - 56.0).abs() < 1e-9);
+    assert!((rules[0] - layout::FIRST_ROW).abs() < 1e-9);
+    // Rows with a wrapped choice group are taller; the plain ones are exactly one row.
+    let gaps: Vec<f64> = rules.windows(2).map(|w| w[1] - w[0]).collect();
+    assert!(gaps.iter().any(|g| (g - 56.0).abs() < 1e-9), "{rules:?}");
+    assert!(gaps.iter().all(|g| *g >= 56.0 - 1e-9), "{rules:?}");
+}
+
+#[test]
+fn sidebar_has_brand_not_title() {
+    for s in Section::ALL {
+        let (list, _) = sheet_build(&facts(), &view(s));
+        let caption = "AYARLAR";
+        assert!(!texts(&list).iter().any(|t| t == caption), "{s:?}");
+        let icon = list.nodes.iter().find_map(|n| match n {
+            Node::Image { rect, art } if *art == ICON_ART && rect.x < layout::SIDE_W => Some(*rect),
+            _ => None,
+        });
+        let icon = icon.expect("the brand icon");
+        assert_eq!((icon.x, icon.y, icon.w, icon.h), (20.0, 20.0, 28.0, 28.0));
+        assert!(texts(&list).iter().any(|t| t == "Plith"), "{s:?}");
+    }
+    assert_eq!(
+        (layout::SIDE_W, layout::X, layout::R),
+        (176.0, 204.0, 732.0)
+    );
 }
 
 #[test]
@@ -437,11 +478,14 @@ fn flow_only_on_the_selected_station() {
     let mut f = facts();
     f.settings.head = HeadSlot::Playing;
     f.settings.location = LocationMode::City;
+    f.settings.weather = true;
     for s in Section::ALL {
         let (list, _) = sheet_build(&f, &view(s));
         for n in &list.nodes {
-            if let Node::Station { x, .. } = n
-                && (*x - 32.0).abs() < 1e-9
+            if let Node::Fill { rect, .. } = n
+                && (rect.w - 6.0).abs() < 1e-9
+                && (rect.h - 6.0).abs() < 1e-9
+                && rect.x < layout::SIDE_W
             {
                 continue;
             }
@@ -463,9 +507,16 @@ fn inside(x: f64, y: f64) -> bool {
 }
 
 #[test]
-fn fits_840_by_640() {
-    let mut f = facts_in(Lang::De);
+fn fits_760_by_560() {
+    for lang in Lang::ALL {
+        fits_in(lang);
+    }
+}
+
+fn fits_in(lang: Lang) {
+    let mut f = facts_in(lang);
     f.settings.location = LocationMode::City;
+    f.settings.weather = true;
     f.save_failed = true;
     for s in Section::ALL {
         let (list, targets) = sheet_build(&f, &view(s));
@@ -483,15 +534,18 @@ fn fits_840_by_640() {
         for r in rects.chain(targets.iter().map(|t| t.rect)) {
             assert!(
                 inside(r.x, r.y) && inside(r.x + r.w, r.y + r.h),
-                "{s:?} {r:?}"
+                "{lang:?} {s:?} {r:?}"
             );
         }
         for n in &list.nodes {
             match n {
                 Node::Stroke { points, .. } | Node::Polygon { points, .. } => {
-                    assert!(points.iter().all(|&(x, y)| inside(x, y)), "{s:?}");
+                    assert!(
+                        points.iter().all(|&(x, y)| inside(x, y)),
+                        "{lang:?} {s:?} {points:?}"
+                    );
                 }
-                Node::Station { x, y, .. } => assert!(inside(*x, *y), "{s:?}"),
+                Node::Station { x, y, .. } => assert!(inside(*x, *y), "{lang:?} {s:?}"),
                 _ => {}
             }
         }
@@ -527,52 +581,23 @@ fn hit_has_no_slack_and_takes_the_first() {
     assert!(sheet_hit(&targets, 5.0, 10.0).is_none());
 }
 
-fn overlaps(a: Rect, b: Rect) -> bool {
-    a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
-}
-
-#[test]
-fn wrapped_language_line_clears_the_sub_line() {
-    for lang in [Lang::De, Lang::Tr] {
-        let (list, targets) = sheet_build(&facts_in(lang), &view(Section::General));
-        let sub = crate::lang::sheet::sheet_text(crate::lang::sheet::SheetText::SubLanguage, lang);
-        let sub_rect = list
-            .nodes
-            .iter()
-            .find_map(|n| match n {
-                Node::Text { rect, text, .. } if &**text == sub => Some(*rect),
-                _ => None,
-            })
-            .expect("sub line drawn");
-        let lang_rects = targets
-            .iter()
-            .filter(|t| matches!(t.action, SheetAction::Change(SettingChange::Lang(_))))
-            .map(|t| t.rect)
-            .collect::<Vec<_>>();
-        let first_y = lang_rects.iter().map(|r| r.y).fold(f64::MAX, f64::min);
-        assert!(lang_rects.iter().any(|r| r.y > first_y), "{lang:?} wraps");
-        for r in lang_rects.iter().filter(|r| r.y > first_y) {
-            assert!(!overlaps(*r, sub_rect), "{lang:?} {r:?} over {sub_rect:?}");
-        }
-    }
-}
-
-fn filled_stations(list: &DisplayList) -> usize {
+/// The switch fills at the right edge: those with the `Ink` colour.
+fn lit_switches(list: &DisplayList) -> usize {
     list.nodes
         .iter()
-        .filter(|n| matches!(n, Node::Station { x, mark: StationMark::Filled, .. } if *x > 700.0))
+        .filter(|n| matches!(n, Node::Fill { rect, radius, ink: Ink::Ink } if rect.x > 690.0 && (*radius - 10.0).abs() < 1e-9))
         .count()
 }
 
 #[test]
-fn toggle_off_has_no_filled_station() {
+fn toggle_off_has_no_lit_switch() {
     let mut f = facts();
     f.settings.osd = false;
     let (off, _) = sheet_build(&f, &view(Section::Osd));
-    assert_eq!(filled_stations(&off), 0);
+    assert_eq!(lit_switches(&off), 0);
     f.settings.osd = true;
     let (on, _) = sheet_build(&f, &view(Section::Osd));
-    assert_eq!(filled_stations(&on), 1);
+    assert_eq!(lit_switches(&on), 1);
 }
 
 #[test]

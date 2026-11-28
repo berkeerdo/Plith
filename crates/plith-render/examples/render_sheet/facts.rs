@@ -4,9 +4,9 @@
 use plith_core::lang::{Lang, Text, device_kind, text, upper};
 use plith_core::pages::audio::DeviceKind;
 use plith_core::pages::fixtures;
-use plith_core::pages::idle_pill::{IdleFacts, idle_pill, sound_words, weather_words};
+use plith_core::pages::idle_pill::{IdleFacts, preview_pill, sound_words, weather_words};
 use plith_core::settings::{IdleLook, Settings, TempUnit};
-use plith_core::sheet::{SheetFacts, ThemeCard};
+use plith_core::sheet::{SheetFacts, ThemeCard, card_art_id, colour_facts};
 use plith_core::theme::registry::{Registry, ThemeId};
 use plith_core::weather::{Day, Forecast, Hour, Sky, Stamp};
 use std::sync::Arc;
@@ -80,13 +80,23 @@ pub fn idle_facts(lang: Lang) -> IdleFacts {
     }
 }
 
+/// The six previews of `idle` while the weather switch is `weather`.
+pub fn previews(idle: &IdleFacts, weather: bool) -> [Arc<plith_core::draw::DisplayList>; 6] {
+    LOOKS.map(|look| Arc::new(preview_pill(look, idle, weather)))
+}
+
 /// Default settings in `lang`, with the six previews built from [`idle_facts`].
 pub fn sheet_facts(lang: Lang) -> SheetFacts {
     let idle = idle_facts(lang);
+    let settings = Settings::default();
+    let (resolved, picks, pack) = colour_facts(&Registry::builtin(), &settings, None);
     SheetFacts {
-        settings: Settings::default(),
+        settings,
+        resolved,
+        picks,
+        pack,
         lang,
-        previews: LOOKS.map(|look| Arc::new(idle_pill(look, &idle))),
+        previews: previews(&idle, false),
         version: env!("CARGO_PKG_VERSION"),
         build_date: "2026-11-20",
         flyout_locked: false,
@@ -94,12 +104,12 @@ pub fn sheet_facts(lang: Lang) -> SheetFacts {
         save_failed: false,
         autostart: false,
         update: plith_core::update::UpdateRow::Current,
-        themes: theme_cards(),
+        themes: theme_cards(lang),
     }
 }
 
-/// The theme cards of the built-in packs, named as the app names them.
-fn theme_cards() -> Vec<ThemeCard> {
+/// The theme cards of the built-in packs, named and blurbed as the app does.
+fn theme_cards(lang: Lang) -> Vec<ThemeCard> {
     Registry::builtin()
         .packs()
         .iter()
@@ -107,6 +117,8 @@ fn theme_cards() -> Vec<ThemeCard> {
             Some(ThemeCard {
                 id: ThemeId::parse(&pack.id)?,
                 name: upper(&pack.name, Lang::Tr),
+                blurb: pack.blurb(lang.code()).to_owned(),
+                art: card_art_id(&pack.id),
             })
         })
         .collect()

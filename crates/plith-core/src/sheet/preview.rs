@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 /// The nodes of the `look` preview with its top left at (`x`, `y`), drawn at `scale`. The pill
 /// is a border-ink rounded rectangle with a raised floor 1 DIP inside it, so it stands out from
-/// the floor around it; Hidden is a faint line instead. `list` is inset over it.
+/// the floor around it; Hidden is a faint line across its middle instead. `list` is inset over it.
 pub(crate) fn pill_preview(
     look: IdleLook,
     list: Arc<DisplayList>,
@@ -20,8 +20,10 @@ pub(crate) fn pill_preview(
     let (w, h) = (shape.width * scale, shape.height * scale);
     let radius = shape.drawn_radius() * scale;
     let mut nodes = if look == IdleLook::Hidden {
+        // Centred in the pill's slot, so it reads as a collapsed island, not a divider.
+        let mid = y + (REST.height * scale / 2.0).round();
         vec![Node::Stroke {
-            points: vec![(x, y + 1.0), (x + REST.width * scale, y + 1.0)],
+            points: vec![(x, mid), (x + REST.width * scale, mid)],
             width: 1.0,
             ink: Ink::Faint,
             dashed: false,

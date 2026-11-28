@@ -1,4 +1,4 @@
-//! The settings window content as a display list with click targets, 840 x 640 DIP.
+//! The settings window content as a display list with click targets, 760 x 560 DIP.
 //!
 //! The layout follows the drawn Idle section in `docs/design/r7/karot.html`. Everything is pure:
 //! the window feeds facts and view state in and gets nodes and targets back.
@@ -7,38 +7,53 @@ use crate::draw::{ArtId, DisplayList, Ink, Node, Rect};
 use crate::lang::Lang;
 use crate::settings::Settings;
 use crate::settings::change::SettingChange;
-use crate::theme::registry::ThemeId;
+use crate::theme::registry::{ResolvedTheme, ThemeId};
 use crate::update::UpdateRow;
 use std::sync::Arc;
 
 mod about;
+mod colour_field;
+mod colour_row;
 mod controls;
 mod field;
 mod general;
 mod idle;
 mod keys;
 mod layout;
+mod list;
 mod look;
 mod osd;
 pub(crate) mod preview;
 
+pub use colour_field::art::{FieldArt, field_art_spec, square_art, strip_art};
+pub use colour_field::{
+    FieldPart, FieldState, close_field, dragging, focus_hex, open_field, pointer_down,
+    pointer_move, pointer_up, sync_field,
+};
+pub use colour_row::ColourKind;
+pub use colour_row::facts::{ColourPicks, PackFacts, colour_facts};
 pub use field::{FIELD_MAX, FieldOutcome, TextField};
 pub use keys::{KeyOutcome, SheetKey, commit_field, focus_field, on_key};
+pub use list::{close_list, open_list};
+pub use look::cards::art::{CardPixels, card_art_id, card_gradient, card_px, cut_bottom_corners};
+pub use look::cards::{CARD_CORNER, CARD_THUMB_H, CARD_THUMB_W, blurb_lines as card_blurb_lines};
 
+#[cfg(test)]
+mod idle_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod update_tests;
 
 /// Width of the sheet in DIP.
-pub const SHEET_W: f64 = 840.0;
+pub const SHEET_W: f64 = 760.0;
 /// Height of the sheet in DIP.
-pub const SHEET_H: f64 = 640.0;
+pub const SHEET_H: f64 = 560.0;
 
 /// The artwork id of the app icon tile drawn at the top of the About section.
 pub const ICON_ART: ArtId = ArtId(0x504C_4954);
 /// Side of the About icon in DIP.
-pub const ICON_DIP: f64 = 96.0;
+pub const ICON_DIP: f64 = 56.0;
 
 /// A section of the sidebar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -74,6 +89,10 @@ pub struct ThemeCard {
     pub id: ThemeId,
     /// The pack name, already upper case under Turkish rules in every UI language.
     pub name: String,
+    /// The pack's blurb in the UI language, or in English when the pack has none in it.
+    pub blurb: String,
+    /// The thumbnail: the pack's whole open floor in miniature, delivered with the window.
+    pub art: ArtId,
 }
 
 /// What the sheet needs to know, besides the view state.
@@ -102,6 +121,12 @@ pub struct SheetFacts {
     pub update: UpdateRow,
     /// The theme packs the Look row offers, in listing order.
     pub themes: Vec<ThemeCard>,
+    /// The palettes of the active theme under the user's picks: the shift and refusal lines.
+    pub resolved: ResolvedTheme,
+    /// The user's accent and floor picks for the active theme.
+    pub picks: ColourPicks,
+    /// What the active pack fixes and offers.
+    pub pack: PackFacts,
 }
 
 /// Where keyboard focus or the pointer is.
@@ -122,6 +147,12 @@ pub struct SheetView {
     pub focus: Option<FocusId>,
     /// The control under the pointer.
     pub hover: Option<FocusId>,
+    /// The row whose dropdown list is open. Only one overlay is open at a time: opening one
+    /// clears the others.
+    pub open_list: Option<u8>,
+    /// The custom colour field under the Vurgu or Zemin row. Only one overlay is open at a
+    /// time: opening it closes the list, and opening the list closes it.
+    pub colour_field: Option<FieldState>,
     /// The city field being edited.
     pub field: TextField,
     /// Whether the caret is shown now. Core has no clock: the window flips it (about every half
@@ -141,6 +172,10 @@ pub enum SheetAction {
     Section(Section),
     /// Change a setting.
     Change(SettingChange),
+    /// Open the dropdown list of a row.
+    OpenList(u8),
+    /// Close the open dropdown list without a change.
+    CloseList,
     /// Focus the city field.
     FocusField,
     /// Open the settings folder.
@@ -151,6 +186,12 @@ pub enum SheetAction {
     UpdateCheck,
     /// Download and start the installer of the ready update.
     UpdateInstall,
+    /// Open (or close) the custom colour field of a colour row.
+    OpenField(ColourKind),
+    /// A press on the field's square or strip starts a drag; the click itself does nothing.
+    Drag(FieldPart),
+    /// Focus the hex box of the colour field.
+    FocusHex,
 }
 
 /// A clickable rectangle.
@@ -188,14 +229,21 @@ pub fn sheet_build(facts: &SheetFacts, view: &SheetView) -> (DisplayList, Vec<Sh
     let mut p = controls::Page::new(facts.lang);
     layout::chrome(&mut p, facts, view);
     match view.section {
-        Section::General => general::build(&mut p, facts),
-        Section::Look => look::build(&mut p, facts),
+        Section::General => general::build(&mut p, facts, view),
+        Section::Look => look::build(&mut p, facts, view),
         Section::Idle => idle::build(&mut p, facts, view),
         Section::Osd => osd::build(&mut p, facts),
         Section::About => about::build(&mut p, facts),
     }
-    let (mut nodes, targets) = (p.nodes, p.targets);
-    for t in &targets {
+    let (mut nodes, mut targets) = (p.nodes, p.targets);
+    if !p.over.is_empty() {
+        nodes.extend(p.over);
+        targets = list::modal(p.over_targets);
+    }
+    for t in targets
+        .iter()
+        .filter(|t| !matches!(t.action, SheetAction::CloseList | SheetAction::Drag(_)))
+    {
         if view.focus == Some(t.id) {
             nodes.push(outline(t.rect, Ink::Ink));
         } else if view.hover == Some(t.id) {

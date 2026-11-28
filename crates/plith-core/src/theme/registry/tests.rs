@@ -253,3 +253,21 @@ fn chroma_zero_retry_passes() {
     assert!(r == g && g == b, "a grey, got {:?}", solved.colour);
     assert!(worst_contrast(solved.colour, &backdrop) >= 3.0);
 }
+
+#[test]
+fn neutral_windows_accent_says_fallback_chromatic_says_the_solve() {
+    let pick = AccentPick::Windows;
+    let with = |c: Option<Rgb>| {
+        Registry::builtin().resolve(
+            &gece(),
+            Picks {
+                accent: Some(&pick),
+                floor: None,
+                windows_accent: c,
+            },
+        )
+    };
+    assert_eq!(with(Some(rgb("#808080"))).accent_shift, Shift::Fallback);
+    assert_eq!(with(Some(rgb("#0078D4"))).accent_shift, Shift::Kept);
+    assert_eq!(with(None).accent_shift, Shift::Kept, "no value yet");
+}

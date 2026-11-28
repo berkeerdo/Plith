@@ -16,6 +16,7 @@ use plith_core::input::CollapseTimer;
 use plith_core::material::art::ThemePaint;
 use plith_core::scene::{Scene, SceneMailbox, ShapeCell};
 use plith_core::settings::{IdleLook, Settings};
+use plith_core::theme::colour::Rgb;
 use plith_core::theme::registry::{AccentPick, Picks, Registry, ResolvedTheme, ThemeId};
 use plith_host::log::LogFile;
 use plith_render::{RelayoutHandle, StopHandle};
@@ -112,6 +113,9 @@ pub struct App {
     tray: TrayHost,
     /// The update service of a normal run.
     update: Option<UpdateLink>,
+    /// The Windows accent last read, and the reader that wakes bring it from.
+    windows_accent: Option<Rgb>,
+    accent_reader: Option<AccentReader>,
 }
 
 impl App {
@@ -151,11 +155,13 @@ impl App {
             sheet: SheetHost::default(),
             tray: TrayHost::default(),
             update: None,
+            windows_accent: None,
+            accent_reader: None,
         }
     }
 
-    /// The palettes of the run's theme under the user's picks. The live Windows accent is not
-    /// wired yet, so a `Windows` pick falls back to the pack's own flow.
+    /// The palettes of the run's theme under the user's picks; a `Windows` pick follows the
+    /// live Windows accent (a near-neutral one falls back to the pack's own flow).
     #[must_use]
     pub fn resolved(&self) -> ResolvedTheme {
         self.resolve(&self.settings)
@@ -168,7 +174,7 @@ impl App {
         let picks = Picks {
             accent,
             floor: settings.floors.get(id).copied(),
-            windows_accent: None,
+            windows_accent: self.windows_accent,
         };
         self.registry.resolve(id, picks)
     }
@@ -300,6 +306,7 @@ impl App {
                 self.drain_sheet();
                 self.drain_shelf_load();
                 self.drain_update();
+                self.poll_accent();
             }
             ShellEvent::Timer(id) => {
                 if let Some(feed) = &mut self.feed {
@@ -320,12 +327,14 @@ impl App {
     }
 }
 
+mod accent;
 mod live;
 mod sheet;
 mod theme;
 mod tray;
 mod update;
 
+pub use accent::AccentReader;
 pub use live::OsdControl;
 use sheet::{CARET_TIMER, SheetHost};
 use tray::TrayHost;

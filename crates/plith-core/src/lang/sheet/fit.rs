@@ -15,14 +15,18 @@ const LOOK_W: f64 = 70.0;
 const LABEL_W: f64 = 300.0;
 /// Room of a sub line, a section line, a note or the save error.
 const LINE_W: f64 = 400.0;
-/// Room of one choice word in its cell.
+/// Room of the text of one choice word. The cell adds 9 DIP of padding each side; a group wraps
+/// whole boxes at 420, so the all-language fit of the window test guards the cell.
 const WORD_W: f64 = 90.0;
 /// Room of a sidebar section name.
 const SECTION_W: f64 = 120.0;
-/// Room of the `all settings` button word and the update buttons.
+/// Room of the text of the `all settings` button and the update buttons; the box adds 12 DIP of
+/// padding each side and a 1 DIP border.
 const BUTTON_W: f64 = 150.0;
 /// Room of the update state caption, as laid out in the About section.
 const STATE_W: f64 = 260.0;
+/// Room of the keys line of the custom colour field: its right column.
+const FIELD_W: f64 = 310.0;
 /// Room of a sub line in a row with no control on its right (the data row).
 const WIDE_W: f64 = 560.0;
 
@@ -67,6 +71,24 @@ fn theme_places() -> impl Iterator<Item = Place> {
         style: TextStyle::Label,
         budget: Budget::Dip(WORD_W),
     })
+}
+
+/// The labels and lines of the Vurgu and Zemin rows.
+fn colour_places(lang: Lang) -> impl Iterator<Item = Place> {
+    use SheetText as S;
+    let labels = [S::RowAccent, S::RowFloor].map(|id| place(id, lang, TextStyle::Name, LABEL_W));
+    let lines = [
+        S::SubAccent,
+        S::SubFloor,
+        S::ShiftLighter,
+        S::ShiftDarker,
+        S::ShiftFallback,
+        S::FloorRefused,
+        S::FloorFixed,
+        S::AccentFixed,
+    ]
+    .map(|id| place(id, lang, TextStyle::Body, LINE_W));
+    labels.into_iter().chain(lines)
 }
 
 /// The update state captions, which hold a placeholder the code fills.
@@ -118,7 +140,6 @@ pub fn places(lang: Lang) -> Vec<Place> {
     for id in [
         S::RowLanguage,
         S::RowOpens,
-        S::RowTheme,
         S::RowStrip,
         S::RowTopRight,
         S::RowPlayed,
@@ -128,7 +149,6 @@ pub fn places(lang: Lang) -> Vec<Place> {
         S::RowOsd,
         S::RowHideWindows,
         S::RowAutostart,
-        S::RowVersion,
         S::RowFile,
         S::RowData,
         S::RowUpdate,
@@ -144,8 +164,6 @@ pub fn places(lang: Lang) -> Vec<Place> {
         S::LineAbout,
         S::SubLanguage,
         S::SubOpens,
-        S::SubTheme,
-        S::PreviewNote,
         S::SubStrip,
         S::SubTopRight,
         S::SubPlayed,
@@ -160,6 +178,7 @@ pub fn places(lang: Lang) -> Vec<Place> {
         out.push(place(id, lang, TextStyle::Body, LINE_W));
     }
     out.extend(look_places(lang));
+    out.extend(colour_places(lang));
     out.extend(theme_places());
     out.extend(state_places(lang));
     out.push(place(S::SubData, lang, TextStyle::Body, WIDE_W));
@@ -168,8 +187,9 @@ pub fn places(lang: Lang) -> Vec<Place> {
             continue;
         }
         let dip = match id {
-            S::Caption | S::CaptionClosed => LINE_W,
+            S::CaptionClosed => LINE_W,
             S::WordAllSettings | S::WordCheck | S::WordInstall => BUTTON_W,
+            S::FieldKeys => FIELD_W,
             _ => WORD_W,
         };
         out.push(place(id, lang, TextStyle::Label, dip));

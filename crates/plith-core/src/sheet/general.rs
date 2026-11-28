@@ -1,38 +1,30 @@
 //! The General section: language and the page the island opens on.
 
-use super::controls::{Page, word};
-use super::layout::FIRST_ROW;
-use super::{SheetAction, SheetFacts};
+use super::controls::{Page, TOGGLE_W, Word, choice_w, word};
+use super::layout::{FIRST_ROW, ROW};
+use super::list::{BOX_W, dropdown};
+use super::{SheetAction, SheetFacts, SheetView};
 use crate::lang::Lang;
 use crate::lang::sheet::{SheetText as S, lang_name};
 use crate::settings::change::SettingChange;
 use crate::settings::{LangChoice, OpenOn};
 
-pub(super) fn build(p: &mut Page, facts: &SheetFacts) {
+pub(super) fn build(p: &mut Page, facts: &SheetFacts, view: &SheetView) {
     let s = &facts.settings;
     let mut t = FIRST_ROW;
     p.rule(t);
 
-    let mut words = vec![word(
-        p.word(S::WordAuto),
-        s.lang == LangChoice::Auto,
-        SettingChange::Lang(LangChoice::Auto),
-    )];
-    for lang in Lang::ALL {
-        let choice = LangChoice::Code(lang.code().to_owned());
-        words.push(word(
-            lang_name(lang),
-            s.lang == choice,
-            SettingChange::Lang(choice),
-        ));
-    }
-    let h = p.head(
+    let (shown, note) = picked_language(p, facts);
+    p.head_beside(
         t,
         p.word(S::RowLanguage),
         Some(p.word(S::SubLanguage)),
         true,
+        BOX_W,
     );
-    t += h + p.choice(0, t, words, true);
+    let open = view.open_list == Some(0);
+    dropdown(p, 0, t, (shown, note), open, language_items(p, facts));
+    t += ROW;
     p.rule(t);
 
     let words = vec![
@@ -47,26 +39,29 @@ pub(super) fn build(p: &mut Page, facts: &SheetFacts) {
             SettingChange::OpenOn(OpenOn::LastPage),
         ),
     ];
-    let h = p.head(t, p.word(S::RowOpens), Some(p.word(S::SubOpens)), true);
+    let ctl = choice_w(&words);
+    let h = p.head_beside(t, p.word(S::RowOpens), Some(p.word(S::SubOpens)), true, ctl);
     t += h + p.choice(1, t, words, true);
     p.rule(t);
 
-    let h = p.head(
+    let h = p.head_beside(
         t,
         p.word(S::RowAutostart),
         Some(p.word(S::SubAutostart)),
         true,
+        TOGGLE_W,
     );
     let to = SheetAction::Autostart(!facts.autostart);
     p.toggle_to(2, t, facts.autostart, to, true);
     t += h;
     p.rule(t);
 
-    let h = p.head(
+    let h = p.head_beside(
         t,
         p.word(S::RowUpdateCheck),
         Some(p.word(S::SubUpdateCheck)),
         true,
+        TOGGLE_W,
     );
     p.toggle(
         3,
@@ -77,4 +72,36 @@ pub(super) fn build(p: &mut Page, facts: &SheetFacts) {
     );
     t += h;
     p.rule(t);
+}
+
+/// The name the box shows and the muted note beside it: Auto with the resolved language, or the
+/// picked language's own name.
+fn picked_language<'a>(p: &Page, facts: &'a SheetFacts) -> (&'static str, &'a str) {
+    let own = match &facts.settings.lang {
+        LangChoice::Code(code) => Lang::ALL.into_iter().find(|l| l.code() == code),
+        LangChoice::Auto => None,
+    };
+    match own {
+        Some(lang) => (lang_name(lang), ""),
+        None => (p.word(S::NameAuto), lang_name(facts.lang)),
+    }
+}
+
+/// The list items: Auto first, then each language in its own name.
+fn language_items(p: &Page, facts: &SheetFacts) -> Vec<Word> {
+    let s = &facts.settings;
+    let mut items = vec![word(
+        p.word(S::NameAuto),
+        s.lang == LangChoice::Auto,
+        SettingChange::Lang(LangChoice::Auto),
+    )];
+    for lang in Lang::ALL {
+        let choice = LangChoice::Code(lang.code().to_owned());
+        items.push(word(
+            lang_name(lang),
+            s.lang == choice,
+            SettingChange::Lang(choice),
+        ));
+    }
+    items
 }

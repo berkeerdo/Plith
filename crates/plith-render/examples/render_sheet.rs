@@ -7,17 +7,25 @@
 //! section in that theme (default `gece`), with the same theme marked in the Look section.
 //! `--update current|checking|ready|downloading|signature|failed` shows that state in the About
 //! update row, `--sections general,about` renders only those sections and `--lang tr` only that
-//! language; each flag may follow the folder in any order.
+//! language; `--weather on` turns the weather rows of Idle on; each flag may follow the folder in any order.
 
+#[path = "render_sheet/cards.rs"]
+mod cards;
+#[path = "render_sheet/colour.rs"]
+mod colour;
 #[path = "render_sheet/facts.rs"]
 mod facts;
+#[path = "render_sheet/field.rs"]
+mod field;
 #[path = "common/png.rs"]
 mod png;
+#[path = "render_sheet/shift.rs"]
+mod shift;
 
 use plith_core::draw::ArtPixels;
 use plith_core::lang::Lang;
 use plith_core::setup::Version;
-use plith_core::sheet::{ICON_ART, ICON_DIP, Section, SheetView, sheet_build};
+use plith_core::sheet::{ICON_ART, ICON_DIP, Section, SheetView, open_list, sheet_build};
 use plith_core::theme::registry::{Picks, Registry, ThemeId};
 use plith_core::update::UpdateRow;
 use plith_render::render_sheet_offscreen;
@@ -40,6 +48,14 @@ fn load_icon(side: u32) -> Result<Arc<ArtPixels>> {
     }))
 }
 
+/// The About icon at `side` pixels and the theme card thumbnails at `scale`: the artwork the
+/// lists may name.
+fn art_for(side: u32, scale: f64) -> Result<Vec<Arc<ArtPixels>>> {
+    let mut art = vec![load_icon(side)?];
+    art.extend(cards::card_arts(scale));
+    Ok(art)
+}
+
 fn section_name(section: Section) -> &'static str {
     match section {
         Section::General => "1-general",
@@ -56,6 +72,7 @@ struct Options {
     update: UpdateRow,
     sections: Vec<Section>,
     langs: Vec<Lang>,
+    weather: bool,
 }
 
 fn section_of(key: &str) -> Option<Section> {
@@ -86,6 +103,7 @@ fn options(
         update: UpdateRow::Current,
         sections: Section::ALL.to_vec(),
         langs: vec![Lang::Tr, Lang::De],
+        weather: false,
     };
     while let Some(flag) = args.next() {
         let flag = flag.to_string_lossy().into_owned();
@@ -109,6 +127,7 @@ fn options(
                     .map(|key| section_of(key).ok_or(format!("unknown section {key}")))
                     .collect::<std::result::Result<_, _>>()?;
             }
+            "--weather" => out.weather = value == "on",
             "--lang" => {
                 let lang = Lang::ALL.into_iter().find(|l| l.code() == value);
                 out.langs = vec![lang.ok_or(format!("unknown language {value}"))?];
@@ -130,6 +149,7 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
         update,
         sections,
         langs,
+        weather,
     } = options(args)?;
     if let Some(parent) = dir.parent() {
         std::fs::create_dir_all(parent)?;
@@ -147,7 +167,10 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     for lang in langs {
         let mut facts = facts::sheet_facts(lang);
         facts.update = update;
+        facts.settings.weather = weather;
+        facts.previews = facts::previews(&facts::idle_facts(lang), weather);
         facts.settings.theme = theme.clone();
+        facts.set_colour(&Registry::builtin(), None);
         // Turkish shows the Windows start switch off, German on, so one run covers both.
         facts.autostart = lang == Lang::De;
         for &section in &sections {
@@ -155,6 +178,22 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
                 section,
                 ..SheetView::default()
             };
+            if section == Section::General {
+                #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+                let side = ICON_DIP.round() as u32;
+                // The General section again with the language list open.
+                let mut open = view.clone();
+                open_list(&facts, &mut open, 0);
+                let (list, _) = sheet_build(&facts, &open);
+                let rows = render_sheet_offscreen(&list, 1.0, palette, &art_for(side, 1.0)?)?;
+                let name = format!("general-open-{}-1x.png", lang.code());
+                write_png(&dir.join(name), &rows, 760, 560)?;
+            }
+            if section == Section::Look {
+                colour::render(&dir, &facts, lang)?;
+                field::render(&dir, &facts, lang)?;
+                shift::render(&dir, &facts, lang)?;
+            }
             let (list, _) = sheet_build(&facts, &view);
             // The About icon is also checked at 250 %, where the 256 px tile is scaled up.
             let scales: &[f64] = if section == Section::About {
@@ -165,11 +204,11 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
             for &scale in scales {
                 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
                 let side = (ICON_DIP * scale).round().min(256.0) as u32;
-                let rows = render_sheet_offscreen(&list, scale, palette, &[load_icon(side)?])?;
+                let rows = render_sheet_offscreen(&list, scale, palette, &art_for(side, scale)?)?;
                 let name = format!("{}-{}-{scale}x.png", section_name(section), lang.code());
                 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
                 let px = |dip: f64| (dip * scale).ceil() as u32;
-                write_png(&dir.join(name), &rows, px(840.0), px(640.0))?;
+                write_png(&dir.join(name), &rows, px(760.0), px(560.0))?;
             }
         }
     }

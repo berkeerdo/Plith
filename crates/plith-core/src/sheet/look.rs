@@ -1,29 +1,33 @@
 //! The Look section: the colour theme of the island and this window.
 
-use super::SheetFacts;
-use super::controls::{Page, word};
+use super::colour_field;
+use super::colour_row::{ACCENT_ROW, ColourKind, FLOOR_ROW, colour_row};
+use super::controls::Page;
 use super::layout::FIRST_ROW;
-use crate::lang::sheet::SheetText as S;
-use crate::settings::change::SettingChange;
+use super::{SheetFacts, SheetView};
 
-pub(super) fn build(p: &mut Page, facts: &SheetFacts) {
-    let mut t = FIRST_ROW;
-    p.rule(t);
+pub(super) mod cards;
 
-    let words = facts
-        .themes
-        .iter()
-        .map(|card| {
-            word(
-                card.name.as_str(),
-                facts.settings.theme == card.id,
-                SettingChange::Theme(card.id.clone()),
-            )
-        })
-        .collect();
-    let h = p.head(t, p.word(S::RowTheme), Some(p.word(S::SubTheme)), true);
-    t += h + p.choice(0, t, words, true);
-    p.rule(t);
+/// Space above the cards, under the first rule.
+const CARDS_TOP: f64 = 14.0;
+/// Space under the cards, above the next rule.
+const CARDS_BELOW: f64 = 14.0;
+
+pub(super) fn build(p: &mut Page, facts: &SheetFacts, view: &SheetView) {
+    p.rule(FIRST_ROW);
+    let top = FIRST_ROW + CARDS_TOP;
+    let h = cards::build(p, facts, top);
+    let mut y = top + h + CARDS_BELOW;
+    for (row, kind) in [
+        (ACCENT_ROW, ColourKind::Accent),
+        (FLOOR_ROW, ColourKind::Floor),
+    ] {
+        p.rule(y);
+        y += colour_row(p, row, y, kind, facts);
+        if view.colour_field.as_ref().is_some_and(|f| f.kind == kind) {
+            y += colour_field::build(p, facts, view, y);
+        }
+    }
 }
 
 #[cfg(test)]

@@ -1,6 +1,7 @@
 //! The About section: the app icon with name, version and build date, then the settings file
 //! and the data sources.
 
+use super::controls::button_w;
 use super::controls::{Page, rect};
 use super::layout::{FIRST_ROW, R, X};
 use super::{ICON_ART, ICON_DIP, SheetAction, SheetFacts};
@@ -20,13 +21,15 @@ pub(super) fn build(p: &mut Page, facts: &SheetFacts) {
     let mut t = FIRST_ROW + ICON_DIP + HEADER_GAP;
     p.rule(t);
 
-    let h = p.head(t, p.word(S::RowFile), Some(&facts.settings_path), true);
     let open = p.word(S::WordOpen);
+    let ctl = button_w(open);
+    let h = p.head_beside(t, p.word(S::RowFile), Some(&facts.settings_path), true, ctl);
     p.button(1, 0, t, open, SheetAction::OpenFolder);
     t += h;
     p.rule(t);
 
-    let h = p.head(t, p.word(S::RowUpdate), None, true);
+    let widest = button_w(p.word(S::WordCheck)).max(button_w(p.word(S::WordInstall)));
+    let h = p.head_beside(t, p.word(S::RowUpdate), None, true, widest + 8.0 + STATE_W);
     update_state(p, t, facts.update);
     t += h;
     p.rule(t);
@@ -89,7 +92,7 @@ fn update_state(p: &mut Page, t: f64, row: UpdateRow) {
         return;
     }
     p.text(
-        rect(edge - STATE_W, t + 9.0, STATE_W, 14.0),
+        rect(edge - STATE_W, t + 21.0, STATE_W, 14.0),
         &state,
         TextStyle::Label,
         ink,
@@ -105,14 +108,14 @@ fn header(p: &mut Page, facts: &SheetFacts) {
     });
     let x = X + ICON_DIP + NAME_GAP;
     p.text(
-        rect(x, FIRST_ROW + 14.0, R - x, 36.0),
+        rect(x, FIRST_ROW + 2.0, R - x, 36.0),
         "Plith",
         TextStyle::Hero,
         Ink::Ink,
         Align::Start,
     );
     p.text(
-        rect(x, FIRST_ROW + 58.0, R - x, 14.0),
+        rect(x, FIRST_ROW + 40.0, R - x, 14.0),
         &format!("{}  {}", facts.version, facts.build_date),
         TextStyle::Value,
         Ink::Muted,

@@ -161,7 +161,12 @@ fn ratio(a: f64, b: f64) -> f64 {
 /// reported as `1.0`, since some backdrop there matches the colour.
 #[must_use]
 pub fn worst_contrast(colour: Rgb, backdrop: &Backdrop) -> f64 {
-    let lum = colour.luminance();
+    worst_contrast_lum(colour.luminance(), backdrop)
+}
+
+/// [`worst_contrast`] of a colour given by its luminance, for callers that have it already.
+#[must_use]
+pub fn worst_contrast_lum(lum: f64, backdrop: &Backdrop) -> f64 {
     match backdrop {
         Backdrop::Flat { lums } => lums
             .iter()

@@ -6,7 +6,6 @@ use super::SheetText;
 pub fn text(t: SheetText) -> &'static str {
     match t {
         SheetText::WindowTitle => "Plith · Ayarlar",
-        SheetText::Caption => "AYARLAR",
         SheetText::SectionGeneral => "Genel",
         SheetText::SectionLook => "Görünüm",
         SheetText::SectionIdle => "Boşta",
@@ -21,10 +20,7 @@ pub fn text(t: SheetText) -> &'static str {
         SheetText::SubLanguage => "Otomatik, Windows dilini izler",
         SheetText::RowOpens => "Ada açılınca",
         SheetText::SubOpens => "Tıklayınca ilk görünen",
-        SheetText::RowTheme => "Tema",
-        SheetText::SubTheme => "Ada ve bu pencere hemen değişir",
         SheetText::CaptionClosed => "KAPALI ADA",
-        SheetText::PreviewNote => "Önizleme küçültülmüş; ada üstündeki hali 200 x 32.",
         SheetText::RowStrip => "Şerit",
         SheetText::SubStrip => "Karşılamada kaç saat görünür",
         SheetText::RowTopRight => "Sağ üst",
@@ -44,13 +40,13 @@ pub fn text(t: SheetText) -> &'static str {
         }
         SheetText::RowAutostart => "Windows ile başlat",
         SheetText::SubAutostart => "Windows'ta oturum açınca Plith kendiliğinden açılır",
-        SheetText::RowVersion => "Sürüm",
         SheetText::RowFile => "Ayar dosyası",
         SheetText::RowData => "Veri",
         SheetText::SubData => {
             "Hava Open-Meteo'dan, IP konumu ipapi.co'dan (yalnızca seçilirse), güncelleme GitHub'dan"
         }
         SheetText::WordAuto => "OTOMATİK",
+        SheetText::NameAuto => "Otomatik",
         SheetText::WordWelcome => "KARŞILAMA",
         SheetText::WordLastPage => "SON SAYFA",
         SheetText::WordHours3 => "±3 SA",
@@ -65,8 +61,6 @@ pub fn text(t: SheetText) -> &'static str {
         SheetText::WordCity => "ŞEHİR",
         SheetText::WordCelsius => "°C",
         SheetText::WordFahrenheit => "°F",
-        SheetText::WordOn => "AÇIK",
-        SheetText::WordOff => "KAPALI",
         SheetText::WordOpen => "AÇ",
         SheetText::WordAllSettings => "TÜM AYARLAR",
         SheetText::RowUpdate => "Güncelleme",
@@ -81,5 +75,6 @@ pub fn text(t: SheetText) -> &'static str {
         SheetText::RowUpdateCheck => "Güncellemeleri denetle",
         SheetText::SubUpdateCheck => "İstek IP adresin dışında hiçbir veri taşımaz",
         SheetText::SaveError => "Ayarlar kaydedilemedi, bu oturumda geçerli.",
+        t => super::colour::text(t, crate::lang::Lang::Tr),
     }
 }

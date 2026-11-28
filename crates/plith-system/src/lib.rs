@@ -7,6 +7,9 @@
 pub mod brightness;
 
 #[cfg(windows)]
+pub mod accent;
+
+#[cfg(windows)]
 pub use brightness::BrightnessService;
 pub use brightness::{
     BrightnessDevice, CoalescingWriter, DeviceLevel, Status, WriteOutcome, step_level,

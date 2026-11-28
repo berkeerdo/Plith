@@ -3,7 +3,10 @@ use crate::app::feed::{CLOCK_TIMER, Timers};
 use crate::app::idle_facts::Idle;
 use crate::services::fixture::FixtureServices;
 use plith_core::launch::Fixture;
+use plith_core::pages::idle_pill::idle_pill;
 use plith_core::scene::{Scene, SceneMailbox, ShapeCell};
+use plith_core::settings::IdleLook;
+use plith_core::settings::Settings;
 use plith_host::log::Stamp;
 use plith_shell::ShellEvent;
 use std::cell::Cell;
@@ -35,7 +38,12 @@ fn folder() -> PathBuf {
 
 /// A collapsed app on the banana fixture showing the plain look, its timers and its minute.
 fn plain_app() -> (App, FakeTimers, Rc<Cell<u16>>) {
-    let log = LogFile::open_at(&folder().join("plith.log")).unwrap();
+    plain_app_in(&folder())
+}
+
+/// Plain app logging into its own folder, for tests that run beside the others.
+fn plain_app_in(dir: &std::path::Path) -> (App, FakeTimers, Rc<Cell<u16>>) {
+    let log = LogFile::open_at(&dir.join("plith.log")).unwrap();
     let mailbox = Arc::new(SceneMailbox::new(Scene::default(), Arc::default()));
     let mut app = App::new(
         mailbox,
@@ -134,10 +142,76 @@ fn previews_show_the_title_while_its_scroll_runs() {
     let karot = IdleLook::ALL.iter().position(|l| *l == IdleLook::Karot);
     let live = idle_pill(IdleLook::Karot, &running);
     assert!(has_live(&live), "the real pill scrolls");
-    let previews = static_previews(&running);
+    let previews = static_previews(&running, true);
     assert!(previews.iter().all(|list| !has_live(list)));
     assert_eq!(
         previews[karot.unwrap()].as_ref(),
         &idle_pill(IdleLook::Karot, &long_title_facts(None))
     );
+}
+
+#[test]
+fn the_karot_preview_matches_the_pill_while_the_weather_is_off() {
+    let facts = long_title_facts(None);
+    let karot = IdleLook::ALL
+        .iter()
+        .position(|l| *l == IdleLook::Karot)
+        .unwrap();
+    let texts = |list: &DisplayList| -> Vec<String> {
+        list.nodes
+            .iter()
+            .filter_map(|n| match n {
+                plith_core::draw::Node::Text { text, .. } => Some(text.to_string()),
+                _ => None,
+            })
+            .collect()
+    };
+    let on = static_previews(&facts, true);
+    assert!(texts(&on[karot]).len() > 1, "the title beside the clock");
+    let off = static_previews(&facts, false);
+    // No weather in the facts: the preview is the pill itself, title fallback included.
+    assert_eq!(off[karot].as_ref(), &idle_pill(IdleLook::Karot, &facts));
+    assert!(texts(&off[karot]).len() > 1, "the title beside the clock");
+    assert_eq!(off[1..], on[1..], "the other looks are the same");
+}
+
+/// Whether the Look section built from these facts draws the Fallback line of the Vurgu row.
+fn shows_fallback(facts: &SheetFacts) -> bool {
+    use plith_core::draw::Node;
+    use plith_core::sheet::sheet_build;
+    let view = SheetView {
+        section: Section::Look,
+        ..SheetView::default()
+    };
+    let line = sheet_text(SheetText::ShiftFallback, facts.lang);
+    let head: String = line.chars().take(12).collect();
+    sheet_build(facts, &view).0.nodes.iter().any(|n| match n {
+        Node::Text { text, .. } => text.starts_with(&head),
+        _ => false,
+    })
+}
+
+#[test]
+fn a_windows_accent_change_makes_the_open_window_rebuild() {
+    use plith_core::theme::colour::Rgb;
+    use plith_core::theme::registry::AccentPick;
+    let dir = std::env::temp_dir().join(format!("plith-sheet-shown-{}", std::process::id()));
+    let (mut app, _timers, _minute) = plain_app_in(&dir);
+    app.change(SettingChange::Accent(
+        app.settings.theme.clone(),
+        Some(AccentPick::Windows),
+    ));
+    app.on_windows_accent(Some(Rgb::parse("#0078D4").unwrap()));
+    let blue = app.sheet_facts();
+    assert!(!shows_fallback(&blue));
+
+    app.on_windows_accent(Some(Rgb::parse("#808080").unwrap()));
+    let grey = app.sheet_facts();
+    assert!(shows_fallback(&grey), "the row says why");
+    assert_ne!(shown(&blue), shown(&grey), "the open window rebuilds");
+
+    app.on_windows_accent(Some(Rgb::parse("#0078D4").unwrap()));
+    assert_eq!(shown(&app.sheet_facts()), shown(&blue));
+    drop(app);
+    std::fs::remove_dir_all(dir).ok();
 }

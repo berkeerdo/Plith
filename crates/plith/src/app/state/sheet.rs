@@ -11,15 +11,12 @@ use crate::app::idle_wiring::language_of;
 use crate::app::sheet_side::{Opening, SheetSide, Step, blank};
 use crate::settings_file;
 use plith_core::draw::DisplayList;
+use plith_core::lang::Lang;
 use plith_core::lang::sheet::{SheetText, sheet_text};
-use plith_core::lang::{Lang, upper};
-use plith_core::pages::idle_pill::{IdleFacts, idle_pill};
+use plith_core::pages::idle_pill::IdleFacts;
 use plith_core::settings::change::SettingChange;
-use plith_core::settings::{IdleLook, Settings};
-use plith_core::sheet::{Section, SheetFacts, SheetView, ThemeCard, commit_field};
+use plith_core::sheet::{Section, SheetFacts, SheetView, commit_field};
 use plith_core::theme::Palette;
-use plith_core::theme::registry::ThemeId;
-use plith_core::update::UpdateRow;
 use plith_host::autostart::Autostart;
 use plith_host::log::LogFile;
 use plith_shell::FIRST_APP_TIMER;
@@ -41,11 +38,7 @@ const CARET_MS: u32 = 530;
 type Wake = Arc<dyn Fn() + Send + Sync>;
 
 /// What the six previews were built from, and the previews.
-type Previews = (IdleFacts, [Arc<DisplayList>; 6]);
-
-/// The facts a list was last built with, besides the previews: the settings, the language, a
-/// failed save and the start with Windows switch.
-type Shown = (Settings, Lang, bool, bool, UpdateRow);
+type Previews = (IdleFacts, bool, [Arc<DisplayList>; 6]);
 
 /// The settings window's place in the app, open or not.
 pub struct SheetHost {
@@ -233,7 +226,7 @@ impl App {
             Step::UpdateCheck => self.check_update_now(),
             Step::UpdateInstall => self.install_update(),
             Step::Resize(width_px, height_px, scale) => {
-                if let Some(side) = &self.sheet.side {
+                if let Some(side) = self.sheet.side.as_mut() {
                     side.resize(width_px, height_px, scale);
                 }
             }
@@ -335,32 +328,14 @@ impl App {
         let Some(facts) = self.feed.as_ref().and_then(Feed::idle_facts) else {
             return false;
         };
-        if self
-            .sheet
-            .previews
-            .as_ref()
-            .is_some_and(|(f, _)| f == facts)
-        {
+        let weather = self.settings.weather;
+        let (shown, now) = (self.sheet.previews.as_ref(), (facts, weather));
+        if shown.is_some_and(|(f, w, _)| (f, *w) == now) {
             return false;
         }
-        let lists = static_previews(facts);
-        self.sheet.previews = Some((facts.clone(), lists));
+        let lists = static_previews(facts, weather);
+        self.sheet.previews = Some((facts.clone(), weather, lists));
         true
-    }
-
-    /// The theme packs the Look row offers: names upper-cased under Turkish rules in every
-    /// language, as the row draws them.
-    fn theme_cards(&self) -> Vec<ThemeCard> {
-        self.registry
-            .packs()
-            .iter()
-            .filter_map(|pack| {
-                Some(ThemeCard {
-                    id: ThemeId::parse(&pack.id)?,
-                    name: upper(&pack.name, Lang::Tr),
-                })
-            })
-            .collect()
     }
 
     /// What the window shows besides its view state.
@@ -371,10 +346,14 @@ impl App {
             .map_or_else(|| language_of(&self.settings), Feed::lang);
         let previews = self.sheet.previews.as_ref().map_or_else(
             || std::array::from_fn(|_| Arc::new(blank())),
-            |(_, lists)| lists.clone(),
+            |(_, _, lists)| lists.clone(),
         );
+        let (resolved, picks, pack) = self.colour_facts();
         SheetFacts {
             settings: self.settings.clone(),
+            resolved,
+            picks,
+            pack,
             lang,
             previews,
             version: env!("CARGO_PKG_VERSION"),
@@ -384,7 +363,7 @@ impl App {
             save_failed: self.save_failed(),
             autostart: self.sheet.autostart_on,
             update: self.update_row(),
-            themes: self.theme_cards(),
+            themes: self.theme_cards(lang),
         }
     }
 
@@ -408,25 +387,11 @@ impl App {
     }
 }
 
-/// The six previews of `facts`, with no running title scroll: a scrolling title is a live node,
-/// which a preview skips, so the title would vanish for the seconds the scroll runs.
-fn static_previews(facts: &IdleFacts) -> [Arc<DisplayList>; 6] {
-    let still = IdleFacts {
-        scroll_start: None,
-        ..facts.clone()
-    };
-    IdleLook::ALL.map(|look| Arc::new(idle_pill(look, &still)))
-}
-
-fn shown(facts: &SheetFacts) -> Shown {
-    (
-        facts.settings.clone(),
-        facts.lang,
-        facts.save_failed,
-        facts.autostart,
-        facts.update,
-    )
-}
+mod cards;
+mod previews;
+mod shown;
+use previews::static_previews;
+use shown::{Shown, shown};
 
 #[cfg(test)]
 mod tests;

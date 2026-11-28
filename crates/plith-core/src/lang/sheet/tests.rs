@@ -72,7 +72,6 @@ fn the_look_section_copy_is_per_language() {
         sheet_text(SheetText::SectionLook, Lang::Tr),
         "G\u{f6}r\u{fc}n\u{fc}m"
     );
-    assert_eq!(sheet_text(SheetText::RowTheme, Lang::Tr), "Tema");
     let en = sheet_text(SheetText::SectionLook, Lang::En);
     for lang in Lang::ALL.into_iter().filter(|l| *l != Lang::En) {
         assert_ne!(sheet_text(SheetText::SectionLook, lang), en, "{lang:?}");

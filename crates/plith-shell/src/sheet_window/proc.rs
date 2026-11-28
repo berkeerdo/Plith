@@ -21,8 +21,9 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 use windows::Win32::UI::WindowsAndMessaging::{
     CREATESTRUCTW, DefWindowProcW, DestroyWindow, GWLP_USERDATA, GetClientRect, GetWindowLongPtrW,
     IsWindow, SIZE_MINIMIZED, SWP_NOACTIVATE, SWP_NOZORDER, SetWindowLongPtrW, SetWindowPos,
-    WM_CAPTURECHANGED, WM_CHAR, WM_CLOSE, WM_DPICHANGED, WM_ERASEBKGND, WM_KEYDOWN, WM_LBUTTONDOWN,
-    WM_LBUTTONUP, WM_MOUSEMOVE, WM_NCCREATE, WM_NCDESTROY, WM_PAINT, WM_SIZE,
+    WA_INACTIVE, WM_ACTIVATE, WM_CAPTURECHANGED, WM_CHAR, WM_CLOSE, WM_DPICHANGED, WM_ERASEBKGND,
+    WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_NCCREATE, WM_NCDESTROY, WM_PAINT,
+    WM_SIZE,
 };
 
 /// Posted by `open` so events queued while the window was being created are delivered from a
@@ -209,6 +210,8 @@ fn on_button_up(state: &State, hwnd: HWND, lparam: LPARAM) {
             f64::from(y) / scale,
         ));
     }
+    // After the click, so a drag that ends outside the client area still ends.
+    state.emit(SheetEvent::Up);
 }
 
 fn on_key_down(state: &State, hwnd: HWND, wparam: WPARAM, lparam: LPARAM) {
@@ -276,9 +279,23 @@ fn handle(state: &State, hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -
             state.pressed.set(true);
             // SAFETY: captures the mouse for this window so the release arrives here.
             let _ = unsafe { SetCapture(hwnd) };
+            let (x, y) = point(state, lparam);
+            state.emit(SheetEvent::Down(x, y));
         }
         WM_LBUTTONUP => on_button_up(state, hwnd, lparam),
-        WM_CAPTURECHANGED => state.pressed.set(false),
+        // Capture taken away mid-press (Alt+Tab, another window): the press ends here, once.
+        // A normal release clears `pressed` before it gives the capture back, so it is not told
+        // twice.
+        WM_CAPTURECHANGED => {
+            if state.pressed.replace(false) {
+                state.emit(SheetEvent::Up);
+            }
+        }
+        // Only the low word says whether the window gained or lost activation; the default
+        // procedure still runs for it.
+        WM_ACTIVATE if wparam.0 & 0xFFFF == WA_INACTIVE as usize => {
+            state.emit(SheetEvent::Deactivated);
+        }
         WM_KEYDOWN => on_key_down(state, hwnd, wparam, lparam),
         WM_CHAR => on_char(state, wparam),
         WM_CLOSE => {

@@ -43,3 +43,11 @@ fn setup_palette_is_lime_with_readable_text() {
     // The button label is lime on the black pill.
     assert!(contrast(p.flow, [0.0, 0.0, 0.0, 1.0]) >= 7.0);
 }
+
+#[test]
+fn fixed_ink_is_its_own_colour_in_any_palette() {
+    let want = hex(200, 50, 100);
+    for p in [Palette::default(), Palette::setup()] {
+        assert_eq!(bits(p.resolve(Ink::Fixed([200, 50, 100]))), bits(want));
+    }
+}

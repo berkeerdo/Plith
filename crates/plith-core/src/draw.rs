@@ -26,6 +26,8 @@ pub enum Ink {
     FaintTrack,
     /// The signal-flow accent.
     Flow,
+    /// A colour of its own in any palette, for swatches and cards.
+    Fixed([u8; 3]),
 }
 
 /// A rectangle in page DIP, relative to the page origin.
@@ -70,6 +72,10 @@ pub enum TextStyle {
     Display,
     /// A step or version caption: medium mono 12.
     Step,
+    /// A theme card name: mono 10.5, the caller sets the case.
+    CardName,
+    /// A theme card blurb: regular sans 11.
+    CardBlurb,
 }
 
 /// Where an overlong line loses its characters.
@@ -409,6 +415,8 @@ pub fn style_spec(style: TextStyle) -> StyleSpec {
         TextStyle::Button => (Family::Sans, 17.0, 600, false, 0.0),
         TextStyle::Display => (Family::Sans, 26.0, 600, false, 0.0),
         TextStyle::Step => (Family::Mono, 12.0, 500, true, MONO_TRACKING),
+        TextStyle::CardName => (Family::Mono, 10.5, 400, false, MONO_TRACKING),
+        TextStyle::CardBlurb => (Family::Sans, 11.0, 400, false, 0.0),
     };
     StyleSpec {
         family,

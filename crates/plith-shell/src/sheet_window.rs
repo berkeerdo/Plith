@@ -41,7 +41,7 @@ const CLASS: PCWSTR = w!("Plith.Settings");
 /// The resource id the build script gives the exe's icon (the tray reads the same id).
 const ICON_RESOURCE: usize = 1;
 /// Client size in DIP, as drawn.
-const CLIENT_DIP: (u32, u32) = (840, 640);
+const CLIENT_DIP: (u32, u32) = (760, 560);
 const STYLE: WINDOW_STYLE =
     WINDOW_STYLE(WS_OVERLAPPED.0 | WS_CAPTION.0 | WS_SYSMENU.0 | WS_MINIMIZEBOX.0);
 const EX_STYLE: WINDOW_EX_STYLE = WS_EX_NOREDIRECTIONBITMAP;
@@ -54,7 +54,14 @@ pub enum SheetEvent {
     Move(f64, f64),
     /// The pointer left the client area.
     Leave,
-    /// The left button went down at `(x, y)`.
+    /// The left button went down at `(x, y)`. A press that starts a drag is told here; the
+    /// release still sends [`SheetEvent::Click`] (inside the client area) and then
+    /// [`SheetEvent::Up`].
+    Down(f64, f64),
+    /// A press that began in this window was released, wherever the pointer is. It follows the
+    /// `Click` of that release, when there is one.
+    Up,
+    /// The left button was released at `(x, y)` inside the client area, after a press here.
     Click(f64, f64),
     /// A key the sheet understands.
     Key(SheetKey),
@@ -70,6 +77,9 @@ pub enum SheetEvent {
     /// The user asked to close the window (caption button, Alt+F4). It stays alive until the
     /// owner calls [`SheetWindow::close`], after stopping what presents to it.
     Closed,
+    /// The window stopped being the active window (Alt+Tab, a click elsewhere). Gaining
+    /// activation is not told.
+    Deactivated,
 }
 
 /// Handle to the settings window. It lives on the UI thread and is not `Send`. Dropping it
@@ -126,7 +136,7 @@ fn scaled(dip: u32, dpi: u32) -> i32 {
     i32::try_from((u64::from(dip) * u64::from(dpi) + 48) / 96).unwrap_or(i32::MAX)
 }
 
-/// Outer window rectangle in pixels and the scale: the 840 x 640 DIP client area at `monitor`'s
+/// Outer window rectangle in pixels and the scale: the 760 x 560 DIP client area at `monitor`'s
 /// scale, centered on its work area.
 fn placement(monitor: isize) -> (RECT, f64) {
     let mut hmon = HMONITOR(monitor as *mut c_void);

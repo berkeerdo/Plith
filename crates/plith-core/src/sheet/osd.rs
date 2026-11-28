@@ -1,7 +1,7 @@
 //! The OSD section: the on-screen display and the Windows flyout.
 
 use super::SheetFacts;
-use super::controls::Page;
+use super::controls::{Page, TOGGLE_W};
 use super::layout::FIRST_ROW;
 use crate::lang::sheet::SheetText as S;
 use crate::settings::FlyoutPref;
@@ -12,7 +12,13 @@ pub(super) fn build(p: &mut Page, facts: &SheetFacts) {
     let mut t = FIRST_ROW;
     p.rule(t);
 
-    let h = p.head(t, p.word(S::RowOsd), Some(p.word(S::SubOsd)), true);
+    let h = p.head_beside(
+        t,
+        p.word(S::RowOsd),
+        Some(p.word(S::SubOsd)),
+        true,
+        TOGGLE_W,
+    );
     p.toggle(0, t, s.osd, SettingChange::Osd(!s.osd), true);
     t += h;
     p.rule(t);
@@ -24,11 +30,12 @@ pub(super) fn build(p: &mut Page, facts: &SheetFacts) {
     } else {
         FlyoutPref::Hide
     };
-    let h = p.head(
+    let h = p.head_beside(
         t,
         p.word(S::RowHideWindows),
         Some(p.word(S::SubHideWindows)),
         flyout_on,
+        TOGGLE_W,
     );
     p.toggle(1, t, hide, SettingChange::Flyout(to), flyout_on);
     t += h;
