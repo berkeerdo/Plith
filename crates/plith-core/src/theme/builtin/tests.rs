@@ -16,6 +16,16 @@ fn builtin_ids_match_folders() {
     }
 }
 
+/// Every built-in pack's placement agrees with the files it ships.
+#[test]
+fn builtin_placement_matches_files() {
+    for pack in &BUILTIN {
+        let names: Vec<&str> = pack.files.iter().map(|(n, _)| *n).collect();
+        let parsed = parse_pack(pack.manifest).unwrap();
+        assert!(parsed.check_files(&names).is_ok(), "{}", parsed.id);
+    }
+}
+
 #[test]
 fn halka_files_present() {
     let files = BUILTIN[1].files;

@@ -73,8 +73,7 @@ through the reserved field.
 themes/<id>/
   theme.ini            manifest
   floor-1x.png  floor-2x.png      open island body (material packs)
-  edge-1x.png   edge-2x.png       optional strip that follows the bottom edge
-  pill-1x.png   pill-2x.png       collapsed island
+  edge-1x.png   edge-2x.png       optional strip that follows the bottom edge (needs edge.height)
   <overlay>-1x.png / -2x.png      motion overlays named by the manifest
 ```
 Built-ins live in the repo at `crates/plith-core/themes/<id>/` (moved from `crates/plith/themes/`
@@ -94,6 +93,9 @@ one tokenizer serves both. Keys (v1):
 | `floor.color`, `floor.color_high` | Two gradient stops (`color` packs) |
 | `floor.lum_min`, `floor.lum_max` | Relative luminance range of the text zone (material packs), measured, checked by test (5.3) |
 | `floor.mean` | Mean colour of the whole raster (material packs, required): the flat colour the palette's floor roles use where the raster is not drawn |
+| `floor.anchor` | `x,y` in DIP: the source centre inside the floor raster (material packs, required). The floor's DIP width is its 1x file's pixel width |
+| `edge.height` | Height in DIP of the `edge-*` strip; present exactly when the pack ships `edge-*` files, and the text zone stays above it |
+| `overlay.<name>` | `top` or `bottom`, then `x,y` in DIP (`top,-109,-8.23`): the top-left of overlay `<name>`, from the source centre (`top`) or the island's bottom edge (`bottom`). One line per name in `motion.overlays`, else the pack is refused |
 | `floor.adjustable` | `true` only on `color` packs |
 | `material.tintable` | Reserved, must be `false` in v1 |
 | `text_zone` | Rect in DIP relative to the open island, where text and marks may sit |

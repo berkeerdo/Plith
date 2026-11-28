@@ -7,19 +7,46 @@
 
 use crate::draw::ArtPixels;
 use crate::theme::Palette;
+use crate::theme::pack::{FlowStyle, Pack, Placement, Signature};
 use crate::theme::registry::ThemeId;
 use std::sync::Arc;
 
-/// The decoded rasters of a material pack (spec `2026-11-26-halka-island-design.md`, section 3).
+/// The decoded rasters of a material pack (spec `2026-11-26-theme-worlds-design.md`, section 4.1).
 /// Each picture keeps its own pixel size.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MaterialArt {
-    /// The fabric floor (opaque).
-    pub fabric: Arc<ArtPixels>,
-    /// The three ripple rings, innermost first.
-    pub rings: [Arc<ArtPixels>; 3],
-    /// The source disc.
-    pub disc: Arc<ArtPixels>,
+    /// The floor (opaque).
+    pub floor: Arc<ArtPixels>,
+    /// The strip that follows the bottom edge, when the pack has one.
+    pub edge: Option<Arc<ArtPixels>>,
+    /// The overlays, in the pack's `motion.overlays` order.
+    pub overlays: Vec<Arc<ArtPixels>>,
+    /// The file scale class the pictures were decoded from (1 for the 1x files, 2 for the 2x
+    /// files): a picture's DIP size is its pixel size over this.
+    pub scale_class: u32,
+}
+
+impl MaterialArt {
+    /// A set of pictures with no edge strip, `scale_class` as for [`MaterialArt::scale_class`].
+    #[must_use]
+    pub fn without_edge(
+        floor: Arc<ArtPixels>,
+        overlays: Vec<Arc<ArtPixels>>,
+        scale_class: u32,
+    ) -> Self {
+        Self {
+            floor,
+            edge: None,
+            overlays,
+            scale_class,
+        }
+    }
+
+    /// The floor's DIP width: its 1x file's pixel width.
+    #[must_use]
+    pub fn floor_dip_width(&self) -> f64 {
+        f64::from(self.floor.width) / f64::from(self.scale_class.max(1))
+    }
 }
 
 /// What the render thread paints a theme with: the two palettes and, for a material theme, its
@@ -34,6 +61,12 @@ pub struct ThemePaint {
     pub collapsed: Palette,
     /// The material's pictures; `None` for a plain colour theme.
     pub material: Option<Arc<MaterialArt>>,
+    /// Where the material's pictures land.
+    pub placement: Arc<Placement>,
+    /// The motion the pack opens with.
+    pub signature: Signature,
+    /// How the flow colour is drawn.
+    pub flow_style: FlowStyle,
 }
 
 impl ThemePaint {
@@ -45,6 +78,9 @@ impl ThemePaint {
             open: palette,
             collapsed: palette,
             material: None,
+            placement: Arc::default(),
+            signature: Signature::Still,
+            flow_style: FlowStyle::Fill,
         }
     }
 
@@ -62,7 +98,19 @@ impl ThemePaint {
             open,
             collapsed,
             material,
+            placement: Arc::default(),
+            signature: Signature::Still,
+            flow_style: FlowStyle::Fill,
         }
+    }
+
+    /// This paint with the placement, signature and flow style of `pack`.
+    #[must_use]
+    pub fn with_pack(mut self, pack: &Pack) -> Self {
+        self.placement = Arc::new(pack.placement.clone());
+        self.signature = pack.signature;
+        self.flow_style = pack.flow_style;
+        self
     }
 }
 
@@ -91,9 +139,10 @@ mod tests {
     #[test]
     fn material_paint_keeps_its_art() {
         let art = Arc::new(MaterialArt {
-            fabric: pixels(1),
-            rings: [pixels(2), pixels(3), pixels(4)],
-            disc: pixels(5),
+            floor: pixels(1),
+            edge: None,
+            overlays: vec![pixels(2), pixels(3), pixels(4), pixels(5)],
+            scale_class: 1,
         });
         let halka = ThemeId::parse("halka").expect("id");
         let paint = ThemePaint::new(

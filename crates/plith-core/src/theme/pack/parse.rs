@@ -21,11 +21,13 @@ const INK_KEYS: [&str; 6] = [
 pub(super) const FLOOR_KEYS: [&str; 6] =
     ["kind", "color", "color_high", "mean", "lum_min", "lum_max"];
 
-const SINGLE_KEYS: [&str; 14] = [
+const SINGLE_KEYS: [&str; 16] = [
     "format",
     "id",
     "name",
     "floor.adjustable",
+    "floor.anchor",
+    "edge.height",
     "material.tintable",
     "text_zone",
     "flow.color",
@@ -40,6 +42,12 @@ const SINGLE_KEYS: [&str; 14] = [
 
 fn is_known(key: &str) -> bool {
     if SINGLE_KEYS.contains(&key) {
+        return true;
+    }
+    if key
+        .strip_prefix("overlay.")
+        .is_some_and(|name| !name.is_empty())
+    {
         return true;
     }
     if let Some(lang) = key.strip_prefix("blurb.") {

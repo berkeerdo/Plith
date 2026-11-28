@@ -18,7 +18,11 @@ impl App {
         match self.art.get(&resolved.drawn, self.scale) {
             Ok(art) => {
                 let drawn = resolved.drawn.clone();
-                ThemePaint::new(drawn, resolved.open, resolved.collapsed, Some(art))
+                let paint = ThemePaint::new(drawn, resolved.open, resolved.collapsed, Some(art));
+                match self.art.pack() {
+                    Some(pack) => paint.with_pack(pack),
+                    None => paint,
+                }
             }
             Err(error) => {
                 self.log.line(&error);

@@ -11,9 +11,8 @@ use plith_core::draw::ArtPixels;
 use plith_core::geometry::IslandShape;
 use plith_core::material::MaterialLayers;
 use plith_core::material::art::MaterialArt;
-use plith_core::material::place::{
-    DISC_AT, FABRIC_ANCHOR, FABRIC_W, RING_AT, reveal_radius, source_point,
-};
+use plith_core::material::place::{reveal_radius, source_point};
+use plith_core::theme::pack::{Edge, OverlayAt, Placement};
 use std::sync::Arc;
 use windows::Win32::Foundation::E_INVALIDARG;
 use windows::Win32::Graphics::Direct2D::Common::{
@@ -30,15 +29,21 @@ use windows_numerics::{Matrix3x2, Vector2};
 
 /// The device objects of one art set.
 struct Bitmaps {
-    fabric: ID2D1BitmapBrush1,
-    rings: [ID2D1Bitmap1; 3],
-    disc: ID2D1Bitmap1,
+    floor: ID2D1BitmapBrush1,
+    /// In `motion.overlays` order.
+    overlays: Vec<ID2D1Bitmap1>,
 }
+
+/// How many leading overlays are the ripple rings (opacities `MaterialLayers::ripples`); the one
+/// after them is the source disc. Until the layers are pack data (plan 3, task B2) the Halka
+/// motion decides this.
+const RINGS: usize = 3;
 
 /// The current material and its bitmaps, made lazily on the render thread.
 #[derive(Default)]
 pub(super) struct Material {
     art: Option<Arc<MaterialArt>>,
+    placement: Arc<Placement>,
     bitmaps: Option<Bitmaps>,
     builds: u64,
 }
@@ -77,25 +82,23 @@ fn bitmap(ctx: &ID2D1DeviceContext, pixels: &ArtPixels, dpi: f32) -> Result<ID2D
 }
 
 fn build(ctx: &ID2D1DeviceContext, art: &MaterialArt) -> Result<Bitmaps> {
-    // Every file of a set shares one scale class: the fabric's width over its DIP width.
-    let dpi = f(96.0 * f64::from(art.fabric.width) / FABRIC_W);
-    let fabric = bitmap(ctx, &art.fabric, dpi)?;
+    // Every file of a set shares one scale class: the floor's width over its DIP width (its 1x
+    // file's pixel width).
+    let dpi = f(96.0 * f64::from(art.floor.width) / art.floor_dip_width());
+    let floor = bitmap(ctx, &art.floor, dpi)?;
     let props = D2D1_BITMAP_BRUSH_PROPERTIES1 {
         extendModeX: D2D1_EXTEND_MODE_MIRROR,
         extendModeY: D2D1_EXTEND_MODE_MIRROR,
         interpolationMode: D2D1_INTERPOLATION_MODE_LINEAR,
     };
     // SAFETY: the bitmap and `props` are live for the call.
-    let fabric = unsafe { ctx.CreateBitmapBrush(&fabric, Some(&raw const props), None)? };
-    Ok(Bitmaps {
-        fabric,
-        rings: [
-            bitmap(ctx, &art.rings[0], dpi)?,
-            bitmap(ctx, &art.rings[1], dpi)?,
-            bitmap(ctx, &art.rings[2], dpi)?,
-        ],
-        disc: bitmap(ctx, &art.disc, dpi)?,
-    })
+    let floor = unsafe { ctx.CreateBitmapBrush(&floor, Some(&raw const props), None)? };
+    let overlays = art
+        .overlays
+        .iter()
+        .map(|pixels| bitmap(ctx, pixels, dpi))
+        .collect::<Result<_>>()?;
+    Ok(Bitmaps { floor, overlays })
 }
 
 fn rect(left: f64, top: f64, width: f64, height: f64) -> D2D_RECT_F {
@@ -130,28 +133,36 @@ fn blit(
     }
 }
 
-/// The fabric brush's top-left: the source centre minus the fabric's anchor, snapped to device
+/// The floor brush's top-left: the source centre minus the floor's anchor, snapped to device
 /// pixels.
-fn fabric_origin((sx, sy): (f64, f64), scale: f64) -> (f64, f64) {
-    (
-        snap(sx - FABRIC_ANCHOR.0, scale),
-        snap(sy - FABRIC_ANCHOR.1, scale),
-    )
+fn fabric_origin((sx, sy): (f64, f64), anchor: (f64, f64), scale: f64) -> (f64, f64) {
+    (snap(sx - anchor.0, scale), snap(sy - anchor.1, scale))
+}
+
+/// An overlay's offset from the source centre; `None` for one measured from the bottom edge,
+/// which no pack uses until the edge strip is drawn (plan 3, task B2).
+fn top_at(overlay: &OverlayAt) -> Option<(f64, f64)> {
+    (overlay.from == Edge::Top).then_some((overlay.x, overlay.y))
 }
 
 /// An overlay's top-left, `at` from the source centre, measured from the snapped fabric origin
 /// and not snapped again: the overlays then resample with the fabric's own phase at any scale
 /// (a separate snap moves them up to half a device pixel against the weave at 1.25 or 1.75).
-fn overlay_origin(source: (f64, f64), at: (f64, f64), scale: f64) -> (f64, f64) {
-    let (fx, fy) = fabric_origin(source, scale);
-    (fx + FABRIC_ANCHOR.0 + at.0, fy + FABRIC_ANCHOR.1 + at.1)
+fn overlay_origin(
+    source: (f64, f64),
+    anchor: (f64, f64),
+    at: (f64, f64),
+    scale: f64,
+) -> (f64, f64) {
+    let (fx, fy) = fabric_origin(source, anchor, scale);
+    (fx + anchor.0 + at.0, fy + anchor.1 + at.1)
 }
 
 /// An overlay (a ring or the disc) at `at` from the source centre.
 fn overlay(
     ctx: &ID2D1DeviceContext,
     bitmap: &ID2D1Bitmap1,
-    source: (f64, f64),
+    (source, anchor): ((f64, f64), (f64, f64)),
     at: (f64, f64),
     opacity: f32,
     scale: f64,
@@ -161,14 +172,15 @@ fn overlay(
     }
     // SAFETY: plain getter on a live bitmap.
     let size = unsafe { bitmap.GetSize() };
-    let (left, top) = overlay_origin(source, at, scale);
+    let (left, top) = overlay_origin(source, anchor, at, scale);
     let dest = rect(left, top, f64::from(size.width), f64::from(size.height));
     blit(ctx, bitmap, dest, None, opacity);
 }
 
 impl Material {
     /// Takes the theme's art; a different `Arc` (or `None`) drops the bitmaps of the old one.
-    pub(super) fn set(&mut self, art: Option<Arc<MaterialArt>>) {
+    pub(super) fn set(&mut self, art: Option<Arc<MaterialArt>>, placement: Arc<Placement>) {
+        self.placement = placement;
         let same = match (&self.art, &art) {
             (Some(a), Some(b)) => Arc::ptr_eq(a, b),
             (None, None) => true,
@@ -217,8 +229,10 @@ impl Material {
             return;
         };
         let source = source_point(shape, origin);
+        let anchor = self.placement.anchor;
+        let spots = || b.overlays.iter().zip(&self.placement.overlays);
         if layers.reveal > 0.0 {
-            draw_fabric(ctx, &b.fabric, shape, origin, layers.reveal, scale);
+            draw_fabric(ctx, &b.floor, shape, origin, (anchor, layers.reveal), scale);
         }
         // The rings are pressed into the fabric: under a partial reveal they are clipped to its
         // circle (their rasters carry fabric, which must not show on the black base). Without
@@ -227,16 +241,22 @@ impl Material {
         let shown = layers.ripples.iter().any(|r| *r > 0.0)
             && (!partial || push_reveal(ctx, shape, source, layers.reveal));
         if shown {
-            for (ring, (opacity, at)) in b.rings.iter().zip(layers.ripples.iter().zip(RING_AT)) {
-                overlay(ctx, ring, source, at, *opacity, scale);
+            for ((ring, at), opacity) in spots().take(RINGS).zip(layers.ripples) {
+                if let Some(at) = top_at(at) {
+                    overlay(ctx, ring, (source, anchor), at, opacity, scale);
+                }
             }
             if partial {
                 // SAFETY: pairs the PushLayer of `push_reveal`, inside the frame's BeginDraw.
                 unsafe { ctx.PopLayer() };
             }
         }
-        let disc_at = (DISC_AT.0, DISC_AT.1 - layers.disc_lift);
-        overlay(ctx, &b.disc, source, disc_at, layers.disc, scale);
+        if let Some((disc, at)) = spots().nth(RINGS)
+            && let Some(at) = top_at(at)
+        {
+            let at = (at.0, at.1 - layers.disc_lift);
+            overlay(ctx, disc, (source, anchor), at, layers.disc, scale);
+        }
     }
 }
 
@@ -275,11 +295,11 @@ fn draw_fabric(
     fabric: &ID2D1BitmapBrush1,
     shape: IslandShape,
     origin: (f64, f64),
-    reveal: f64,
+    (anchor, reveal): ((f64, f64), f64),
     scale: f64,
 ) {
     let (sx, sy) = source_point(shape, origin);
-    let (fx, fy) = fabric_origin((sx, sy), scale);
+    let (fx, fy) = fabric_origin((sx, sy), anchor, scale);
     let shift = Matrix3x2::translation(f(fx), f(fy));
     // SAFETY: plain state change and draw calls inside the frame's BeginDraw/EndDraw on a live
     // brush; the transform and shapes are live locals.
@@ -303,15 +323,21 @@ fn draw_fabric(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use plith_core::theme::builtin::BUILTIN;
+    use plith_core::theme::pack::parse_pack;
 
     #[test]
     fn overlays_sit_on_the_fabric_grid_at_any_scale() {
+        let placement = parse_pack(BUILTIN[1].manifest)
+            .expect("halka parses")
+            .placement;
+        let anchor = placement.anchor;
         for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
             for source in [(310.0, 33.0), (310.3, 33.4), (311.7, 34.9)] {
-                let fabric = fabric_origin(source, scale);
-                for at in RING_AT.into_iter().chain([DISC_AT]) {
-                    let o = overlay_origin(source, at, scale);
-                    let want = (FABRIC_ANCHOR.0 + at.0, FABRIC_ANCHOR.1 + at.1);
+                let fabric = fabric_origin(source, anchor, scale);
+                for at in placement.overlays.iter().filter_map(top_at) {
+                    let o = overlay_origin(source, anchor, at, scale);
+                    let want = (anchor.0 + at.0, anchor.1 + at.1);
                     let got = (o.0 - fabric.0, o.1 - fabric.1);
                     assert!(
                         (got.0 - want.0).abs() < 1e-9 && (got.1 - want.1).abs() < 1e-9,

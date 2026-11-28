@@ -8,6 +8,7 @@
 //! zone of the raster floor, at both file scales. Decoded with `plith-media` (WIC), as the app
 //! does.
 
+use plith_core::shapes::{OVERSHOOT, PAGE_MAX_HEIGHT, PAGE_MAX_WIDTH};
 use plith_core::theme::builtin::{BUILTIN, BuiltinPack};
 use plith_core::theme::colour::Rgb;
 use plith_core::theme::pack::{Floor, FlowStyle, Pack, parse_pack};
@@ -74,7 +75,12 @@ fn zone(pack: &Pack, scale: u32, floor: &Floored) -> (u32, u32, u32, u32) {
     let s = scale as f32;
     let (x0, y0) = ((left * s) as u32, (top * s) as u32);
     let rect = (x0, y0, x0 + (wide * s) as u32, y0 + (high * s) as u32);
-    check_rect(rect, floor.width, floor.height);
+    // The bottom edge strip is drawn over the floor: text may not sit in it.
+    let strip = pack
+        .placement
+        .edge_height
+        .map_or(0, |h| (h * f64::from(scale)) as u32);
+    check_rect(rect, floor.width, floor.height.saturating_sub(strip));
     rect
 }
 
@@ -140,6 +146,18 @@ fn floor_png_decodes_at_its_size() {
     assert_eq!((one.width, one.height), (640, 420));
     let two = decode(builtin, "floor-2x");
     assert_eq!((two.width, two.height), (1280, 840));
+}
+
+#[test]
+fn the_largest_island_stays_near_the_floor() {
+    // The floor is cut for its own size; the overshoot passes it by less than its mirror reach
+    // (a mirrored band is never wider than the raster itself). Sizes are the decoded files'.
+    let (w, h) = (PAGE_MAX_WIDTH * OVERSHOOT, PAGE_MAX_HEIGHT * OVERSHOOT);
+    for (pack, builtin) in material_packs() {
+        let floor = decode(builtin, "floor-1x");
+        let (fw, fh) = (f64::from(floor.width), f64::from(floor.height));
+        assert!(w - fw < fw && h - fh < fh, "{}: {fw} x {fh}", pack.id);
+    }
 }
 
 #[test]

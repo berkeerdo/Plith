@@ -68,11 +68,8 @@ fn halka() -> ThemePaint {
 fn halka_files(files: &str) -> ThemePaint {
     let pack = halka_pack();
     let get = |base: &str| decode(pack, &format!("{base}-{files}"));
-    let art = MaterialArt {
-        fabric: get("floor"),
-        rings: [get("ring-1"), get("ring-2"), get("ring-3")],
-        disc: get("disc"),
-    };
+    let overlays = ["ring-1", "ring-2", "ring-3", "disc"].map(get).to_vec();
+    let art = MaterialArt::without_edge(get("floor"), overlays, u32::from(files == "2x") + 1);
     let id = ThemeId::parse("halka").expect("id");
     let resolved = Registry::builtin().resolve(
         &id,
@@ -83,7 +80,8 @@ fn halka_files(files: &str) -> ThemePaint {
         },
     );
     assert!(resolved.material, "halka draws a material");
-    ThemePaint::new(id, resolved.open, resolved.collapsed, Some(Arc::new(art)))
+    let paint = ThemePaint::new(id, resolved.open, resolved.collapsed, Some(Arc::new(art)));
+    paint.with_pack(&parse_pack(pack.manifest).expect("parses"))
 }
 
 /// The pack's measured mean fabric colour.

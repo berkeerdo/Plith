@@ -51,11 +51,8 @@ fn pixels(id: u64) -> Arc<ArtPixels> {
 
 /// A Halka paint with stand-in pictures: the fake painter never draws them.
 fn halka() -> ThemePaint {
-    let art = MaterialArt {
-        fabric: pixels(1),
-        rings: [pixels(2), pixels(3), pixels(4)],
-        disc: pixels(5),
-    };
+    let overlays = (2..=5).map(pixels).collect();
+    let art = MaterialArt::without_edge(pixels(1), overlays, 1);
     let id = ThemeId::parse("halka").expect("id");
     ThemePaint::new(
         id,

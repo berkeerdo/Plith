@@ -122,23 +122,24 @@ fn halka_paint(scale: f64) -> Result<ThemePaint, Error> {
     let pack = halka_pack()?;
     let suffix = if scale >= 1.5 { "2x" } else { "1x" };
     let get = |base: &str| decode(pack, &format!("{base}-{suffix}"));
-    let art = MaterialArt {
-        fabric: get("floor")?,
-        rings: [get("ring-1")?, get("ring-2")?, get("ring-3")?],
-        disc: get("disc")?,
-    };
+    let overlays = ["ring-1", "ring-2", "ring-3", "disc"]
+        .into_iter()
+        .map(get)
+        .collect::<Result<Vec<_>, _>>()?;
+    let art = MaterialArt::without_edge(get("floor")?, overlays, u32::from(suffix == "2x") + 1);
     let picks = Picks {
         accent: None,
         floor: None,
         windows_accent: None,
     };
     let resolved = Registry::builtin().resolve(&halka_id(), picks);
-    Ok(ThemePaint::new(
+    let paint = ThemePaint::new(
         halka_id(),
         resolved.open,
         resolved.collapsed,
         Some(Arc::new(art)),
-    ))
+    );
+    Ok(paint.with_pack(&parse_pack(pack.manifest).map_err(|e| e.to_string())?))
 }
 
 /// Paints one shot at its own size; returns the rows and the pixel size.

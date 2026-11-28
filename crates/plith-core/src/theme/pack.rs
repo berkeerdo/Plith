@@ -7,6 +7,9 @@ use super::colour::{Backdrop, Rgb, worst_contrast};
 use parse::{Fields, LANGS};
 
 mod parse;
+mod placement;
+
+pub use placement::{Edge, OverlayAt, Placement};
 
 /// The most swatches a pack may suggest.
 const MAX_SWATCHES: usize = 6;
@@ -146,6 +149,8 @@ pub struct Pack {
     pub text_zone: Option<[f32; 4]>,
     /// The open motion.
     pub signature: Signature,
+    /// Where the floor's anchor, the edge strip and the overlays land.
+    pub placement: Placement,
     /// Overlay raster names the signature uses.
     pub overlays: Vec<String>,
     /// Whether the floor is dark.
@@ -223,6 +228,11 @@ pub fn parse_pack(text: &str) -> Result<Pack, PackError> {
         Some(dark) => dark,
         None => floor_luminance(&open.floor) < DARK_LUMINANCE,
     };
+    let overlays: Vec<String> = fields
+        .list("motion.overlays")?
+        .map(|items| items.into_iter().map(str::to_owned).collect())
+        .unwrap_or_default();
+    let placement = placement::read(&fields, &open.floor, &overlays)?;
     let pack = Pack {
         id: id.to_owned(),
         name: name.to_owned(),
@@ -237,10 +247,8 @@ pub fn parse_pack(text: &str) -> Result<Pack, PackError> {
         swatches: swatches(&fields)?,
         text_zone: text_zone(&fields)?,
         signature: signature(&fields)?,
-        overlays: fields
-            .list("motion.overlays")?
-            .map(|items| items.into_iter().map(str::to_owned).collect())
-            .unwrap_or_default(),
+        placement,
+        overlays,
         dark,
     };
     check_contrast(&pack)?;

@@ -139,11 +139,12 @@ impl Painter {
             open,
             collapsed,
             material,
+            placement,
             ..
         } = paint;
         self.open = open;
         self.collapsed = collapsed;
-        self.material.set(material);
+        self.material.set(material, placement);
     }
 
     /// The palette a cache slot draws in: the pill's collapsed one, else the open one.

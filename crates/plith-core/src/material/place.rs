@@ -1,19 +1,10 @@
-//! Where the Halka rasters land on the island (`docs/design/themes/halka/README.md`): every
-//! picture is placed relative to the source centre, which sits at `(width / 2, 33)` DIP of the
-//! island. All values are DIP; the files' pixel sizes are these times their scale class.
+//! The source centre of the material island, which sits at `(width / 2, 33)` DIP of the island.
+//! Where each pack's pictures land relative to it is pack data (`theme::pack::Placement`).
 
 use crate::geometry::IslandShape;
 
 /// The source centre's height below the island's top edge.
 pub const SOURCE_Y: f64 = 33.0;
-/// The fabric's DIP width (its 1x file is this many pixels wide).
-pub const FABRIC_W: f64 = 640.0;
-/// The source centre inside the fabric raster.
-pub const FABRIC_ANCHOR: (f64, f64) = (320.0, 33.23);
-/// The top-left of each ripple ring relative to the source centre, innermost first.
-pub const RING_AT: [(f64, f64); 3] = [(-109.0, -8.23), (-149.0, 21.77), (-177.0, 61.77)];
-/// The top-left of the source disc relative to the source centre, before its lift.
-pub const DISC_AT: (f64, f64) = (-69.0, -33.23);
 
 /// The source centre of an island of `shape` whose top-left is `origin`.
 #[must_use]
@@ -33,7 +24,7 @@ pub fn reveal_radius(shape: IslandShape, reveal: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shapes::{OVERSHOOT, PAGE_MAX_HEIGHT, PAGE_MAX_WIDTH, REST, REST_HIDDEN};
+    use crate::shapes::{REST, REST_HIDDEN};
 
     fn shape(width: f64, height: f64) -> IslandShape {
         IslandShape {
@@ -61,13 +52,5 @@ mod tests {
         // The source is 33 below the top: the top corners are the far ones at a 3 DIP sliver.
         let r = reveal_radius(REST_HIDDEN, 1.0);
         assert!((r - 100.0_f64.hypot(33.0)).abs() < 1e-9);
-    }
-
-    #[test]
-    fn the_largest_island_stays_near_the_fabric() {
-        // The fabric is cut for 640 x 420; the overshoot passes it by less than its mirror
-        // reach (a mirrored band is never wider than the raster itself).
-        let (w, h) = (PAGE_MAX_WIDTH * OVERSHOOT, PAGE_MAX_HEIGHT * OVERSHOOT);
-        assert!(w - FABRIC_W < FABRIC_W && h - 420.0 < 420.0);
     }
 }
