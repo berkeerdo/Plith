@@ -8,6 +8,7 @@ pub(crate) use scroll::fade_brush;
 
 use crate::list::ListKit;
 use crate::paint::f;
+use crate::punch::{self, PITCH, holes_along};
 use crate::text::TextSystem;
 use plith_core::ambient::LiveValues;
 use plith_core::draw::{DisplayList, Ink, LiveNode, Node, Rect, SeekTimeline, StationMark, Trim};
@@ -96,7 +97,11 @@ fn meter(ctx: &ID2D1DeviceContext, kit: &ListKit, rect: Rect, peak: f32, palette
         w: rect.w * f64::from(peak.clamp(0.0, 1.0)),
         ..rect
     };
-    kit.fill(ctx, level, 0.0, palette.flow);
+    if kit.punch {
+        punch::draw(ctx, kit, holes_along(level, PITCH), palette.ink);
+    } else {
+        kit.fill(ctx, level, 0.0, palette.flow);
+    }
 }
 
 /// The mock's trace: a 1 DIP faint-track baseline 1 DIP inside the bottom of `rect`, and the
@@ -134,6 +139,14 @@ fn trace(ctx: &ID2D1DeviceContext, kit: &ListKit, rect: Rect, samples: &[f32], p
             Y: f(bottom - f64::from(v.clamp(0.0, 1.0)) * swing),
         }
     };
+    if kit.punch {
+        let holes = samples.iter().enumerate().map(|(i, v)| {
+            let p = at(i, *v);
+            (f64::from(p.X), f64::from(p.Y), f64::from(TRACE_W))
+        });
+        punch::draw(ctx, kit, holes, palette.ink);
+        return;
+    }
     kit.set_ink(palette.faint);
     for (i, pair) in samples.windows(2).enumerate() {
         // SAFETY: a draw call inside the frame's BeginDraw/EndDraw.
@@ -161,6 +174,18 @@ fn seek(
     let played = timeline.fraction_at(live.now);
     let y = rect.y + rect.h / 2.0;
     let head = rect.x + rect.w * played;
+    if kit.punch && ink == Ink::Flow {
+        let played = Rect {
+            y: y - f64::from(SEEK_W) / 2.0,
+            w: head - rect.x,
+            h: f64::from(SEEK_W),
+            ..rect
+        };
+        punch::draw(ctx, kit, holes_along(played, PITCH), palette.ink);
+        let hole = std::iter::once(punch::station_hole(head, y));
+        punch::draw(ctx, kit, hole, palette.ink);
+        return;
+    }
     let ink = palette.resolve(ink);
     if head > rect.x {
         kit.set_ink(ink);

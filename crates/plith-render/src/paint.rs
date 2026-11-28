@@ -132,10 +132,10 @@ impl Painter {
         })
     }
 
-    /// Switches the theme: the page and pill bitmaps are redrawn on their next use, the
-    /// material's bitmaps are made on the next frame (and dropped for a plain theme).
+    /// Switches the theme: page, pill and material bitmaps are redrawn when next used.
     #[allow(clippy::needless_pass_by_value)] // the public API takes the paint the app built
     pub fn set_theme(&mut self, paint: ThemePaint) {
+        self.kit.punch = crate::punch::is_punch(&paint);
         self.open = paint.open();
         self.collapsed = paint.collapsed();
         self.material.set(&paint);
