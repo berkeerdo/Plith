@@ -6,9 +6,9 @@
 //! apart along the long axis; a station is one 6 DIP hole. No row allocates: the holes are
 //! iterators, and the live nodes draw them every frame.
 
-use crate::list::ListKit;
+use crate::list::{ListKit, floor_at};
 use crate::paint::f;
-use plith_core::draw::{Ink, Node, Rect};
+use plith_core::draw::{Ink, Node, Rect, StationMark};
 use plith_core::material::art::ThemePaint;
 use plith_core::theme::Palette;
 use plith_core::theme::pack::FlowStyle;
@@ -25,6 +25,8 @@ pub(crate) const PITCH: f64 = 5.0;
 const MAX_HOLE: f64 = 3.0;
 /// The diameter of a station's one hole, in DIP.
 const STATION_HOLE: f64 = 6.0;
+/// The diameter of the open centre of a hollow station, in DIP.
+const OPEN_CENTRE: f64 = 2.0;
 
 /// One hole: centre x, centre y, radius.
 pub(crate) type Hole = (f64, f64, f64);
@@ -128,12 +130,13 @@ pub(crate) fn draw(
 }
 
 /// Draws `node` as holes when the kit punches and the node is a flow-ink fill, stroke or
-/// station; false (nothing drawn) otherwise, so the caller draws it as usual.
+/// station; false (nothing drawn) otherwise. A dashed stroke punches in the muted ink; a hollow
+/// station is a ring (its 2 DIP centre in the floor colour at its height, `height` the list's).
 pub(crate) fn draw_node(
     ctx: &ID2D1DeviceContext,
     kit: &ListKit,
     node: &Node,
-    palette: &Palette,
+    (palette, height): (&Palette, f64),
 ) -> bool {
     if !kit.punch {
         return false;
@@ -149,23 +152,27 @@ pub(crate) fn draw_node(
             points,
             width,
             ink: Ink::Flow,
-            ..
+            dashed,
         } => {
+            let rgba = if *dashed { palette.muted } else { rgba };
             for pair in points.windows(2) {
-                draw(
-                    ctx,
-                    kit,
-                    holes_between(pair[0], pair[1], *width, PITCH),
-                    rgba,
-                );
+                let holes = holes_between(pair[0], pair[1], *width, PITCH);
+                draw(ctx, kit, holes, rgba);
             }
         }
         Node::Station {
             x,
             y,
+            mark,
             ink: Ink::Flow,
-            ..
-        } => draw(ctx, kit, std::iter::once(station_hole(*x, *y)), rgba),
+        } => {
+            draw(ctx, kit, std::iter::once(station_hole(*x, *y)), rgba);
+            if *mark == StationMark::Hollow {
+                let floor = floor_at(palette, *y / height);
+                let open = (*x, *y, OPEN_CENTRE / 2.0);
+                draw(ctx, kit, std::iter::once(open), floor);
+            }
+        }
         _ => return false,
     }
     true

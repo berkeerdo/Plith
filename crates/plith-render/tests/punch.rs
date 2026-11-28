@@ -360,3 +360,93 @@ fn fill_style_unchanged() {
         "fill pixels moved (plain, halka)"
     );
 }
+
+#[test]
+fn a_flow_style_change_alone_redraws_the_pages() {
+    // Same palettes, same frame, same list: only the flow style differs between the renders.
+    let line = Node::Stroke {
+        points: vec![(20.0, 70.0), (120.0, 70.0)],
+        width: 2.0,
+        ink: Ink::Flow,
+        dashed: false,
+    };
+    let f = frame(vec![line], LiveValues::default());
+    com();
+    let text = TextSystem::new().expect("text system");
+    let mut off = Offscreen::new(W, H, 1.0, Palette::default(), text).expect("offscreen");
+    off.set_theme(paint(FlowStyle::Fill));
+    let filled = off.render(&f).expect("render");
+    let p = paint(FlowStyle::Fill).open();
+    near(
+        pixel(&filled, 25, 69),
+        bgra(p.flow),
+        3,
+        "the fill style draws a line",
+    );
+    off.set_theme(paint(FlowStyle::Punch));
+    let holes = off.render(&f).expect("render");
+    near(
+        pixel(&holes, 25, 69),
+        floor(&holes),
+        3,
+        "between holes after the switch",
+    );
+    near(
+        pixel(&holes, 22, 69),
+        bgra(p.ink),
+        3,
+        "a hole after the switch",
+    );
+    off.set_theme(paint(FlowStyle::Fill));
+    let back = off.render(&f).expect("render");
+    near(
+        pixel(&back, 25, 69),
+        bgra(p.flow),
+        3,
+        "the line again after switching back",
+    );
+}
+
+#[test]
+fn punch_hollow_station_is_a_ring_and_dashed_is_muted() {
+    let station = |x, mark| Node::Station {
+        x,
+        y: 60.5,
+        mark,
+        ink: Ink::Flow,
+    };
+    let stroke = |y, dashed| Node::Stroke {
+        points: vec![(20.0, y), (120.0, y)],
+        width: 2.0,
+        ink: Ink::Flow,
+        dashed,
+    };
+    let nodes = vec![
+        station(200.5, StationMark::Hollow),
+        station(260.5, StationMark::Filled),
+        stroke(100.0, true),
+        stroke(120.0, false),
+    ];
+    let (buf, p) = punched(&frame(nodes, LiveValues::default()));
+    assert_ne!(
+        bgra(p.muted),
+        bgra(p.ink),
+        "the test needs muted apart from ink"
+    );
+    // Ring: the hole around an open 2 DIP centre in the floor colour at that height.
+    let t = 60.5 / 140.0;
+    let mix = |i: usize| p.floor[i] + (p.floor_high[i] - p.floor[i]) * t;
+    let open = bgra([mix(0), mix(1), mix(2), 1.0]);
+    near(pixel(&buf, 198, 60), bgra(p.ink), 3, "ring, left side");
+    near(pixel(&buf, 202, 60), bgra(p.ink), 3, "ring, right side");
+    near(pixel(&buf, 200, 60), open, 3, "hollow centre is open");
+    near(
+        pixel(&buf, 260, 60),
+        bgra(p.ink),
+        3,
+        "filled centre is punched",
+    );
+    // Dashed holes are muted, solid ones primary.
+    near(pixel(&buf, 22, 99), bgra(p.muted), 3, "dashed hole");
+    near(pixel(&buf, 22, 119), bgra(p.ink), 3, "solid hole");
+}

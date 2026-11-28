@@ -404,7 +404,7 @@ pub(crate) fn draw_list(
     let palette = env.palette;
     let mut missing = Vec::new();
     for node in &list.nodes {
-        if punch::draw_node(ctx, kit, node, palette) {
+        if punch::draw_node(ctx, kit, node, (palette, list.size.1)) {
             continue;
         }
         match node {
