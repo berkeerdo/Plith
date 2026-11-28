@@ -3,7 +3,7 @@
 
 use super::super::expanded;
 use super::super::harness::*;
-use super::{brisk, brisk_with, calls_to_open, halka_at_rest, in_halka};
+use super::{brisk, brisk_with, calls_to_open, halka_at_rest, in_halka, ripples};
 use crate::paint::PaintFrame;
 use plith_core::scene::Scene;
 use plith_core::spring::Spring;
@@ -15,7 +15,7 @@ use plith_core::tuning::BRISK;
 const MAX_LAG_MS: f64 = 320.0;
 
 fn ripples_show(frame: &PaintFrame) -> bool {
-    frame.material.ripples.iter().any(|r| *r > 0.0)
+    ripples(&frame.material).iter().any(|r| *r > 0.0)
 }
 
 /// Asserts that no frame shows a ripple and page content together.
@@ -24,7 +24,7 @@ fn assert_apart(frames: &[PaintFrame]) {
         assert!(
             !(ripples_show(f) && f.content_opacity > 0.0),
             "frame {i}: ripples {:?} with content {}",
-            f.material.ripples,
+            ripples(&f.material),
             f.content_opacity
         );
     }

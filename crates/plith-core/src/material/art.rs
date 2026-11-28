@@ -84,33 +84,41 @@ impl ThemePaint {
         }
     }
 
-    /// The pack `drawn`, the two palettes of a resolved theme and its pictures (`None` for a
-    /// plain theme).
+    /// A colour theme `drawn` with the two palettes of a resolved theme: no material, so
+    /// nothing to place.
     #[must_use]
-    pub fn new(
-        drawn: ThemeId,
-        open: Palette,
-        collapsed: Palette,
-        material: Option<Arc<MaterialArt>>,
-    ) -> Self {
+    pub fn colour(drawn: ThemeId, open: Palette, collapsed: Palette) -> Self {
         Self {
             drawn,
             open,
             collapsed,
-            material,
+            material: None,
             placement: Arc::default(),
             signature: Signature::Still,
             flow_style: FlowStyle::Fill,
         }
     }
 
-    /// This paint with the placement, signature and flow style of `pack`.
+    /// A material theme: the pack `drawn`, the two palettes of a resolved theme, its pictures
+    /// and the placement, signature and flow style of `pack`. A material paint cannot be made
+    /// without its pack, so it never lands at a missing anchor.
     #[must_use]
-    pub fn with_pack(mut self, pack: &Pack) -> Self {
-        self.placement = Arc::new(pack.placement.clone());
-        self.signature = pack.signature;
-        self.flow_style = pack.flow_style;
-        self
+    pub fn material(
+        drawn: ThemeId,
+        open: Palette,
+        collapsed: Palette,
+        art: Arc<MaterialArt>,
+        pack: &Pack,
+    ) -> Self {
+        Self {
+            drawn,
+            open,
+            collapsed,
+            material: Some(art),
+            placement: Arc::new(pack.placement.clone()),
+            signature: pack.signature,
+            flow_style: pack.flow_style,
+        }
     }
 }
 
@@ -118,6 +126,8 @@ impl ThemePaint {
 mod tests {
     use super::*;
     use crate::draw::ArtId;
+    use crate::theme::builtin::BUILTIN;
+    use crate::theme::pack::parse_pack;
 
     fn pixels(id: u64) -> Arc<ArtPixels> {
         Arc::new(ArtPixels {
@@ -145,13 +155,20 @@ mod tests {
             scale_class: 1,
         });
         let halka = ThemeId::parse("halka").expect("id");
-        let paint = ThemePaint::new(
+        let pack = parse_pack(BUILTIN[1].manifest).expect("halka parses");
+        let paint = ThemePaint::material(
             halka.clone(),
             Palette::default(),
             Palette::setup(),
-            Some(Arc::clone(&art)),
+            Arc::clone(&art),
+            &pack,
         );
         assert_eq!(paint.drawn, halka);
+        assert_eq!(
+            *paint.placement, pack.placement,
+            "placement is part of construction"
+        );
+        assert_eq!(paint.signature, Signature::Rings);
         assert!(Arc::ptr_eq(paint.material.as_ref().unwrap(), &art));
         assert_ne!(paint.open, paint.collapsed);
     }

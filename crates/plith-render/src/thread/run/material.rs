@@ -11,13 +11,14 @@ use plith_core::material::art::ThemePaint;
 use plith_core::material::{MaterialLayers, MaterialMotion, MorphLine};
 use plith_core::scene::Scene;
 use plith_core::shapes::{PAGES, REST};
+use plith_core::theme::pack::Signature;
 
-/// The timeline at rest for `scene`: open when it is expanded, collapsed otherwise.
-pub(super) fn material_at_rest(scene: Scene) -> MaterialMotion {
+/// The timeline of `sig` at rest for `scene`: open when it is expanded, collapsed otherwise.
+pub(super) fn material_at_rest(scene: Scene, sig: Signature) -> MaterialMotion {
     if scene.expanded {
-        MaterialMotion::open()
+        MaterialMotion::open(sig)
     } else {
-        MaterialMotion::new()
+        MaterialMotion::new(sig)
     }
 }
 
@@ -72,7 +73,7 @@ where
 
     /// Puts the timeline at rest for `scene` (a snap: no motion).
     pub(super) fn snap_material(&mut self, scene: Scene) {
-        self.material = material_at_rest(scene);
+        self.material = material_at_rest(scene, self.material.signature());
         self.morph = morph_at_rest(scene);
     }
 
@@ -115,10 +116,13 @@ where
         !self.has_material || self.material.is_settled(self.now_ms(), self.morph_now())
     }
 
-    /// Notes the theme the painter is about to draw: its id for the motion line and whether it
-    /// has a material.
+    /// Notes the theme the painter is about to draw: its id for the motion line, whether it
+    /// has a material and its signature (a new one starts from its rest, never mid-timeline).
     pub(super) fn note_theme(&mut self, paint: &ThemePaint) {
         self.theme.clone_from(&paint.drawn);
         self.has_material = paint.material.is_some();
+        if paint.signature != self.material.signature() {
+            self.material.set_signature(paint.signature);
+        }
     }
 }

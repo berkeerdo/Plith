@@ -11,8 +11,8 @@ use plith_core::ambient::LiveValues;
 use plith_core::draw::{ArtId, ArtPixels, DisplayList, Ink, Node, PageContent, Rect, StationMark};
 use plith_core::geometry::IslandShape;
 use plith_core::lang::Lang;
-use plith_core::material::MaterialLayers;
 use plith_core::material::art::{MaterialArt, ThemePaint};
+use plith_core::material::{MaterialLayers, Overlay, Reveal};
 use plith_core::page::{PageLayer, PageLayers};
 use plith_core::pages::PageId;
 use plith_core::pages::audio::{PickMode, audio_page, audio_view};
@@ -80,8 +80,39 @@ fn halka_files(files: &str) -> ThemePaint {
         },
     );
     assert!(resolved.material, "halka draws a material");
-    let paint = ThemePaint::new(id, resolved.open, resolved.collapsed, Some(Arc::new(art)));
-    paint.with_pack(&parse_pack(pack.manifest).expect("parses"))
+    let parsed = parse_pack(pack.manifest).expect("parses");
+    ThemePaint::material(
+        id,
+        resolved.open,
+        resolved.collapsed,
+        Arc::new(art),
+        &parsed,
+    )
+}
+
+/// Halka layers by role: the reveal, the three rings, the disc (opacity, lift up in DIP) and
+/// the pill.
+fn halka_layers(
+    reveal: f64,
+    rings: [f32; 3],
+    (disc, lift): (f32, f64),
+    pill: f32,
+) -> MaterialLayers {
+    let ring = |alpha| Overlay { alpha, dy: 0.0 };
+    MaterialLayers {
+        reveal: Reveal::of(reveal),
+        overlays: [
+            ring(rings[0]),
+            ring(rings[1]),
+            ring(rings[2]),
+            Overlay {
+                alpha: disc,
+                dy: -lift,
+            },
+        ],
+        floor_dx: 0.0,
+        pill,
+    }
 }
 
 /// The pack's measured mean fabric colour.
@@ -386,13 +417,7 @@ fn a_ring_shows_only_inside_the_reveal() {
     let (w, h) = px_size(shape);
     let mut off = offscreen(w, h);
     off.set_theme(halka());
-    let layers = MaterialLayers {
-        reveal: 0.49,
-        ripples: [0.8, 0.0, 0.0],
-        disc: 0.0,
-        disc_lift: 0.0,
-        pill: 0.0,
-    };
+    let layers = halka_layers(0.49, [0.8, 0.0, 0.0], (0.0, 0.0), 0.0);
     let buf = off
         .render(&frame(shape, PageContent::empty(), 0.0, layers))
         .unwrap();
@@ -639,13 +664,7 @@ fn the_disc_and_rings_draw_while_a_motion_runs() {
             MaterialLayers::OPEN,
         ))
         .unwrap();
-    let pressed = MaterialLayers {
-        reveal: 1.0,
-        ripples: [1.0; 3],
-        disc: 1.0,
-        disc_lift: 0.0,
-        pill: 0.0,
-    };
+    let pressed = halka_layers(1.0, [1.0; 3], (1.0, 0.0), 0.0);
     let buf = off
         .render(&frame(shape, PageContent::empty(), 1.0, pressed))
         .unwrap();
@@ -671,7 +690,7 @@ fn a_partial_reveal_is_a_circle_from_the_source() {
     let mut off = offscreen(w, h);
     off.set_theme(halka());
     let layers = MaterialLayers {
-        reveal: 0.3,
+        reveal: Reveal::Circle(0.3),
         ..MaterialLayers::OPEN
     };
     let buf = off
@@ -702,13 +721,7 @@ fn halka_mid_expand_is_opaque() {
     let mut off = offscreen(w, h);
     off.set_theme(halka());
     // About 0.40 of the morph: the pill gone, the reveal short of the far corner.
-    let layers = MaterialLayers {
-        reveal: 0.4 / 0.55,
-        ripples: [1.0, 0.5, 0.0],
-        disc: 1.0,
-        disc_lift: 5.0,
-        pill: 0.0,
-    };
+    let layers = halka_layers(0.4 / 0.55, [1.0, 0.5, 0.0], (1.0, 5.0), 0.0);
     let buf = off
         .render(&frame(shape, PageContent::empty(), 0.0, layers))
         .unwrap();

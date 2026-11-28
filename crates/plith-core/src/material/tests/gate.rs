@@ -42,7 +42,7 @@ fn content_waits_for_the_ripples_in_a_brisk_expand() {
     let mut opened_at = None;
     for (now, progress) in brisk_curve() {
         m.advance(now, progress);
-        let ripples = m.layers(now, progress).ripples;
+        let ripples = m.layers(now, progress).ripples();
         pressed |= ripples.iter().all(|r| *r >= 1.0);
         if max(ripples) > 0.0 {
             assert!(!m.content_gate(), "gate open with ripples at {now:.1} ms");
@@ -70,15 +70,15 @@ fn the_gate_opens_when_hold_and_fade_end() {
     at(&mut m, 100.0 + HOLD_MS + FADE_MS - 1.0, 1.0);
     assert!(!m.content_gate(), "still fading");
     let l = at(&mut m, 100.0 + HOLD_MS + FADE_MS, 1.0);
-    assert_eq!(l.ripples, [0.0; 3]);
+    assert_eq!(l.ripples(), [0.0; 3]);
     assert!(m.content_gate());
     assert!(m.is_settled(100.0 + HOLD_MS + FADE_MS, 1.0));
 }
 
 #[test]
 fn the_gate_is_open_at_rest_and_through_a_page_switch() {
-    assert!(MaterialMotion::open().content_gate());
-    let mut m = MaterialMotion::open();
+    assert!(MaterialMotion::open(Signature::Rings).content_gate());
+    let mut m = MaterialMotion::open(Signature::Rings);
     m.expand(10.0, 1.0);
     m.advance(10.0, 1.0);
     assert!(m.content_gate(), "a page switch keeps the content");
@@ -86,7 +86,7 @@ fn the_gate_is_open_at_rest_and_through_a_page_switch() {
 
 #[test]
 fn a_replay_closes_the_gate_until_its_ripples_are_gone() {
-    let mut m = MaterialMotion::open();
+    let mut m = MaterialMotion::open(Signature::Rings);
     m.collapse(0.0);
     m.expand(1000.0, 0.02);
     m.advance(1000.0, 0.02);
@@ -100,7 +100,7 @@ fn a_replay_closes_the_gate_until_its_ripples_are_gone() {
 #[test]
 fn a_reopen_without_replay_opens_once_the_collapse_ripples_are_gone() {
     // From open at rest: no ripples to wait for.
-    let mut m = MaterialMotion::open();
+    let mut m = MaterialMotion::open(Signature::Rings);
     m.collapse(0.0);
     m.expand(100.0, 0.5);
     assert!(m.content_gate(), "nothing to wait for");
@@ -109,9 +109,9 @@ fn a_reopen_without_replay_opens_once_the_collapse_ripples_are_gone() {
     m.collapse(120.0);
     m.expand(130.0, 0.5);
     let l = at(&mut m, 140.0, 0.6);
-    assert!(max(l.ripples) > 0.0 && !m.content_gate());
+    assert!(max(l.ripples()) > 0.0 && !m.content_gate());
     let done = 120.0 + 2.0 * RISE_STEP_MS + RISE_MS;
-    assert_eq!(at(&mut m, done, 1.0).ripples, [0.0; 3]);
+    assert_eq!(at(&mut m, done, 1.0).ripples(), [0.0; 3]);
     assert!(m.content_gate());
 }
 
@@ -123,7 +123,7 @@ fn the_collapse_keeps_its_timing() {
     m.collapse(100.0);
     let l = at(&mut m, 100.0 + RISE_MS / 2.0, 0.5);
     assert!(
-        (l.ripples[2] - 0.5).abs() < 0.01,
+        (l.ripples()[2] - 0.5).abs() < 0.01,
         "ripple 3 half way: {l:?}"
     );
 }

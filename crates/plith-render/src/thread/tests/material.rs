@@ -12,6 +12,8 @@ use plith_core::material::{FADE_MS, HOLD_MS, MaterialLayers};
 use plith_core::motion::MotionKind;
 use plith_core::scene::{Scene, Suppression};
 use plith_core::theme::Palette;
+use plith_core::theme::builtin::BUILTIN;
+use plith_core::theme::pack::parse_pack;
 use plith_core::theme::registry::ThemeId;
 use plith_core::tuning::BRISK;
 use std::sync::Arc;
@@ -54,23 +56,28 @@ fn halka() -> ThemePaint {
     let overlays = (2..=5).map(pixels).collect();
     let art = MaterialArt::without_edge(pixels(1), overlays, 1);
     let id = ThemeId::parse("halka").expect("id");
-    ThemePaint::new(
+    let pack = parse_pack(BUILTIN[1].manifest).expect("halka parses");
+    ThemePaint::material(
         id,
         Palette::default(),
         Palette::default(),
-        Some(Arc::new(art)),
+        Arc::new(art),
+        &pack,
     )
 }
 
+/// The three ring opacities of a Halka frame.
+fn ripples(l: &MaterialLayers) -> [f32; 3] {
+    [0, 1, 2].map(|k| l.overlays[k].alpha)
+}
+
 fn assert_layers(got: MaterialLayers, want: MaterialLayers, what: &str) {
-    let close = (got.reveal - want.reveal).abs() < 1e-3
+    let close = (got.reveal.fraction() - want.reveal.fraction()).abs() < 1e-3
         && got
-            .ripples
+            .overlays
             .iter()
-            .zip(want.ripples)
-            .all(|(a, b)| (a - b).abs() < 1e-3)
-        && (got.disc - want.disc).abs() < 1e-3
-        && (got.disc_lift - want.disc_lift).abs() < 1e-2
+            .zip(want.overlays)
+            .all(|(a, b)| (a.alpha - b.alpha).abs() < 1e-3 && (a.dy - b.dy).abs() < 1e-2)
         && (got.pill - want.pill).abs() < 1e-3;
     assert!(close, "{what}: got {got:?}, want {want:?}");
 }
@@ -79,7 +86,7 @@ fn assert_layers(got: MaterialLayers, want: MaterialLayers, what: &str) {
 fn assert_no_jump(frames: &[PaintFrame]) {
     for (i, pair) in frames.windows(2).enumerate() {
         let (a, b) = (pair[0].material, pair[1].material);
-        let reveal = (a.reveal - b.reveal).abs();
+        let reveal = (a.reveal.fraction() - b.reveal.fraction()).abs();
         let pill = f64::from((a.pill - b.pill).abs());
         assert!(
             reveal < STEP && pill < STEP,
@@ -159,7 +166,7 @@ fn halka_expand_is_not_settled_until_ripples_end() {
     assert!(open.to_string().ends_with("; theme halka"), "{open}");
     let (frames, calls) = (run.frames(), run.calls_at());
     let pressed = (before..frames.len())
-        .find(|&i| frames[i].material.ripples.iter().all(|r| *r >= 1.0))
+        .find(|&i| ripples(&frames[i].material).iter().all(|r| *r >= 1.0))
         .expect("all three ripples pressed at once");
     // The fake clock starts at 0 with the expand: call k is at k periods.
     let ms = |i: usize| f64::from(u32::try_from(calls[i]).unwrap()) * PERIOD * 1000.0;
@@ -171,13 +178,13 @@ fn halka_expand_is_not_settled_until_ripples_end() {
     );
     let motion = &frames[before..];
     for pair in motion[..pressed - before].windows(2) {
-        let (a, b) = (pair[0].material.ripples, pair[1].material.ripples);
+        let (a, b) = (ripples(&pair[0].material), ripples(&pair[1].material));
         assert!(a.iter().zip(b).all(|(x, y)| y >= *x), "a press came out");
     }
     assert!(
         motion
             .iter()
-            .any(|f| f.material.pill < 1.0 && f.material.disc > 0.5),
+            .any(|f| f.material.pill < 1.0 && f.material.overlays[3].alpha > 0.5),
         "the disc shows as the pill fades"
     );
     assert_layers(last(&frames), MaterialLayers::OPEN, "open at rest");
@@ -210,7 +217,9 @@ fn a_collapse_interrupting_an_expand_moves_on_from_where_it_is() {
     assert_eq!(report.retargets, 1, "{report}");
     let frames = run.frames();
     assert!(
-        frames[before..].iter().any(|f| f.material.ripples[0] > 0.0),
+        frames[before..]
+            .iter()
+            .any(|f| f.material.overlays[0].alpha > 0.0),
         "the expand had pressed a ripple before the collapse"
     );
     assert_no_jump(&frames[before..]);

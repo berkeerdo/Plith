@@ -9,10 +9,10 @@
 use super::{f, push_clip, snap};
 use plith_core::draw::ArtPixels;
 use plith_core::geometry::IslandShape;
-use plith_core::material::MaterialLayers;
-use plith_core::material::art::MaterialArt;
+use plith_core::material::art::{MaterialArt, ThemePaint};
 use plith_core::material::place::{reveal_radius, source_point};
-use plith_core::theme::pack::{Edge, OverlayAt, Placement};
+use plith_core::material::{MaterialLayers, Reveal};
+use plith_core::theme::pack::{Edge, OverlayAt, Placement, Signature};
 use std::sync::Arc;
 use windows::Win32::Foundation::E_INVALIDARG;
 use windows::Win32::Graphics::Direct2D::Common::{
@@ -34,16 +34,12 @@ struct Bitmaps {
     overlays: Vec<ID2D1Bitmap1>,
 }
 
-/// How many leading overlays are the ripple rings (opacities `MaterialLayers::ripples`); the one
-/// after them is the source disc. Until the layers are pack data (plan 3, task B2) the Halka
-/// motion decides this.
-const RINGS: usize = 3;
-
 /// The current material and its bitmaps, made lazily on the render thread.
 #[derive(Default)]
 pub(super) struct Material {
     art: Option<Arc<MaterialArt>>,
     placement: Arc<Placement>,
+    signature: Signature,
     bitmaps: Option<Bitmaps>,
     builds: u64,
 }
@@ -178,9 +174,17 @@ fn overlay(
 }
 
 impl Material {
-    /// Takes the theme's art; a different `Arc` (or `None`) drops the bitmaps of the old one.
-    pub(super) fn set(&mut self, art: Option<Arc<MaterialArt>>, placement: Arc<Placement>) {
+    /// Takes the theme's art, placement and signature; a different art `Arc` (or none) drops
+    /// the bitmaps of the old one.
+    pub(super) fn set(&mut self, paint: ThemePaint) {
+        let ThemePaint {
+            material: art,
+            placement,
+            signature,
+            ..
+        } = paint;
         self.placement = placement;
+        self.signature = signature;
         let same = match (&self.art, &art) {
             (Some(a), Some(b)) => Arc::ptr_eq(a, b),
             (None, None) => true,
@@ -230,33 +234,52 @@ impl Material {
         };
         let source = source_point(shape, origin);
         let anchor = self.placement.anchor;
-        let spots = || b.overlays.iter().zip(&self.placement.overlays);
-        if layers.reveal > 0.0 {
-            draw_fabric(ctx, &b.floor, shape, origin, (anchor, layers.reveal), scale);
+        let reveal = layers.reveal.fraction();
+        if reveal > 0.0 {
+            draw_fabric(ctx, &b.floor, shape, origin, (anchor, reveal), scale);
         }
-        // The rings are pressed into the fabric: under a partial reveal they are clipped to its
-        // circle (their rasters carry fabric, which must not show on the black base). Without
-        // the clip's geometry they are left out for the frame.
-        let partial = layers.reveal < 1.0;
-        let shown = layers.ripples.iter().any(|r| *r > 0.0)
-            && (!partial || push_reveal(ctx, shape, source, layers.reveal));
+        // Overlay `i` is the `i`th of the pack's `motion.overlays`: its raster, its place and
+        // this frame's alpha and offset pair up by that order. The edge strip, the bottom
+        // anchored overlays and `floor_dx` are drawn from plan 3, task B3.
+        let items: Vec<_> = (b.overlays.iter().zip(&self.placement.overlays))
+            .zip(layers.overlays)
+            .enumerate()
+            .filter_map(|(i, ((bitmap, at), state))| {
+                let (x, y) = top_at(at)?;
+                Some((i, bitmap, (x, y + state.dy), state.alpha))
+            })
+            .collect();
+        // Overlays pressed into the fabric are clipped to its circle under a partial reveal
+        // (their rasters carry fabric, which must not show on the black base); Halka's last
+        // overlay, the source disc, floats over it unclipped. Without the clip's geometry the
+        // clipped ones are left out for the frame.
+        let pressed = |i: usize| i < clipped(self.signature, self.placement.overlays.len());
+        let partial = !matches!(layers.reveal, Reveal::Full);
+        let shown = items
+            .iter()
+            .any(|(i, _, _, alpha)| pressed(*i) && *alpha > 0.0)
+            && (!partial || push_reveal(ctx, shape, source, reveal));
         if shown {
-            for ((ring, at), opacity) in spots().take(RINGS).zip(layers.ripples) {
-                if let Some(at) = top_at(at) {
-                    overlay(ctx, ring, (source, anchor), at, opacity, scale);
-                }
+            for (_, bitmap, at, alpha) in items.iter().filter(|item| pressed(item.0)) {
+                overlay(ctx, bitmap, (source, anchor), *at, *alpha, scale);
             }
             if partial {
                 // SAFETY: pairs the PushLayer of `push_reveal`, inside the frame's BeginDraw.
                 unsafe { ctx.PopLayer() };
             }
         }
-        if let Some((disc, at)) = spots().nth(RINGS)
-            && let Some(at) = top_at(at)
-        {
-            let at = (at.0, at.1 - layers.disc_lift);
-            overlay(ctx, disc, (source, anchor), at, layers.disc, scale);
+        for (_, bitmap, at, alpha) in items.iter().filter(|item| !pressed(item.0)) {
+            overlay(ctx, bitmap, (source, anchor), *at, *alpha, scale);
         }
+    }
+}
+
+/// How many leading overlays (of `count`) are pressed into the fabric and so clipped to the
+/// reveal circle: all of them, except Halka's last one (the source disc).
+fn clipped(signature: Signature, count: usize) -> usize {
+    match signature {
+        Signature::Rings | Signature::Still => count.saturating_sub(1),
+        _ => count,
     }
 }
 

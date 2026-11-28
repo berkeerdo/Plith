@@ -1,94 +1,125 @@
-//! The Halka theme's open and collapse motion as pure data: fabric reveal, three ripples, the
-//! source disc lift and the pill fade (spec `2026-11-26-halka-island-design.md`, section 5).
+//! The open and collapse motion of a material theme as pure data: one timeline per signature
+//! (`rings`, `layers`, `tension`, `feed`; spec `2026-11-26-theme-worlds-design.md`).
 //!
-//! The morph's `progress` (height between its start and target, so it follows the spring and
-//! its retargets) drives the reveal, the disc lift, the pill and the ripple presses. A press is
-//! latched: `advance` records it each frame and it never comes back out while expanding. Time
-//! drives only the hold and fade after all three are pressed, and the collapse. All opacity
-//! curves are linear ramps.
-//!
-//! The content gate (Berke, 2026-11-26): the page content of an open waits until its ripples
-//! have pressed and faded to 0, so no frame shows ripples and page text together.
-//! [`MaterialMotion::content_gate`] latches open in `advance` the first frame the ripples are
-//! gone; the engine holds the content handover until then.
+//! Every timeline is driven by the morph's `progress` (height between its start and target, so
+//! it follows the spring and its retargets) and by time for holds, fades and the collapse. It
+//! fills a [`MaterialLayers`]: the reveal, up to [`MAX_OVERLAYS`] overlays in the pack's
+//! `motion.overlays` order (each with an alpha and a vertical offset), the floor's horizontal
+//! slide and the pill. The content gate (Berke, 2026-11-26) keeps the page content of an open
+//! waiting until the overlays have settled, so no frame shows moving overlays and page text
+//! together; [`MaterialMotion::content_gate`] latches open in `advance`.
 
 #![allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
 
 pub mod art;
+mod feed;
+mod layers;
 mod line;
 pub mod place;
+mod rings;
+mod staged;
+mod tension;
 
 pub use line::MorphLine;
+pub use rings::{
+    ALL_PRESSED_AT, FADE_MS, HOLD_MS, LIFT_DIP, LIFT_FROM, LIFT_TO, PILL_GONE_AT, PRESS_SPAN,
+    REPLAY_BELOW, RIPPLE_FROM, RISE_MS, RISE_STEP_MS,
+};
 
-/// The morph progress where each ripple starts pressing ([0.15, 0.30, 0.45] before the console
-/// run of 2026-11-26, where Berke found them too fast to see).
-pub const RIPPLE_FROM: [f64; 3] = [0.10, 0.35, 0.60];
-/// A ripple presses (0 to 1) over this much progress (0.15 before the console run).
-pub const PRESS_SPAN: f64 = 0.25;
-/// All three ripples are pressed from this progress on.
-pub const ALL_PRESSED_AT: f64 = RIPPLE_FROM[2] + PRESS_SPAN;
-/// The pressed ripples hold at 1 this long after the last one is pressed (120, then 0, before
-/// the console run of 2026-11-26).
-pub const HOLD_MS: f64 = 40.0;
-/// The shared open fade (1 to 0) that starts when the hold ends (180, 120, then 60 before the
-/// console run of 2026-11-26).
-pub const FADE_MS: f64 = 120.0;
-/// Collapse: each ripple fades (its value to 0) over this long.
-pub const RISE_MS: f64 = 180.0;
-/// Collapse: each ripple starts leaving this long after the previous one, in order 3, 2, 1.
-pub const RISE_STEP_MS: f64 = 60.0;
+use crate::theme::pack::Signature;
+use rings::Rings;
+use staged::Staged;
+
+/// The most overlays a signature drives (Halka: three rings and the disc).
+pub const MAX_OVERLAYS: usize = 4;
 /// The reveal circle reaches the far corner at this morph progress.
 pub const REVEAL_FULL_AT: f64 = 0.55;
-/// Progress where the disc starts to lift out of the shape.
-pub const LIFT_FROM: f64 = 0.30;
-/// Progress where the lift ends.
-pub const LIFT_TO: f64 = 0.60;
-/// The disc lifts this far, in DIP (linear in progress).
-pub const LIFT_DIP: f64 = 40.0;
-/// The pill is fully visible at progress 0 and gone at this progress.
-pub const PILL_GONE_AT: f64 = 0.30;
-/// A reopen during a collapse replays the ripples only if the reveal had shrunk below this.
-pub const REPLAY_BELOW: f64 = 0.10;
 
-/// Time after `collapse` when the last ripple (index 0) has faded out.
-const COLLAPSE_DONE_MS: f64 = 2.0 * RISE_STEP_MS + RISE_MS;
-/// Time after all three are pressed when the open's ripples are gone (the content gate opens).
-const OPEN_DONE_MS: f64 = HOLD_MS + FADE_MS;
-/// Progress tolerance for "at the end" in `is_settled`.
-const PROGRESS_EPS: f64 = 1e-3;
+/// One overlay's look this frame.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Overlay {
+    /// Opacity, 0..1.
+    pub alpha: f32,
+    /// Vertical offset from the overlay's placed position, in DIP (negative is up).
+    pub dy: f64,
+}
+
+impl Overlay {
+    /// Not shown, in place.
+    pub const NONE: Self = Self {
+        alpha: 0.0,
+        dy: 0.0,
+    };
+}
+
+/// How much of the floor is revealed.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Reveal {
+    /// A circle from the source centre, 0..1 of the far-corner radius (below 1).
+    Circle(f64),
+    /// The whole shape.
+    Full,
+}
+
+impl Reveal {
+    /// `Full` from 1 on, else the circle at `fraction`.
+    #[must_use]
+    pub fn of(fraction: f64) -> Self {
+        if fraction >= 1.0 {
+            Self::Full
+        } else {
+            Self::Circle(fraction)
+        }
+    }
+
+    /// The reveal as a 0..1 fraction (`Full` is 1).
+    #[must_use]
+    pub fn fraction(self) -> f64 {
+        match self {
+            Self::Circle(r) => r,
+            Self::Full => 1.0,
+        }
+    }
+}
 
 /// Everything the painter needs for one frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MaterialLayers {
-    /// Fabric reveal radius, 0..1 of the far-corner radius.
-    pub reveal: f64,
-    /// Ripple opacities, 0..1.
-    pub ripples: [f32; 3],
-    /// Source disc opacity.
-    pub disc: f32,
-    /// How far the source disc has lifted, in DIP up.
-    pub disc_lift: f64,
+    /// How much of the floor is revealed.
+    pub reveal: Reveal,
+    /// The overlays in `motion.overlays` order; the ones a pack does not have are unused.
+    pub overlays: [Overlay; MAX_OVERLAYS],
+    /// The floor's horizontal offset as a fraction of the island's current width (0 in place,
+    /// -1 a full width to the left); the painter multiplies by the width. Only `feed` moves it.
+    pub floor_dx: f64,
     /// Collapsed pill opacity.
     pub pill: f32,
 }
 
 impl MaterialLayers {
-    /// Collapsed: the pill only.
-    pub const COLLAPSED: Self = Self {
-        reveal: 0.0,
-        ripples: [0.0; 3],
-        disc: 0.0,
-        disc_lift: 0.0,
-        pill: 1.0,
-    };
-    /// Open at rest: the fabric fully revealed, the disc gone.
-    pub const OPEN: Self = Self {
-        reveal: 1.0,
-        ripples: [0.0; 3],
-        disc: 0.0,
-        disc_lift: LIFT_DIP,
-        pill: 0.0,
-    };
+    /// Halka collapsed: the pill only. A plain theme paints [`Self::OPEN`].
+    pub const COLLAPSED: Self = rings::COLLAPSED;
+    /// Halka open at rest: the fabric fully revealed, the disc gone.
+    pub const OPEN: Self = rings::OPEN;
+
+    /// The layers of `sig` collapsed at rest.
+    #[must_use]
+    pub fn collapsed(sig: Signature) -> Self {
+        match sig {
+            Signature::Rings | Signature::Still => Self::COLLAPSED,
+            _ => staged::rest(sig, 0.0),
+        }
+    }
+
+    /// The layers of `sig` open at rest. `layers` and `tension` show their overlays in the
+    /// open look (`tension` has its slack wire faded out); `rings` rests with none.
+    #[must_use]
+    pub fn open(sig: Signature) -> Self {
+        match sig {
+            Signature::Rings | Signature::Still => Self::OPEN,
+            _ => staged::rest(sig, 1.0),
+        }
+    }
 }
 
 /// The idle look's opacity in a frame with the page content at `content`: `1 - content` for a
@@ -110,239 +141,139 @@ pub fn morph_progress(height: f64, rest: f64, open: f64) -> f64 {
     ((height - rest) / (open - rest)).clamp(0.0, 1.0)
 }
 
-#[derive(Clone, Copy, Debug)]
-enum Phase {
-    Collapsed,
-    /// Opening or open. Each ripple presses from its `base` (0 on a fresh open, the current
-    /// value on a replay) toward 1 as the progress passes its span; `pressed` is the latched
-    /// value, and `full_at` the time all three reached 1 (the hold starts there). `content`
-    /// latches true on the first frame after the hold and fade (the content gate).
-    Expanding {
-        base: [f32; 3],
-        pressed: [f32; 3],
-        full_at: Option<f64>,
-        content: bool,
-    },
-    /// `collapse` was called at `since`; ripples fade from the `from` values.
-    Collapsing {
-        since: f64,
-        from: [f32; 3],
-    },
-    /// A reopen that does not replay: the fabric follows the spring again while the ripples keep
-    /// fading from `from`, on the collapse schedule that began at `since`. `content` latches
-    /// true once they are all 0 (at once when there were none).
-    Reopened {
-        since: f64,
-        from: [f32; 3],
-        content: bool,
-    },
-}
-
-/// The material timeline state.
-#[derive(Debug)]
-pub struct MaterialMotion {
-    phase: Phase,
-}
-
-impl Default for MaterialMotion {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
 fn ramp(t: f64, from: f64, len: f64) -> f64 {
     ((t - from) / len).clamp(0.0, 1.0)
 }
 
-/// Ripple `k` pressed from `base` at `progress`; exactly `base` before its span and exactly 1
-/// at its end.
-fn press(k: usize, progress: f64, base: f32) -> f32 {
-    let r = ramp(progress, RIPPLE_FROM[k], PRESS_SPAN) as f32;
-    if r >= 1.0 {
-        1.0
-    } else {
-        base + (1.0 - base) * r
-    }
+/// The reveal circle's fraction at morph `progress`.
+fn reveal_at(progress: f64) -> f64 {
+    (progress / REVEAL_FULL_AT).clamp(0.0, 1.0)
 }
 
-/// The shared fade factor (1 while holding, 0 when faded) `now_ms` after `full_at`.
-fn hold_fade(now_ms: f64, full_at: Option<f64>) -> f32 {
-    full_at.map_or(1.0, |t| 1.0 - ramp(now_ms, t + HOLD_MS, FADE_MS) as f32)
+#[derive(Debug)]
+enum Inner {
+    Rings(Rings),
+    Staged(Staged),
 }
 
-/// Ripple values `t` ms into a collapse. Ripple 3 (index 2) leaves first. "Rise" is read as a
-/// fade from the current value to 0 over `RISE_MS`, delayed by `RISE_STEP_MS` per step, so the
-/// layers right after `collapse` equal the layers right before (no jump).
-fn collapse_ripples(from: [f32; 3], t: f64) -> [f32; 3] {
-    [0, 1, 2].map(|k| {
-        let delay = (2 - k) as f64 * RISE_STEP_MS;
-        from[k] * (1.0 - ramp(t, delay, RISE_MS)) as f32
-    })
-}
-
-fn all_zero(ripples: [f32; 3]) -> bool {
-    ripples.iter().all(|r| *r <= 0.0)
+/// The material timeline state of one signature.
+#[derive(Debug)]
+pub struct MaterialMotion {
+    sig: Signature,
+    inner: Inner,
 }
 
 impl MaterialMotion {
-    /// A timeline at rest, collapsed.
+    /// A timeline for `sig` at rest, collapsed. `Still` has no timeline of its own and runs
+    /// Halka's (it is only used by a pack with a floor but no `motion.open`).
     #[must_use]
-    pub fn new() -> Self {
-        Self {
-            phase: Phase::Collapsed,
-        }
+    pub fn new(sig: Signature) -> Self {
+        let inner = match sig {
+            Signature::Rings | Signature::Still => Inner::Rings(Rings::new()),
+            _ => Inner::Staged(Staged::new(sig)),
+        };
+        Self { sig, inner }
     }
 
-    /// A timeline at rest, open: pressed and faded long ago (an island that jumped open with no
-    /// motion, such as a suppressed scene).
+    /// A timeline for `sig` at rest, open (an island that jumped open with no motion, such as a
+    /// suppressed scene).
     #[must_use]
-    pub fn open() -> Self {
-        Self {
-            phase: Phase::Expanding {
-                base: [0.0; 3],
-                pressed: [1.0; 3],
-                full_at: Some(f64::NEG_INFINITY),
-                content: true,
-            },
-        }
+    pub fn open(sig: Signature) -> Self {
+        let inner = match sig {
+            Signature::Rings | Signature::Still => Inner::Rings(Rings::open()),
+            _ => Inner::Staged(Staged::open(sig)),
+        };
+        Self { sig, inner }
     }
 
-    fn ripples_at(&self, now_ms: f64) -> [f32; 3] {
-        match self.phase {
-            Phase::Collapsed => [0.0; 3],
-            Phase::Expanding {
-                pressed, full_at, ..
-            } => {
-                let fade = hold_fade(now_ms, full_at);
-                pressed.map(|p| p * fade)
-            }
-            Phase::Collapsing { since, from } | Phase::Reopened { since, from, .. } => {
-                collapse_ripples(from, now_ms - since)
-            }
-        }
+    /// The signature this timeline runs.
+    #[must_use]
+    pub fn signature(&self) -> Signature {
+        self.sig
+    }
+
+    /// Switches to `sig` at the rest that matches the current open or collapsed state, with no
+    /// timeline running: a theme switch mid-motion starts the new signature from its rest,
+    /// never from the middle of a timeline.
+    pub fn set_signature(&mut self, sig: Signature) {
+        let open = match &self.inner {
+            Inner::Rings(r) => r.is_open(),
+            Inner::Staged(s) => s.is_open(),
+        };
+        *self = if open {
+            Self::open(sig)
+        } else {
+            Self::new(sig)
+        };
     }
 
     /// Start (or restart) the open sequence; `progress` is the morph progress right now. While
     /// open or opening this is a no-op, so a page switch replays nothing. During a collapse the
-    /// ripples replay only if the reveal had shrunk below `REPLAY_BELOW`; either way they
-    /// continue from their current opacities (a replay presses up from them, never down; no
-    /// replay keeps fading them out), so nothing jumps.
+    /// overlays replay only if the reveal had shrunk below `REPLAY_BELOW`; either way they
+    /// continue from their current values, so nothing jumps.
     pub fn expand(&mut self, now_ms: f64, progress: f64) {
-        match self.phase {
-            Phase::Expanding { .. } | Phase::Reopened { .. } => {}
-            Phase::Collapsed => {
-                self.phase = Phase::Expanding {
-                    base: [0.0; 3],
-                    pressed: [0.0; 3],
-                    full_at: None,
-                    content: false,
-                }
-            }
-            Phase::Collapsing { since, from } => {
-                let reveal = (progress / REVEAL_FULL_AT).clamp(0.0, 1.0);
-                let left = collapse_ripples(from, now_ms - since);
-                self.phase = if reveal < REPLAY_BELOW {
-                    Phase::Expanding {
-                        base: left,
-                        pressed: left,
-                        full_at: None,
-                        content: false,
-                    }
-                } else {
-                    Phase::Reopened {
-                        since,
-                        from,
-                        content: all_zero(left),
-                    }
-                };
-            }
+        match &mut self.inner {
+            Inner::Rings(r) => r.expand(now_ms, progress),
+            Inner::Staged(s) => s.expand(now_ms, progress),
         }
     }
 
-    /// Records the frame at `now_ms` and `progress`: while expanding, each ripple's press is
-    /// latched at its highest value so far, and the hold starts the first time all three are
-    /// pressed; the content gate latches open on the first frame the ripples are gone. Call it
-    /// every frame before [`Self::layers`].
+    /// Records the frame at `now_ms` and `progress` (the latches of the open). Call it every
+    /// frame before [`Self::layers`].
     pub fn advance(&mut self, now_ms: f64, progress: f64) {
-        match &mut self.phase {
-            Phase::Expanding {
-                base,
-                pressed,
-                full_at,
-                content,
-            } => {
-                for (k, p) in pressed.iter_mut().enumerate() {
-                    *p = p.max(press(k, progress, base[k]));
-                }
-                if full_at.is_none() && pressed.iter().all(|p| *p >= 1.0) {
-                    *full_at = Some(now_ms);
-                }
-                *content |= full_at.is_some_and(|t| now_ms - t >= OPEN_DONE_MS);
-            }
-            Phase::Reopened {
-                since,
-                from,
-                content,
-            } => *content |= all_zero(collapse_ripples(*from, now_ms - *since)),
-            Phase::Collapsed | Phase::Collapsing { .. } => {}
+        match &mut self.inner {
+            Inner::Rings(r) => r.advance(now_ms, progress),
+            Inner::Staged(s) => s.advance(now_ms, progress),
         }
     }
 
-    /// Start the collapse sequence from the layers' current ripple opacities.
+    /// Start the collapse sequence from the layers' current overlay values.
     pub fn collapse(&mut self, now_ms: f64) {
-        if let Phase::Collapsed | Phase::Collapsing { .. } = self.phase {
-            return;
+        match &mut self.inner {
+            Inner::Rings(r) => r.collapse(now_ms),
+            Inner::Staged(s) => s.collapse(now_ms),
         }
-        let from = self.ripples_at(now_ms);
-        self.phase = Phase::Collapsing {
-            since: now_ms,
-            from,
-        };
     }
 
-    /// The layers at `now_ms` for the morph's current `progress` (0..1). The ripples are the
-    /// latched presses as of the last [`Self::advance`].
-    ///
-    /// Lift is linear in progress over `LIFT_FROM..LIFT_TO`. The pill fades linearly to 0 at
-    /// `PILL_GONE_AT`. The disc fades in as the pill fades out (`1 - pill`) and fades out as it
-    /// lifts, so it is 1 at the end of the pill fade, 0 once lifted out, and 0 at rest.
+    /// The layers at `now_ms` for the morph's current `progress` (0..1), the latches as of the
+    /// last [`Self::advance`].
     #[must_use]
     pub fn layers(&self, now_ms: f64, progress: f64) -> MaterialLayers {
-        let lift = ramp(progress, LIFT_FROM, LIFT_TO - LIFT_FROM);
-        let pill = 1.0 - ramp(progress, 0.0, PILL_GONE_AT);
-        MaterialLayers {
-            reveal: (progress / REVEAL_FULL_AT).clamp(0.0, 1.0),
-            ripples: self.ripples_at(now_ms),
-            disc: ((1.0 - pill) * (1.0 - lift)) as f32,
-            disc_lift: LIFT_DIP * lift,
-            pill: pill as f32,
+        match &self.inner {
+            Inner::Rings(r) => r.layers(now_ms, progress),
+            Inner::Staged(s) => s.layers(now_ms, progress),
         }
     }
 
-    /// The content gate: false while an open still has ripples to press or fade, so its page
-    /// content must wait (it latches open in [`Self::advance`] on the first frame they are all
-    /// 0, and stays open through a page switch). Always true while collapsed or collapsing.
+    /// The content gate: false while an open still has overlays to settle, so its page content
+    /// must wait (it latches open in [`Self::advance`] and stays open through a page switch).
+    /// Always true while collapsed or collapsing.
     #[must_use]
     pub fn content_gate(&self) -> bool {
-        match self.phase {
-            Phase::Expanding { content, .. } | Phase::Reopened { content, .. } => content,
-            Phase::Collapsed | Phase::Collapsing { .. } => true,
+        match &self.inner {
+            Inner::Rings(r) => r.content_gate(),
+            Inner::Staged(s) => s.content_gate(),
         }
     }
 
-    /// True when nothing is animating: ripples done (and, while open, the content gate latched
-    /// open by an [`Self::advance`]) and the progress at the end of the direction.
+    /// True when the page content of this frame must be hidden because overlays are moving: in
+    /// Halka while any ring shows (the rule of 2026-11-26, also while they fade on a
+    /// collapse), in the other signatures while the open's content gate is shut.
+    #[must_use]
+    pub fn masks_content(&self, layers: &MaterialLayers) -> bool {
+        match &self.inner {
+            Inner::Rings(_) => layers.overlays[..3].iter().any(|o| o.alpha > 0.0),
+            Inner::Staged(s) => !s.content_gate(),
+        }
+    }
+
+    /// True when nothing is animating: the overlays done (and, while open, the content gate
+    /// latched open by an [`Self::advance`]) and the progress at the end of the direction.
     #[must_use]
     pub fn is_settled(&self, now_ms: f64, progress: f64) -> bool {
-        match self.phase {
-            Phase::Collapsed => progress <= PROGRESS_EPS,
-            Phase::Expanding { content, .. } => content && progress >= 1.0 - PROGRESS_EPS,
-            Phase::Reopened { since, content, .. } => {
-                content && now_ms - since >= COLLAPSE_DONE_MS && progress >= 1.0 - PROGRESS_EPS
-            }
-            Phase::Collapsing { since, .. } => {
-                now_ms - since >= COLLAPSE_DONE_MS && progress <= PROGRESS_EPS
-            }
+        match &self.inner {
+            Inner::Rings(r) => r.is_settled(now_ms, progress),
+            Inner::Staged(s) => s.is_settled(now_ms, progress),
         }
     }
 }

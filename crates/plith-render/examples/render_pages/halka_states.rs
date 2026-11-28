@@ -29,7 +29,7 @@ use plith_core::shapes::REST;
 use plith_core::sheet::{ICON_ART, ICON_DIP, Section, SheetView, sheet_build};
 use plith_core::spring::Spring;
 use plith_core::theme::builtin::{BUILTIN, BuiltinPack};
-use plith_core::theme::pack::parse_pack;
+use plith_core::theme::pack::{Signature, parse_pack};
 use plith_core::theme::registry::{Picks, Registry, ThemeId};
 use plith_core::theme::{Palette, hex};
 use plith_core::tuning::BRISK;
@@ -133,13 +133,14 @@ fn halka_paint(scale: f64) -> Result<ThemePaint, Error> {
         windows_accent: None,
     };
     let resolved = Registry::builtin().resolve(&halka_id(), picks);
-    let paint = ThemePaint::new(
+    let parsed = parse_pack(pack.manifest).map_err(|e| e.to_string())?;
+    Ok(ThemePaint::material(
         halka_id(),
         resolved.open,
         resolved.collapsed,
-        Some(Arc::new(art)),
-    );
-    Ok(paint.with_pack(&parse_pack(pack.manifest).map_err(|e| e.to_string())?))
+        Arc::new(art),
+        &parsed,
+    ))
 }
 
 /// Paints one shot at its own size; returns the rows and the pixel size.
@@ -219,7 +220,7 @@ fn strip() -> Vec<(f64, f64, Shot)> {
     let mut island = IslandMotion::new(from, BRISK);
     island.retarget(to);
     let mut opacity = Spring::new(0.0, BRISK.opacity).with_eps(0.002, 0.01);
-    let mut material = MaterialMotion::new();
+    let mut material = MaterialMotion::new(Signature::Rings);
     material.expand(0.0, 0.0);
     let mut out = Vec::new();
     let mut t_ms = 0.0;
@@ -236,7 +237,7 @@ fn strip() -> Vec<(f64, f64, Shot)> {
             shot.content = Arc::new(content);
             shot.shape = island.shape();
             shot.layers = material.layers(t_ms, progress);
-            let ripples = shot.layers.ripples.iter().any(|r| *r > 0.0);
+            let ripples = shot.layers.overlays[..3].iter().any(|o| o.alpha > 0.0);
             #[allow(clippy::cast_possible_truncation)]
             // An opacity in 0..=1.
             let value = opacity.value().clamp(0.0, 1.0) as f32;
@@ -324,12 +325,12 @@ fn render_strip(dir: &Path, factor: f64, halka: &ThemePaint) -> Result<(), Error
             shot.shape.width,
             shot.shape.height,
             shot.opacity,
-            l.reveal,
-            l.ripples[0],
-            l.ripples[1],
-            l.ripples[2],
-            l.disc,
-            l.disc_lift,
+            l.reveal.fraction(),
+            l.overlays[0].alpha,
+            l.overlays[1].alpha,
+            l.overlays[2].alpha,
+            l.overlays[3].alpha,
+            -l.overlays[3].dy,
             l.pill
         );
         super::write_png(&file, &row(std::slice::from_ref(&shot), halka)?)?;

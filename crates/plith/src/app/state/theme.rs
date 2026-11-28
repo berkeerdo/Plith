@@ -13,17 +13,16 @@ impl App {
     pub(super) fn theme_paint(&mut self, resolved: &ResolvedTheme) -> ThemePaint {
         if !resolved.material {
             let drawn = resolved.drawn.clone();
-            return ThemePaint::new(drawn, resolved.open, resolved.collapsed, None);
+            return ThemePaint::colour(drawn, resolved.open, resolved.collapsed);
         }
         match self.art.get(&resolved.drawn, self.scale) {
-            Ok(art) => {
-                let drawn = resolved.drawn.clone();
-                let paint = ThemePaint::new(drawn, resolved.open, resolved.collapsed, Some(art));
-                match self.art.pack() {
-                    Some(pack) => paint.with_pack(pack),
-                    None => paint,
+            Ok(art) => match self.art.pack() {
+                Some(pack) => {
+                    let drawn = resolved.drawn.clone();
+                    ThemePaint::material(drawn, resolved.open, resolved.collapsed, art, pack)
                 }
-            }
+                None => ThemePaint::plain(Palette::default()),
+            },
             Err(error) => {
                 self.log.line(&error);
                 ThemePaint::plain(Palette::default())
