@@ -25,7 +25,10 @@ fn every_pack_name_and_blurb_fits_the_card_in_every_language() {
     let mut text = TextSystem::new().expect("text system");
     assert!(text.uses_bundled_fonts(), "notes: {:?}", text.take_notes());
     let mut failures = Vec::new();
-    for pack in Registry::builtin().packs() {
+    let registry = Registry::builtin();
+    let ids: Vec<&str> = registry.packs().iter().map(|p| p.id.as_str()).collect();
+    assert_eq!(ids, ["gece", "halka", "firn", "kablo", "serit"]);
+    for pack in registry.packs() {
         let name = upper(&pack.name, Lang::Tr);
         let w = width(&mut text, &name, TextStyle::CardName);
         if w > CARD_THUMB_W + EPSILON {

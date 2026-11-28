@@ -99,8 +99,35 @@ fn each_pack_files_present() {
 fn every_blurb_is_filled_in_every_language() {
     for pack in &BUILTIN {
         let parsed = parse_pack(pack.manifest).unwrap();
+        // Raw keys: `Pack::blurb` falls back to English, which would hide a missing line.
         for lang in ["tr", "en", "de", "es", "fr", "it", "pl", "pt"] {
-            assert!(!parsed.blurb(lang).is_empty(), "{} {lang}", parsed.id);
+            let line = parsed.blurbs.iter().find(|(code, _)| code == lang);
+            assert!(
+                line.is_some_and(|(_, text)| !text.is_empty()),
+                "{} has no blurb.{lang}",
+                parsed.id
+            );
         }
     }
+}
+
+/// Every swatch of every adjustable pack passes the flow bar on its own floor, unchanged.
+#[test]
+fn every_swatch_passes_unchanged() {
+    use crate::theme::colour::worst_contrast;
+    let mut seen = 0;
+    for pack in &BUILTIN {
+        let parsed = parse_pack(pack.manifest).unwrap();
+        let backdrop = parsed.backdrop(&parsed.open);
+        for &swatch in &parsed.swatches {
+            seen += 1;
+            assert!(
+                worst_contrast(swatch, &backdrop) >= 3.0,
+                "{} swatch {}",
+                parsed.id,
+                swatch.to_hex()
+            );
+        }
+    }
+    assert!(seen >= 15, "only {seen} swatches checked");
 }
