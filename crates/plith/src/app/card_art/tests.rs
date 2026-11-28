@@ -97,17 +97,19 @@ fn fnv(bytes: &[u8]) -> u64 {
     })
 }
 
-/// The hashes of Halka's thumbnails at 1x and 2x as drawn before the cards showed the open rest
-/// (recorded at 756e451): Halka rests with its rings faded out, so the card stays the fabric.
+/// The hashes of Halka's thumbnails at 1x and 2x. Re-recorded once (Ruling B8): a card now shows
+/// the window the open island shows, the floor placed by its anchor and cropped to the 620 DIP
+/// island, and Halka's floor is 640 wide, so the window is a little narrower than the old whole
+/// floor. Halka rests with its rings faded out, so the card is still the plain fabric.
 #[test]
-fn halka_card_unchanged() {
+fn halka_card_is_the_island_window() {
     let got: Vec<u64> = [1.0, 2.0]
         .iter()
         .map(|scale| fnv(&art_of("halka", *scale).0.bgra))
         .collect();
     assert_eq!(
         got,
-        [14_560_438_831_922_516_660, 12_570_580_617_985_018_387],
+        [14_555_397_401_034_898_405, 12_802_539_287_656_983_051],
         "hashes of the Halka cards"
     );
 }
@@ -134,11 +136,17 @@ fn chunk(out: &mut Vec<u8>, kind: &[u8; 4], data: &[u8]) {
 /// A solid `width` by `height` RGBA PNG (uncompressed deflate blocks), leaked for `'static`.
 #[allow(clippy::cast_possible_truncation, clippy::same_item_push)] // tiny test PNGs
 fn png(width: u32, height: u32, rgba: [u8; 4]) -> &'static [u8] {
+    png_by_column(width, height, |_| rgba)
+}
+
+/// As `png`, with the colour of each column given by `colour`.
+#[allow(clippy::cast_possible_truncation, clippy::same_item_push)] // tiny test PNGs
+fn png_by_column(width: u32, height: u32, colour: impl Fn(u32) -> [u8; 4]) -> &'static [u8] {
     let mut raw = Vec::new();
     for _ in 0..height {
         raw.push(0);
-        for _ in 0..width {
-            raw.extend_from_slice(&rgba);
+        for x in 0..width {
+            raw.extend_from_slice(&colour(x));
         }
     }
     let mut z = vec![0x78, 0x01];
@@ -185,4 +193,36 @@ fn edge_pack_card_shows_edge() {
     let mid = art.width / 2;
     assert_eq!(at(&art, mid, art.height - 1), [255, 0, 0, 255], "the edge");
     assert_eq!(at(&art, mid, art.height / 2), [0, 0, 255, 255], "the floor");
+}
+
+#[test]
+fn a_wide_floor_card_shows_the_island_window() {
+    com();
+    // A floor twice the island's width: green quarter, a red middle half, blue quarter. The
+    // island, anchored at the centre, shows only the red middle.
+    let floor = png_by_column(1240, 350, |x| match x {
+        0..310 => [0, 255, 0, 255],
+        310..930 => [255, 0, 0, 255],
+        _ => [0, 0, 255, 255],
+    });
+    let files: &'static [(&'static str, &'static [u8])] =
+        Box::leak(Box::new([("floor-1x", floor)]));
+    let fake = BuiltinPack {
+        manifest: BUILTIN[1].manifest,
+        files,
+    };
+    let mut parsed = parse_pack(BUILTIN[1].manifest).unwrap();
+    parsed.signature = plith_core::theme::pack::Signature::Feed;
+    parsed.placement.anchor = (620.0, 33.0);
+    parsed.placement.edge_height = None;
+    parsed.placement.overlays.clear();
+    let art = card_art(&fake, &parsed, 1.0);
+    assert_eq!((art.width, art.height), card_px(1.0));
+    for x in [4, art.width / 2, art.width - 6] {
+        assert_eq!(
+            at(&art, x, 10),
+            [0, 0, 255, 255],
+            "column {x} is the red middle"
+        );
+    }
 }

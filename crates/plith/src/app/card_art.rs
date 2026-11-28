@@ -1,8 +1,9 @@
 //! The thumbnails of the settings window's theme cards: each pack's whole open floor in miniature
 //! (`docs/design/settings/r2/gorunum.md`, "Cards"), decoded once when the window opens.
 //!
-//! A material pack scales its floor raster (the 2x file from scale 1.5) to the thumbnail width and
-//! crops the height from the top, then lays its edge strip and overlays on it at their `Placement`
+//! A material pack shows the window its open island shows: the floor raster (the 2x file from
+//! scale 1.5) placed by its anchor on a 620 DIP island, cropped to it and scaled to the thumbnail,
+//! It then lays its edge strip and overlays on it at their `Placement`
 //! with the alpha and offset of the signature's open rest (`MaterialLayers::open`): Halka rests
 //! with its rings faded out, so its card stays the plain fabric, while the edge packs show their
 //! edge. A colour pack fills its two stops top to bottom. The island's bottom corners are cut
@@ -52,27 +53,48 @@ pub fn card_art(pack: &BuiltinPack, parsed: &Pack, scale: f64) -> Arc<ArtPixels>
 
 /// The open island of a material pack in miniature: its floor, then its edge and overlays.
 fn material(pack: &BuiltinPack, parsed: &Pack, scale: f64) -> Option<CardPixels> {
-    let mut card = floor(pack, scale)?;
+    let mut card = floor(pack, parsed, scale)?;
     compose(&mut card, pack, parsed, scale);
     Some(card)
 }
 
-/// The floor raster of the pack scaled to the thumbnail width (Fant, by the decoder) and its top
-/// rows; `None` when the raster is missing or does not decode.
-fn floor(pack: &BuiltinPack, scale: f64) -> Option<CardPixels> {
+/// The window the open island shows at `floor_dx` 0 (Ruling B8): the floor raster scaled to the
+/// card's pixels per DIP (Fant, by the decoder), placed by its anchor on the source point of a
+/// `PAGES[0]` wide island, mirrored past its edges as the island draws it, and cropped to the
+/// card; `None` when the raster is missing or does not decode.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // a few hundred px
+fn floor(pack: &BuiltinPack, parsed: &Pack, scale: f64) -> Option<CardPixels> {
     let (width, height) = card_px(scale);
-    let name = if two_x(scale) { "floor-2x" } else { "floor-1x" };
-    let bytes = pack.files.iter().find(|(n, _)| *n == name)?.1;
-    let art = plith_media::art::decode_image(bytes, width)?;
-    // The island is wider than tall, so the width is the longest side the decoder fitted.
-    let rows = height.min(art.height);
-    let row_bytes = art.width as usize * 4;
-    let bgra = art.bgra.get(..rows as usize * row_bytes)?.to_vec();
+    let (suffix, class) = if two_x(scale) {
+        ("2x", 2.0)
+    } else {
+        ("1x", 1.0)
+    };
+    let k = f64::from(width) / PAGES[0].width;
+    let src = picture(pack, &format!("floor-{suffix}"), class, k)?;
+    let (ax, ay) = parsed.placement.anchor;
+    let ox = round((PAGES[0].width / 2.0 - ax) * k);
+    let oy = round((SOURCE_Y - ay) * k);
+    let (sw, sh) = (i64::from(src.width), i64::from(src.height));
+    let mut bgra = Vec::with_capacity(width as usize * height as usize * 4);
+    for y in 0..i64::from(height) {
+        let row = mirror(y - oy, sh) * sw;
+        for x in 0..i64::from(width) {
+            let at = (row + mirror(x - ox, sw)) as usize * 4;
+            bgra.extend_from_slice(&src.bgra[at..at + 4]);
+        }
+    }
     Some(CardPixels {
-        width: art.width,
-        height: rows,
+        width,
+        height,
         bgra,
     })
+}
+
+/// The index of `i` in a picture of `len` pixels repeated mirrored past both ends.
+fn mirror(i: i64, len: i64) -> i64 {
+    let m = i.rem_euclid(2 * len);
+    if m < len { m } else { 2 * len - 1 - m }
 }
 
 /// Lays the edge strip and the overlays shown in the open rest on `card`, scaled by the card's
