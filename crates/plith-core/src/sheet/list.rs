@@ -45,8 +45,9 @@ pub(super) fn dropdown(
 ) {
     let b = rect(R - BOX_W, t + 12.0, BOX_W, BOX_H);
     p.bordered(b, 6.0, true);
-    let name_w = shown.chars().count() as f64 * NAME_ADVANCE;
     let chevron_x = b.x + b.w - SIDE - 3.0;
+    // A long name is cut at the chevron by the text's own trim, not allowed to run past it.
+    let name_w = (shown.chars().count() as f64 * NAME_ADVANCE).min(chevron_x - 8.0 - (b.x + SIDE));
     p.text(
         rect(b.x + SIDE, b.y + 7.0, name_w, 18.0),
         shown,

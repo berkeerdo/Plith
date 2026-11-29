@@ -39,7 +39,7 @@ pub fn text(t: SheetText) -> &'static str {
             "Plith'in göstergesi çalışırken Windows'un kendi göstergesini gizler"
         }
         SheetText::RowOutputPin => "Çıkış",
-        SheetText::SubOutputPin => "Sesi hep bu çıkışta tutar",
+        SheetText::SubOutputPin => "Ses göstergesi bu çıkışı izler",
         SheetText::OutputDefault => "Windows varsayılanı",
         SheetText::OutputAbsent => "bağlı değil",
         SheetText::OutputSaved => "Kayıtlı çıkış",

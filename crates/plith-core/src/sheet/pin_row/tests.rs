@@ -60,6 +60,26 @@ fn an_imported_id_in_another_case_is_the_listed_device() {
 }
 
 #[test]
+fn a_long_name_stays_inside_the_closed_box() {
+    use crate::draw::Node;
+    let long = "NVIDIA High Definition Audio Device Extra Long";
+    let mut f = with_outputs();
+    f.outputs = vec![out("a", long)];
+    f.settings.parity.pin_id = "a".into();
+    let (list, _) = sheet_build(&f, &view(Section::Osd));
+    let name = list
+        .nodes
+        .iter()
+        .find_map(|n| match n {
+            Node::Text { rect, text, .. } if &**text == long => Some(*rect),
+            _ => None,
+        })
+        .expect("the closed box shows the name");
+    let chevron = crate::sheet::layout::R - 13.0;
+    assert!(name.x + name.w <= chevron, "{name:?} runs past the chevron");
+}
+
+#[test]
 fn absent_pin_listed_and_selected() {
     let mut f = with_outputs();
     f.settings.parity.pin_id = "gone".into();

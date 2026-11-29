@@ -37,7 +37,7 @@ pub fn text(t: SheetText) -> &'static str {
         SheetText::RowHideWindows => "Hide the Windows indicator",
         SheetText::SubHideWindows => "Hides Windows' own indicator while Plith's is running",
         SheetText::RowOutputPin => "Output",
-        SheetText::SubOutputPin => "Keeps the sound on this output",
+        SheetText::SubOutputPin => "The volume display follows this output",
         SheetText::OutputDefault => "Windows default",
         SheetText::OutputAbsent => "not connected",
         SheetText::OutputSaved => "Saved output",

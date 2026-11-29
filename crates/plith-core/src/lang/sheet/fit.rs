@@ -29,6 +29,9 @@ const STATE_W: f64 = 260.0;
 const FIELD_W: f64 = 310.0;
 /// Room of the text of a recorder box: the box adds 12 DIP of padding each side.
 const KEY_W: f64 = 190.0;
+/// Room of the picked name in a closed dropdown box: 168 wide, minus 10 padding, the chevron
+/// column and its gap.
+const BOX_NAME_W: f64 = 137.0;
 /// Room of a sub line in a row with no control on its right (the data row).
 const WIDE_W: f64 = 560.0;
 
@@ -182,6 +185,7 @@ pub fn places(lang: Lang) -> Vec<Place> {
         out.push(place(id, lang, TextStyle::Body, LINE_W));
     }
     out.extend(keys_places(lang));
+    out.extend(output_places(lang));
     out.extend(look_places(lang));
     out.extend(colour_places(lang));
     out.extend(theme_places());
@@ -200,6 +204,17 @@ pub fn places(lang: Lang) -> Vec<Place> {
         out.push(place(id, lang, TextStyle::Label, dip));
     }
     out
+}
+
+/// The strings of the pin row: the entries as the closed box shows them (its name room is the
+/// box minus both paddings, the chevron and its gap). A device name is the system's and may be
+/// longer; the text trims it at the chevron.
+fn output_places(lang: Lang) -> Vec<Place> {
+    use SheetText as S;
+    [S::OutputDefault, S::OutputAbsent, S::OutputSaved]
+        .into_iter()
+        .map(|id| place(id, lang, TextStyle::Name, BOX_NAME_W))
+        .collect()
 }
 
 /// The strings of the shortcuts section: the sidebar name and heading, row labels, the line and

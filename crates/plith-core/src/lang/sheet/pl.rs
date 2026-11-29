@@ -37,7 +37,7 @@ pub fn text(t: SheetText) -> &'static str {
         SheetText::RowHideWindows => "Ukryj wskaźnik Windows",
         SheetText::SubHideWindows => "Ukrywa wskaźnik Windows, gdy działa wskaźnik Plith",
         SheetText::RowOutputPin => "Wyjście",
-        SheetText::SubOutputPin => "Utrzymuje dźwięk na tym wyjściu",
+        SheetText::SubOutputPin => "Wskaźnik głośności śledzi to wyjście",
         SheetText::OutputDefault => "Domyślne w Windows",
         SheetText::OutputAbsent => "niepodłączone",
         SheetText::OutputSaved => "Zapisane wyjście",

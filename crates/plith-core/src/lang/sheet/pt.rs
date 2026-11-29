@@ -39,7 +39,7 @@ pub fn text(t: SheetText) -> &'static str {
             "Oculta o indicador do próprio Windows enquanto o do Plith roda"
         }
         SheetText::RowOutputPin => "Saída",
-        SheetText::SubOutputPin => "Mantém o som nesta saída",
+        SheetText::SubOutputPin => "O indicador de volume segue esta saída",
         SheetText::OutputDefault => "Padrão do Windows",
         SheetText::OutputAbsent => "não conectada",
         SheetText::OutputSaved => "Saída salva",

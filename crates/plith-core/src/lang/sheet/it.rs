@@ -39,8 +39,8 @@ pub fn text(t: SheetText) -> &'static str {
             "Nasconde l'indicatore di Windows mentre quello di Plith è attivo"
         }
         SheetText::RowOutputPin => "Uscita",
-        SheetText::SubOutputPin => "Mantiene l'audio su questa uscita",
-        SheetText::OutputDefault => "Predefinita di Windows",
+        SheetText::SubOutputPin => "L'indicatore del volume segue questa uscita",
+        SheetText::OutputDefault => "Predefinita Windows",
         SheetText::OutputAbsent => "non collegata",
         SheetText::OutputSaved => "Uscita salvata",
         SheetText::RowAutostart => "Avvia con Windows",
