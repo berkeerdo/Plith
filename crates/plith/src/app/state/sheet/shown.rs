@@ -1,9 +1,10 @@
 //! What a published settings list was built from, besides the previews, so a change in any of
 //! it marks the window for a rebuild.
 
+use plith_core::hotkey::HotkeyId;
 use plith_core::lang::Lang;
 use plith_core::settings::Settings;
-use plith_core::sheet::SheetFacts;
+use plith_core::sheet::{BoundRow, OutputRow, SheetFacts};
 use plith_core::theme::solve::Shift;
 use plith_core::update::UpdateRow;
 
@@ -20,6 +21,9 @@ pub(super) struct Shown {
     accent_shift: Shift,
     floor_refused: bool,
     flow: [f32; 4],
+    outputs: Vec<OutputRow>,
+    bound: [(HotkeyId, BoundRow); 3],
+    labels: [String; 3],
 }
 
 pub(super) fn shown(facts: &SheetFacts) -> Shown {
@@ -32,5 +36,8 @@ pub(super) fn shown(facts: &SheetFacts) -> Shown {
         accent_shift: facts.resolved.accent_shift,
         floor_refused: facts.resolved.floor_refused,
         flow: facts.resolved.open.flow,
+        outputs: facts.outputs.clone(),
+        bound: facts.bound.clone(),
+        labels: facts.labels.clone(),
     }
 }

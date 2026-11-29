@@ -215,3 +215,28 @@ fn a_windows_accent_change_makes_the_open_window_rebuild() {
     drop(app);
     std::fs::remove_dir_all(dir).ok();
 }
+
+#[test]
+fn outputs_hotkey_status_and_labels_make_the_open_window_rebuild() {
+    use plith_core::sheet::{BoundRow, OutputRow};
+    let dir = std::env::temp_dir().join(format!("plith-sheet-facts-{}", std::process::id()));
+    let (app, _timers, _minute) = plain_app_in(&dir);
+    let base = app.sheet_facts();
+
+    let mut plugged = base.clone();
+    plugged.outputs.push(OutputRow {
+        id: String::from("dev1"),
+        name: String::from("Speakers"),
+    });
+    assert_ne!(shown(&base), shown(&plugged), "a plugged device");
+
+    let mut taken = base.clone();
+    taken.bound[0].1 = BoundRow::Taken;
+    assert_ne!(shown(&base), shown(&taken), "a registration result");
+
+    let mut labelled = base.clone();
+    labelled.labels[1] = String::from("Ctrl+Alt+B");
+    assert_ne!(shown(&base), shown(&labelled), "a label");
+    drop(app);
+    std::fs::remove_dir_all(dir).ok();
+}
