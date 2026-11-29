@@ -284,10 +284,12 @@ impl Material {
         // The edge and the overlays pressed into the fabric are clipped to its circle under a
         // partial reveal (their rasters carry fabric, which must not show on the black base);
         // Halka's last overlay, the source disc, floats over it unclipped. Without the clip's
-        // geometry the clipped ones are left out for the frame.
+        // geometry the clipped ones are left out for the frame. With no fabric revealed (a
+        // collapsed pill) they cannot show, so no clip layer is pushed for them at all.
         let partial = !matches!(layers.reveal, Reveal::Full);
-        let shown =
-            strip.is_some() || (0..count).any(|i| clipped(i) && layers.overlays[i].alpha > 0.0);
+        let shown = reveal > 0.0
+            && (strip.is_some()
+                || (0..count).any(|i| clipped(i) && layers.overlays[i].alpha > 0.0));
         if shown && (!partial || push_reveal(ctx, shape, source, reveal)) {
             if let Some((height, strip)) = strip {
                 strip.draw(ctx, shape, origin, height, scale);
