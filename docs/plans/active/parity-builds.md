@@ -76,7 +76,7 @@ under 480.
   - `Hotkey::from_wpf(mods: u32, vk: i32) -> Option<Hotkey>`.
   - `Hotkey::fallback_label(self) -> String` (`Ctrl+Alt+B`, `Win+F9`, `Ctrl+Num +`).
 
-- [ ] **Step 1: Write the failing tests** in `hotkey/tests.rs`:
+- [x] **Step 1: Write the failing tests** in `hotkey/tests.rs`:
 ```rust
 #[test] fn parse_round_trips() {
     for text in ["ctrl+alt+b", "win+shift+f9", "ctrl+num+", "alt+f24", "ctrl+7", "shift+up"] {
@@ -107,13 +107,13 @@ under 480.
     assert_eq!(HotkeyId::from_raw(0), None);
 }
 ```
-- [ ] **Step 2: Run** `cargo test -p plith-core hotkey` and see it fail to compile.
-- [ ] **Step 3: Implement** in `hotkey.rs`; `names.rs` holds one `const KEYS: &[(u16, &str,
+- [x] **Step 2: Run** `cargo test -p plith-core hotkey` and see it fail to compile.
+- [x] **Step 3: Implement** in `hotkey.rs`; `names.rs` holds one `const KEYS: &[(u16, &str,
   &str)]` (vk, settings name, label) for A-Z, 0-9, F1-F24, arrows, Home/End/PgUp/PgDn,
   Insert/Delete, Space, numpad 0-9 and `num+ num- num* num/ num.`, `;`-style OEM keys as
   `oem1`..; `+` as a key name exists only as `num+` (the separator is `+`).
-- [ ] **Step 4: Run** `cargo test -p plith-core hotkey`: PASS.
-- [ ] **Step 5: Commit** `feat(core): hotkey combination model`.
+- [x] **Step 4: Run** `cargo test -p plith-core hotkey`: PASS.
+- [x] **Step 5: Commit** `feat(core): hotkey combination model`.
 
 ### Task 2: Settings keys and changes
 
@@ -142,7 +142,7 @@ under 480.
   - `Effects { hotkeys: bool, pin: bool, .. }`. `Hotkey(id, Some(k))` where another id holds
     `k` clears that other id (spec: newer commit wins).
 
-- [ ] **Step 1: Write the failing tests** in `parity/tests.rs` and `change/tests.rs`:
+- [x] **Step 1: Write the failing tests** in `parity/tests.rs` and `change/tests.rs`:
   `defaults_are_unbound_and_ten` (parse of empty text gives `Parity::default()`, step 10);
   `round_trip_all_six_keys` (serialize then parse equals);
   `bare_key_line_rejected` (`hotkey_summon=q` is reported as a problem, `summon` stays
@@ -152,11 +152,11 @@ under 480.
   `hotkey_change_sets_flag` (`Effects::hotkeys` true, `pin` false);
   `same_combo_moves_to_newer_row` (bind summon `ctrl+alt+b`, then brighter the same: summon
   `None`, brighter `Some`); `pin_change_sets_flag`; `unchanged_value_sets_nothing`.
-- [ ] **Step 2: Run** `cargo test -p plith-core settings`: FAIL.
-- [ ] **Step 3: Implement** `parity.rs`, wire `settings.rs` and `change.rs`.
-- [ ] **Step 4: Run** `cargo test -p plith-core settings` and `node scripts/structure-check.mjs`:
+- [x] **Step 2: Run** `cargo test -p plith-core settings`: FAIL.
+- [x] **Step 3: Implement** `parity.rs`, wire `settings.rs` and `change.rs`.
+- [x] **Step 4: Run** `cargo test -p plith-core settings` and `node scripts/structure-check.mjs`:
   PASS, `settings.rs` under 480 non-blank.
-- [ ] **Step 5: Commit** `feat(core): pin and hotkey settings`.
+- [x] **Step 5: Commit** `feat(core): pin and hotkey settings`.
 
 ### Task 3: WPF import
 
@@ -171,16 +171,16 @@ under 480.
   taken key adds 1 to `taken` (a pair counts once). If two imported combinations are equal,
   the later of summon, brighter, dimmer wins.
 
-- [ ] **Step 1: Failing tests:** `imports_pin_hotkeys_and_step` (a config with all of them:
+- [x] **Step 1: Failing tests:** `imports_pin_hotkeys_and_step` (a config with all of them:
   `pin_id` set, three combos, step 20 from `BrightnessStepPercent=25`, `taken` grows by 5);
   `zero_mods_stay_unbound`; `step_out_of_range_snaps` (`0` and `90` give Five and Twenty);
   `legacy_summon_enum_ignored` (`SummonHotkey=CtrlAltV` alone takes nothing; the WPF
   migration was a WPF concern).
-- [ ] **Step 2: Run** `cargo test -p plith-core wpf`: FAIL.
-- [ ] **Step 3: Implement**, keeping `wpf.rs` under 150 by putting the new section parsing in
+- [x] **Step 2: Run** `cargo test -p plith-core wpf`: FAIL.
+- [x] **Step 3: Implement**, keeping `wpf.rs` under 150 by putting the new section parsing in
   a helper `fn take_parity(..)` in the same file.
-- [ ] **Step 4: Run** `cargo test -p plith-core wpf`: PASS.
-- [ ] **Step 5: Commit** `feat(core): import pin and hotkeys from wpf`.
+- [x] **Step 4: Run** `cargo test -p plith-core wpf`: PASS.
+- [x] **Step 5: Commit** `feat(core): import pin and hotkeys from wpf`.
 
 ### Task 4: Shell registration
 
@@ -203,17 +203,17 @@ under 480.
   - The notch window handle is reachable for `Hotkeys::new` the way the tray reaches it
     (`Inner.visual`); expose `Shell::notch_hwnd()` if no accessor exists.
 
-- [ ] **Step 1: Failing integration test** in `tests/hotkeys.rs`, on its own message window:
+- [x] **Step 1: Failing integration test** in `tests/hotkeys.rs`, on its own message window:
   `register_then_taken_then_free` (first `Hotkeys` binds `ctrl+alt+shift+f24` as `Ok`; a second
   `Hotkeys` on another window gets `Taken` for the same combo; after the first drops, the second
   `resume()` gives `Ok`); `suspend_unregisters` (after `suspend`, a third instance can bind it);
   `none_is_unbound`. F24 with three modifiers is never pressed by a person.
-- [ ] **Step 2: Run** `cargo test -p plith-shell --test hotkeys`: FAIL.
-- [ ] **Step 3: Implement**; `apply` unregisters each id then registers it (`MOD_NOREPEAT`
+- [x] **Step 2: Run** `cargo test -p plith-shell --test hotkeys`: FAIL.
+- [x] **Step 3: Implement**; `apply` unregisters each id then registers it (`MOD_NOREPEAT`
   added for `Summon` only); 1409 maps to `Taken`. `WM_HOTKEY`: `HotkeyId::from_raw(wparam)`,
   emit `ShellEvent::Hotkey(id)`, return `Some(LRESULT(0))`.
-- [ ] **Step 4: Run** the test: PASS; `cargo clippy -p plith-shell -- -D warnings` clean.
-- [ ] **Step 5: Commit** `feat(shell): register global hotkeys`.
+- [x] **Step 4: Run** the test: PASS; `cargo clippy -p plith-shell -- -D warnings` clean.
+- [x] **Step 5: Commit** `feat(shell): register global hotkeys`.
 
 ### Task 5: App wiring (pin, summon, brightness)
 
@@ -241,7 +241,7 @@ under 480.
   dimmer=win+f9 taken`, `hotkey: summon`, `hotkey: brighter 40 -> 50`, once per run
   `hotkey: no brightness device`.
 
-- [ ] **Step 1: Failing tests** with the services fixture: `summon_opens_from_rest`,
+- [x] **Step 1: Failing tests** with the services fixture: `summon_opens_from_rest`,
   `summon_collapses_when_open`, `summon_ignored_while_fullscreen`,
   `brighter_steps_by_setting` (level 40, step 10: write 50), `dimmer_saturates_at_zero`
   (level 5, step 10: write 0), `brighter_at_full_writes_nothing`,
@@ -249,10 +249,10 @@ under 480.
   `Some(id)`, then `None` after `Pin { id: "" }`), `pin_kept_while_device_absent` (an endpoint
   snapshot without the pinned id leaves `settings.parity.pin_id` unchanged and sends no new
   `set_output_pin`).
-- [ ] **Step 2: Run** `cargo test -p plith app::hotkeys`: FAIL.
-- [ ] **Step 3: Implement** in `app/hotkeys.rs`.
-- [ ] **Step 4: Run** the tests: PASS; structure check clean (no wiring file over limit).
-- [ ] **Step 5: Commit** `feat(app): summon, brightness hotkeys and pin`.
+- [x] **Step 2: Run** `cargo test -p plith app::hotkeys`: FAIL.
+- [x] **Step 3: Implement** in `app/hotkeys.rs`.
+- [x] **Step 4: Run** the tests: PASS; structure check clean (no wiring file over limit).
+- [x] **Step 5: Commit** `feat(app): summon, brightness hotkeys and pin`.
 
 ### Task 6: Pin row in the Osd section
 
@@ -269,14 +269,14 @@ under 480.
   `Pin { id: "", name: "" }`, then each output by name, then, when `pin_id` is set and not
   in `outputs`, `"{pin_name or OutputDefault} (OutputAbsent)"` selected.
 
-- [ ] **Step 1: Failing tests:** `default_first`, `outputs_listed_by_name`,
+- [x] **Step 1: Failing tests:** `default_first`, `outputs_listed_by_name`,
   `absent_pin_listed_and_selected` (name `Kulaklık`, gives `Kulaklık (bağlı değil)` in Turkish),
   `absent_pin_without_name` (imported pin: `Kayıtlı çıkış (bağlı değil)`), plus the existing
   `lang` fit test passing for the new strings in all eight languages.
-- [ ] **Step 2: Run** `cargo test -p plith-core sheet`: FAIL.
-- [ ] **Step 3: Implement** with the existing `dropdown` helper.
-- [ ] **Step 4: Run** `cargo test -p plith-core sheet` and `cargo test -p plith-core lang`: PASS.
-- [ ] **Step 5: Commit** `feat(sheet): output pin row`.
+- [x] **Step 2: Run** `cargo test -p plith-core sheet`: FAIL.
+- [x] **Step 3: Implement** with the existing `dropdown` helper.
+- [x] **Step 4: Run** `cargo test -p plith-core sheet` and `cargo test -p plith-core lang`: PASS.
+- [x] **Step 5: Commit** `feat(sheet): output pin row`.
 
 ### Task 7: Kısayollar section and recorder control
 
@@ -298,19 +298,19 @@ under 480.
   the section come from `SheetFacts.labels: [String; 3]` (filled by the app with
   `key_label`).
 
-- [ ] **Step 1: Failing tests:** `chord_with_mod_commits` (`Chord{CTRL|ALT, 0x42}` gives
+- [x] **Step 1: Failing tests:** `chord_with_mod_commits` (`Chord{CTRL|ALT, 0x42}` gives
   `Commit(Hotkey(Summon, Some(ctrl+alt+b)))`), `bare_key_ignored` (stays recording),
   `modifier_only_ignored`, `escape_cancels`, `delete_and_backspace_clear`,
   `arming_suspends_hotkeys` (`SheetAction::Record(Summon)` sets `recording` and the outcome
   carries `Recording(true)`), `commit_ends_recording` (`Recording(false)`),
   `focus_loss_cancels`, `taken_row_shows_status` (built page holds `KeyTaken` text for a
   `Taken` row), `step_choice_offers_three` (5, 10, 20, current marked).
-- [ ] **Step 2: Run** `cargo test -p plith-core sheet`: FAIL.
-- [ ] **Step 3: Implement**; the recorder row draws like a `button` row (label right-aligned,
+- [x] **Step 2: Run** `cargo test -p plith-core sheet`: FAIL.
+- [x] **Step 3: Implement**; the recorder row draws like a `button` row (label right-aligned,
   `KeyPress` while armed, status line under it); step uses `choice`.
-- [ ] **Step 4: Run** `cargo test -p plith-core`: PASS; `sheet.rs` and `controls.rs` within
+- [x] **Step 4: Run** `cargo test -p plith-core`: PASS; `sheet.rs` and `controls.rs` within
   limits.
-- [ ] **Step 5: Commit** `feat(sheet): shortcuts section and recorder`.
+- [x] **Step 5: Commit** `feat(sheet): shortcuts section and recorder`.
 
 ### Task 8: Sheet window keys and app glue
 
@@ -330,15 +330,15 @@ under 480.
   `Some(0)` (eaten). Esc, Delete and Backspace still come as their own `SheetKey`. When the
   flag is clear, `WM_SYSKEYDOWN` goes to `DefWindowProc` as today.
 
-- [ ] **Step 1: Failing test** in `chord.rs`: `map_chord` pure helper
+- [x] **Step 1: Failing test** in `chord.rs`: `map_chord` pure helper
   (`map_chord(vk, ctrl, alt, shift, win) -> Option<SheetKey>`): `0x42` with ctrl gives
   `Chord{CTRL, 0x42}`, `0x11` gives `None`, `0x1B` gives `Some(SheetKey::Escape)`.
-- [ ] **Step 2: Run** `cargo test -p plith-shell chord`: FAIL.
-- [ ] **Step 3: Implement** the helper, the proc arms and the app glue.
-- [ ] **Step 4: Run** `node ~/.claude/bin/heavy-run.mjs -- cargo test --workspace` (or the VM
+- [x] **Step 2: Run** `cargo test -p plith-shell chord`: FAIL.
+- [x] **Step 3: Implement** the helper, the proc arms and the app glue.
+- [x] **Step 4: Run** `node ~/.claude/bin/heavy-run.mjs -- cargo test --workspace` (or the VM
   runner), `cargo clippy --workspace --all-targets -- -D warnings`, `cargo fmt --check`,
   `node scripts/structure-check.mjs`: all clean.
-- [ ] **Step 5: Commit** `feat(sheet): record hotkeys in the window`.
+- [x] **Step 5: Commit** `feat(sheet): record hotkeys in the window`.
 
 ### Task 9: Measure on this PC and record
 
