@@ -4,6 +4,7 @@ mod drag_in;
 pub mod drag_out;
 mod handles;
 pub mod hit;
+pub mod hotkeys;
 pub mod monitor;
 pub mod poster;
 pub mod process;

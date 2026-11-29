@@ -95,6 +95,8 @@ pub enum ShellEvent {
     Wake,
     /// The tray icon gave a command: a left click is `Settings`, the menu gives either item.
     Tray(TrayItem),
+    /// A registered global hotkey was pressed.
+    Hotkey(plith_core::hotkey::HotkeyId),
     /// The user clicked the update balloon of the tray icon.
     TrayNotice,
     /// App timer `id` (set through [`TimerHandle`]) ticked.
