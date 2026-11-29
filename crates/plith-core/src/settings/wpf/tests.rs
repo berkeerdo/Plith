@@ -1,4 +1,6 @@
 use super::*;
+use crate::hotkey::Hotkey;
+use crate::settings::parity::BrightnessStep;
 use crate::theme::colour::Rgb;
 use crate::theme::registry::{AccentPick, ThemeId};
 
@@ -77,4 +79,50 @@ fn keys_outside_their_section_and_unknown_keys_are_ignored() {
 #[test]
 fn empty_text_gives_defaults() {
     assert_eq!(import(""), (Settings::default(), 0));
+}
+
+const FULL: &str = "[Audio]\nMonitoredWindowsEndpointId = {0.0.0}.{abc}\n[Osd]\nSummonHotkeyMods=3\nSummonHotkeyKey=66\n[Brightness]\nBrightnessUpHotkeyMods=3\nBrightnessUpHotkeyKey=38\nBrightnessDownHotkeyMods=3\nBrightnessDownHotkeyKey=40\nBrightnessStepPercent=25\n";
+
+#[test]
+fn imports_pin_hotkeys_and_step() {
+    let (settings, taken) = import(FULL);
+    let p = &settings.parity;
+    assert_eq!(p.pin_id, "{0.0.0}.{abc}");
+    assert_eq!(p.pin_name, "");
+    assert_eq!(p.summon, Hotkey::from_wpf(3, 66));
+    assert_eq!(p.brighter, Hotkey::from_wpf(3, 38));
+    assert_eq!(p.dimmer, Hotkey::from_wpf(3, 40));
+    assert!(p.summon.is_some() && p.brighter.is_some() && p.dimmer.is_some());
+    assert_eq!(p.step, BrightnessStep::Twenty);
+    assert_eq!(taken, 5);
+}
+
+#[test]
+fn zero_mods_stay_unbound() {
+    let (settings, taken) = import("[Osd]\nSummonHotkeyMods=0\nSummonHotkeyKey=66\n");
+    assert_eq!(settings.parity.summon, None);
+    assert_eq!(taken, 0);
+}
+
+#[test]
+fn step_out_of_range_snaps() {
+    let (low, _) = import("[Brightness]\nBrightnessStepPercent=0\n");
+    let (high, _) = import("[Brightness]\nBrightnessStepPercent=90\n");
+    assert_eq!(low.parity.step, BrightnessStep::Five);
+    assert_eq!(high.parity.step, BrightnessStep::Twenty);
+}
+
+#[test]
+fn legacy_summon_enum_ignored() {
+    let (settings, taken) = import("[Osd]\nSummonHotkey=CtrlAltV\n");
+    assert_eq!(settings.parity.summon, None);
+    assert_eq!(taken, 0);
+}
+
+#[test]
+fn equal_combos_later_wins() {
+    let text = "[Osd]\nSummonHotkeyMods=3\nSummonHotkeyKey=66\n[Brightness]\nBrightnessUpHotkeyMods=3\nBrightnessUpHotkeyKey=66\n";
+    let (settings, _) = import(text);
+    assert_eq!(settings.parity.summon, None);
+    assert_eq!(settings.parity.brighter, Hotkey::from_wpf(3, 66));
 }

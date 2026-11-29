@@ -1,7 +1,11 @@
 //! A one-time read of the WPF app's `config.ini`, so a 0.3.x user keeps the theme and the
 //! weather choice. Only the keys that still mean something are taken; everything else is ignored.
 
+use std::collections::HashMap;
+
+use super::parity::BrightnessStep;
 use super::{LocationMode, Settings};
+use crate::hotkey::{Hotkey, HotkeyId};
 
 /// The longest city taken from the old file, in characters.
 const CITY_LIMIT: usize = 200;
@@ -17,6 +21,7 @@ pub fn import(config_ini: &str) -> (Settings, usize) {
     let mut light = None;
     let mut weather = None;
     let mut city = None;
+    let mut extra: HashMap<String, String> = HashMap::new();
     let mut section = String::new();
     let text = config_ini.strip_prefix('\u{feff}').unwrap_or(config_ini);
     for raw in text.lines() {
@@ -33,6 +38,9 @@ pub fn import(config_ini: &str) -> (Settings, usize) {
             ("general", "theme") => light = parse_theme(value).or(light),
             ("osd", "showweather") => weather = parse_bool(value).or(weather),
             ("osd", "weatherlocation") => city = Some(clean_city(value)),
+            ("audio" | "osd" | "brightness", _) => {
+                extra.insert(format!("{section}.{key}"), value.to_string());
+            }
             _ => {}
         }
     }
@@ -52,7 +60,40 @@ pub fn import(config_ini: &str) -> (Settings, usize) {
         settings.location = LocationMode::City;
         taken += 1;
     }
+    taken += take_parity(&mut settings, &extra);
     (settings, taken)
+}
+
+/// The output pin, the three hotkeys and the brightness step; returns how many keys were taken
+/// (a mods and key pair counts once). Zero or invalid pairs stay unbound; of equal combinations
+/// the later of summon, brighter, dimmer wins.
+fn take_parity(settings: &mut Settings, extra: &HashMap<String, String>) -> usize {
+    let number = |name: &str| extra.get(name).and_then(|v| v.parse::<i64>().ok());
+    let mut taken = 0;
+    let pin = extra.get("audio.monitoredwindowsendpointid");
+    if let Some(id) = pin.filter(|v| !v.is_empty()) {
+        settings.parity.pin_id.clone_from(id);
+        taken += 1;
+    }
+    let pairs = [
+        (HotkeyId::Summon, "osd.summonhotkey"),
+        (HotkeyId::Brighter, "brightness.brightnessuphotkey"),
+        (HotkeyId::Dimmer, "brightness.brightnessdownhotkey"),
+    ];
+    for (id, base) in pairs {
+        let mods = number(&format!("{base}mods")).and_then(|v| u32::try_from(v).ok());
+        let vk = number(&format!("{base}key")).and_then(|v| i32::try_from(v).ok());
+        if let Some(combo) = mods.zip(vk).and_then(|(m, k)| Hotkey::from_wpf(m, k)) {
+            settings.parity.set_hotkey(id, Some(combo));
+            taken += 1;
+        }
+    }
+    if let Some(percent) = number("brightness.brightnesssteppercent") {
+        let clamped = percent.clamp(i64::from(i32::MIN), i64::from(i32::MAX));
+        settings.parity.step = BrightnessStep::nearest(i32::try_from(clamped).unwrap_or(10));
+        taken += 1;
+    }
+    taken
 }
 
 /// Whether the old theme was light; `Dark` and `Auto` are Gece as it is.
