@@ -41,7 +41,7 @@ pub(super) fn items(facts: &SheetFacts) -> Vec<(String, SettingChange)> {
             },
         ));
     }
-    if !pin.pin_id.is_empty() && !facts.outputs.iter().any(|o| o.id == pin.pin_id) {
+    if !pin.pin_id.is_empty() && !facts.outputs.iter().any(|o| o.id.eq_ignore_ascii_case(&pin.pin_id)) {
         let name = if pin.pin_name.is_empty() {
             sheet_text(S::OutputSaved, lang)
         } else {
@@ -60,7 +60,7 @@ pub(super) fn items(facts: &SheetFacts) -> Vec<(String, SettingChange)> {
 
 /// Whether `change` is the entry that the current pin selects.
 pub(super) fn selected(facts: &SheetFacts, change: &SettingChange) -> bool {
-    matches!(change, SettingChange::Pin { id, .. } if *id == facts.settings.parity.pin_id)
+    matches!(change, SettingChange::Pin { id, .. } if id.eq_ignore_ascii_case(&facts.settings.parity.pin_id))
 }
 
 /// The row at `t`; returns its height.

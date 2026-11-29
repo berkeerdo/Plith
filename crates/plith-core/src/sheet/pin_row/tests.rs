@@ -49,6 +49,17 @@ fn outputs_listed_by_name() {
 }
 
 #[test]
+fn an_imported_id_in_another_case_is_the_listed_device() {
+    let mut f = with_outputs();
+    f.outputs = vec![out("{0.0.0}.ABCD", "G733")];
+    f.settings.parity.pin_id = "{0.0.0}.abcd".into();
+    let list = items(&f);
+    assert_eq!(list.len(), 2, "no absent entry for a device that is here");
+    assert!(super::selected(&f, &list[1].1));
+    assert!(!super::selected(&f, &list[0].1));
+}
+
+#[test]
 fn absent_pin_listed_and_selected() {
     let mut f = with_outputs();
     f.settings.parity.pin_id = "gone".into();
