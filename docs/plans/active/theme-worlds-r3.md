@@ -241,11 +241,11 @@
 - Halka's `theme.ini` gains `floor.anchor=320,33.23`, `overlay.ring-1=top,-109,-8.23`, `overlay.ring-2=top,-149,21.77`, `overlay.ring-3=top,-177,61.77` and `overlay.disc=top,-69,-33.23`. `place.rs` keeps only `source_point` and `reveal_radius`.
 - `pack_contrast` reads floor sizes from the decoded files and excludes the bottom `edge.height` from the zone.
 
-- [ ] **Step 1: failing tests:**
+- [x] **Step 1: failing tests:**
   - `placement_parses` and `overlay_without_place_refused`
   - `edge_files_need_height`
   - `halka_places_match_old_constants` (equal to the removed constants)
-- [ ] **Step 2:** FAIL, then implement, then run every existing Halka test unchanged (`plith-render` `tests/material.rs`, `thread/tests/material*`, `pack_contrast`). Expected: PASS with no expected value edited. Commit `refactor(core): material placement as pack data`.
+- [x] **Step 2:** FAIL, then implement, then run every existing Halka test unchanged (`plith-render` `tests/material.rs`, `thread/tests/material*`, `pack_contrast`). Expected: PASS with no expected value edited. Commit `refactor(core): material placement as pack data`.
 
 ### Task B2: A timeline per signature
 **Files:**
@@ -259,12 +259,12 @@
 - `content_gate` keeps Halka's rule (no overlay mid-motion). `idle_look_alpha` and `morph_progress` stay.
 - Constants as in the master's calls above.
 
-- [ ] **Step 1: failing tests:**
+- [x] **Step 1: failing tests:**
   - for each of `layers`, `tension` and `feed`: `at_rest_open_and_collapsed`, `in_order_at_listed_progress`, `collapse_mid_expand_starts_from_current`, `reopen_replays_only_below_ten_percent`, `page_switch_does_not_replay`
   - plus `feed_floor_dx_eases_in` (dx = -width at progress 0.10, 0 at 0.80)
   - and `set_signature_resets_to_rest`
   - All existing `rings` tests pass unchanged after the move.
-- [ ] **Step 2:** FAIL, then implement, then PASS. Commit `feat(core): layers, tension and feed timelines`.
+- [x] **Step 2:** FAIL, then implement, then PASS. Commit `feat(core): layers, tension and feed timelines`.
 
 ### Task B3: Paint edge, overlays at their places, floor offset
 **Files:**
@@ -279,15 +279,15 @@
   4. pages, as today.
 - `Reveal::Full` skips the circle clip. Bitmaps are built once per `ThemePaint`, with no allocation per frame.
 
-- [ ] **Step 1: failing tests** with 1 x 1 fake packs for each signature:
+- [x] **Step 1: failing tests** with 1 x 1 fake packs for each signature:
   - `edge_follows_bottom_while_growing`
   - `overlay_bottom_anchor`
   - `feed_floor_offset_left`
   - `switch_mid_layers_to_feed_is_clean` (Review Focus 5)
   - `halka_frames_unchanged` (the pixels of the existing Halka render fixture)
-- [ ] **Step 2:** FAIL, then implement, then PASS through `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith-render`. Commit `feat(render): edge, placed overlays and feed`.
+- [x] **Step 2:** FAIL, then implement, then PASS through `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith-render`. Commit `feat(render): edge, placed overlays and feed`.
 
-- [ ] **Step 3 (A10 look, 2026-11-27):** `card_art` composes the open rest: the floor, then the edge and the overlays at `Placement` with `MaterialLayers::open(sig)` alpha and `dy`, scaled to the thumbnail. Halka rests with its rings faded out, so its card stays the plain fabric; the edge packs (Firn, Kablo, Şerit) show their edge. Tests `edge_pack_card_shows_edge` (a 1 x 1 fake pack: a bottom pixel is the edge colour) and `halka_card_unchanged`. Commit `feat(app): cards show the open rest`.
+- [x] **Step 3 (A10 look, 2026-11-27):** `card_art` composes the open rest: the floor, then the edge and the overlays at `Placement` with `MaterialLayers::open(sig)` alpha and `dy`, scaled to the thumbnail. Halka rests with its rings faded out, so its card stays the plain fabric; the edge packs (Firn, Kablo, Şerit) show their edge. Tests `edge_pack_card_shows_edge` (a 1 x 1 fake pack: a bottom pixel is the edge colour) and `halka_card_unchanged`. Commit `feat(app): cards show the open rest`.
 ### Task B4: Punch flow style
 **Files:**
 - Create: `crates/plith-render/src/punch.rs` and its test file.
@@ -297,29 +297,47 @@
 - `pub(crate) fn holes_along(rect: Rect, pitch: f64) -> impl Iterator<Item = (f64, f64, f64)>` (centre x, centre y, radius) per the punch rule above.
 - Holes fill with `ink.primary`.
 
-- [ ] **Step 1: failing tests:**
+- [x] **Step 1: failing tests:**
   - `holes_along_horizontal_and_vertical` (count, pitch 5, diameter rule)
   - offscreen: `punch_ruler_is_holes` (pixels between holes are floor, not flow)
   - `punch_station_is_one_hole`
   - `fill_style_unchanged` (Gece fixture pixels)
-- [ ] **Step 2:** FAIL, then implement, then PASS. Commit `feat(render): punched levels`.
+- [x] **Step 2:** FAIL, then implement, then PASS. Commit `feat(render): punched levels`.
 
 ### Task B5: Firn, Kablo and Şerit art
 **Files:**
 - Create: `docs/design/themes/<id>/make-<id>.ps1` and `README.md` for `firn`, `kablo` and `serit`. Script output goes into `crates/plith-core/themes/<id>/`.
 
-- [ ] **Step 1: Ask Berke** for the credit budget, then generate with Higgsfield `gpt_image_2_6`.
+- [x] **Step 1: Ask Berke** for the credit budget, then generate with Higgsfield `gpt_image_2_6`.
   - Quality high, 1920 x 1264 (3 px per DIP, as Halka), no text in the prompt, the comp `*-floor.jpg` as reference.
   - Firn: snow face plus 3 layer bands.
   - Kablo: gutta-percha face, plus a taut and a slack wire-and-copper strip.
   - Şerit: cream tape, wide enough to feed (the floor art at 2 x the island width).
   - Show Berke the raw picks. **Stop until he picks.**
-- [ ] **Step 2:** Each script is run as `pwsh -File make-<id>.ps1 -In <picks> -Out <new folder>`. It writes:
+- [x] **Step 2:** Each script is run as `pwsh -File make-<id>.ps1 -In <picks> -Out <new folder>`. It writes:
   - the floor, the edge and the overlays at 1x and 2x (256-colour PNG where noise allows);
   - the `floor.mean`, `lum_min` and `lum_max` of the text zone, and the collapsed stops from the comp pill;
   - the sizes against 1 MB embedded and 3 MB decoded.
   - If the text zone fails the bar per pixel, the script tones the art inside the zone and records how (spec 11).
-- [ ] **Step 3:** Copy into the pack folders. Commit `feat(design): cut the firn, kablo and serit art`.
+- [x] **Step 3:** Copy into the pack folders. Commit `feat(design): cut the firn, kablo and serit art`. (Done as `93c4574` with 14 DIP strips; Berke on 2026-11-29 asked for the comps' strip height with text kept clear, so Task B5b and Step 4 follow. Decoded budget amended to 9 MB per pack at 2x, Ruling B14 in the SDD ledger.)
+- [ ] **Step 4 (after B5b):** Re-cut the Firn bands and Kablo wires at the comps' height (about 36 to 40 DIP, inside `floor.reserve_bottom`), mirror-padded to at least 664 DIP wide so a 1.05 overshoot island never shows their ends. Re-measure contrast, sizes and the composites. Commit `feat(design): firn and kablo strips at comp height`.
+
+### Task B5b: Keep text above the bottom strip (Berke, 2026-11-29)
+**Files:**
+- Modify: `crates/plith-core/src/theme/pack.rs` / `pack/parse.rs` or `pack/placement.rs` (key), the page layout code that places the footer and the lowest rows (audio `layout.rs`, `tabbar.rs` footer, any page whose content reaches the bottom), and the code that passes the pack to page builders.
+- Create: tests next to the layout code.
+
+**Interfaces:**
+- New manifest key `floor.reserve_bottom=<DIP>` (default 0, must be 0 or above and below 120). It is pack data like `edge.height`.
+- Page builders receive the reserve and keep every text, mark and control at or above `island height - reserve`. The audio footer moves up by the reserve; the content cap shrinks by the same amount (rows past it behave as today when they exceed the cap).
+- With reserve 0 every page is pixel-identical to today.
+
+- [ ] **Step 1: failing tests:**
+  - `reserve_parses` (absent = 0, a value, a negative value refused)
+  - `audio_footer_clears_reserve` (footer label bottom at or above height - reserve - 2, for the shortest and tallest audio page)
+  - `every_page_clears_reserve` (no text node of any open page below height - reserve, reserve 40)
+  - `zero_reserve_unchanged` (existing layout tests and the Gece and Halka render fixtures pass with no expected value edited)
+- [ ] **Step 2:** FAIL, then implement, then PASS. Commit `feat(core): pack reserve below the content`.
 
 ### Task B6: The three packs
 **Files:**
@@ -334,7 +352,7 @@
   - Blurbs in 8 languages, written with the art (tr first, Berke reads them in Task B7).
   - Order in `BUILTIN`: gece, halka, firn, kablo, serit.
 
-- [ ] **Step 1: failing tests:**
+- [x] **Step 1: failing tests:**
   - `five_builtins_parse`
   - `builtin_ids_match_folders`
   - `each_pack_files_present`
@@ -342,17 +360,17 @@
   - `lum_bounds_are_honest`
   - every swatch passes unchanged
   - the fit test for five names and blurbs
-- [ ] **Step 2:** FAIL, then implement, then PASS (full suite through heavy-run). Commit `feat(core): firn, kablo and serit packs`.
+- [x] **Step 2:** FAIL, then implement, then PASS (full suite through heavy-run). Commit `feat(core): firn, kablo and serit packs`.
 
 ### Task B7: Render set, Berke's look, merge
-- [ ] **Step 1:** Generalize `render_pages --halka` into `--world <id> <new folder>` (in `render_pages/world_states.rs`; `render_pages.rs` must not grow). For each world, at 1x and 2x:
+- [x] **Step 1:** Generalize `render_pages --halka` into `--world <id> <new folder>` (in `render_pages/world_states.rs`; `render_pages.rs` must not grow). For each world, at 1x and 2x:
   - collapsed with Karot, Clock and Playing;
   - Hidden;
   - audio, media and welcome open;
   - the expand strip at progress 0 / 0.25 / 0.40 / 0.55 / 0.70 / 1.0;
   - the settings cards.
   Inspect every PNG yourself first.
-- [ ] **Step 2:** Publish. **Stop until Berke has looked**, then apply his changes and rerun.
+- [x] **Step 2:** Publish. **Stop until Berke has looked**, then apply his changes and rerun. (2026-11-29: Berke looked, "önerilerinle devam edelim güzel gözüküyorlar": no changes, the eight look points stand as published.)
 - [ ] **Step 3:** Run the five checks of Task A10 Step 3. Ask before merging and pushing.
 
 ### Task B8: Console measurement with Berke
