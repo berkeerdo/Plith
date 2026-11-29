@@ -11,6 +11,7 @@ use plith_core::material::art::ThemePaint;
 use plith_core::pages::idle_pill::rest_shape;
 use plith_core::scene::{Scene, SceneMailbox, ShapeCell};
 use plith_core::settings::change::SettingChange;
+use plith_core::settings::parity::BrightnessStep;
 use plith_core::settings::{IdleLook, LangChoice, LocationMode, parse};
 use plith_core::theme::Palette;
 use plith_core::theme::colour::Rgb;
@@ -129,6 +130,22 @@ fn a_place_change_keeps_the_link_and_weather_off_drops_it() {
     app.change(SettingChange::Weather(false));
     assert!(app.feed.as_mut().unwrap().take_weather().is_none());
     clean(app, "swap");
+}
+
+#[test]
+fn a_step_change_is_saved() {
+    let mut app = fed("step");
+    let path = folder("step").join("settings.ini");
+    app.attach_saver(Saver::start(
+        path.clone(),
+        Box::new(|| {}),
+        Box::new(|_| {}),
+    ));
+    app.change(SettingChange::Step(BrightnessStep::Five));
+    app.flush_saver();
+    let saved = parse(&std::fs::read_to_string(&path).unwrap()).0;
+    assert_eq!(saved.parity.step, BrightnessStep::Five);
+    clean(app, "step");
 }
 
 #[test]

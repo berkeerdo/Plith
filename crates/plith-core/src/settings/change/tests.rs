@@ -186,11 +186,13 @@ fn pin_change_sets_flag() {
 }
 
 #[test]
-fn step_change_needs_no_redo() {
+fn step_change_reports_save_only() {
     let mut s = Settings::default();
     let fx = apply_change(&mut s, SettingChange::Step(BrightnessStep::Five));
-    assert_eq!(fx, Effects::default());
+    assert_eq!(fx, only(|e| e.step = true));
     assert_eq!(s.parity.step, BrightnessStep::Five);
+    let again = apply_change(&mut s, SettingChange::Step(BrightnessStep::Five));
+    assert_eq!(again, Effects::default());
 }
 
 #[test]

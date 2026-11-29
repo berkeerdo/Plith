@@ -106,7 +106,7 @@ pub trait Services {
     fn set_volume(&mut self, percent: u8);
     /// Sets the monitor brightness in percent.
     fn set_brightness(&mut self, percent: u8);
-    /// Pins the output the sound follows to this endpoint id; `None` follows the Windows
+    /// Pins the output the volume display follows to this endpoint id; `None` follows the Windows
     /// default. Nothing happens by default.
     fn set_output_pin(&mut self, _id: Option<String>) {}
     /// Toggles play and pause.

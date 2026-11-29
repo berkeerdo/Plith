@@ -77,8 +77,10 @@ pub struct Effects {
     pub update: bool,
     /// Register the hotkeys again.
     pub hotkeys: bool,
-    /// Re-route the sound to the pinned output.
+    /// Send the pinned output to the volume display.
     pub pin: bool,
+    /// The brightness step changed; nothing to redo, the value only needs saving.
+    pub step: bool,
 }
 
 /// Stores `new` in `slot` and returns whether it differed.
@@ -134,9 +136,7 @@ pub fn apply_change(settings: &mut Settings, change: SettingChange) -> Effects {
             effects.pin = changed;
         }
         SettingChange::Hotkey(id, v) => effects.hotkeys = settings.parity.set_hotkey(id, v),
-        SettingChange::Step(v) => {
-            set(&mut settings.parity.step, v);
-        }
+        SettingChange::Step(v) => effects.step = set(&mut settings.parity.step, v),
     }
     effects
 }
