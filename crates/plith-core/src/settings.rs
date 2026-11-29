@@ -7,6 +7,7 @@ use std::fmt::Write as _;
 use crate::setup::Version;
 use crate::theme::colour::Rgb;
 use crate::theme::registry::{AccentPick, ThemeId};
+use parity::Parity;
 
 /// What the collapsed island shows while nothing happens.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -189,6 +190,8 @@ pub struct Settings {
     pub update_checked: u64,
     /// The version the user was last told about; empty when none.
     pub update_seen: String,
+    /// The output pin, the hotkeys and the brightness step.
+    pub parity: Parity,
 }
 
 impl Default for Settings {
@@ -213,6 +216,7 @@ impl Default for Settings {
             update_check: true,
             update_checked: 0,
             update_seen: String::new(),
+            parity: Parity::default(),
         }
     }
 }
@@ -328,6 +332,9 @@ fn apply(s: &mut Settings, key: &str, value: &str) -> bool {
 /// Applies an `accent.<id>` or `floor.<id>` line. `None` when `key` is neither family; otherwise
 /// whether the id and the value were good.
 fn apply_prefixed(s: &mut Settings, key: &str, value: &str) -> Option<bool> {
+    if let Some(done) = parity::apply(&mut s.parity, key, value) {
+        return Some(done);
+    }
     if let Some(id) = key.strip_prefix("accent.") {
         let pick = if value == "windows" {
             Some(AccentPick::Windows)
@@ -470,7 +477,7 @@ pub fn serialize(s: &Settings) -> String {
     };
     format!(
         "look={}\nspan={span}\nplays={}\nweather={}\nlocation={location}\ncity={}\nunit={unit}\n\
-         clock24={}\nopen_on={open_on}\nlang={lang}\nhead={head}\nosd={}\nflyout={flyout}\ntheme={}\n{}\
+         clock24={}\nopen_on={open_on}\nlang={lang}\nhead={head}\nosd={}\nflyout={flyout}\ntheme={}\n{}{}\
          update_check={}\nupdate_checked={}\nupdate_seen={}\n",
         s.look.key(),
         on_off(s.plays),
@@ -480,6 +487,7 @@ pub fn serialize(s: &Settings) -> String {
         on_off(s.osd),
         s.theme.as_str(),
         pick_lines(s),
+        parity::lines(&s.parity),
         on_off(s.update_check),
         s.update_checked,
         s.update_seen,
@@ -488,6 +496,7 @@ pub fn serialize(s: &Settings) -> String {
 
 pub mod change;
 pub mod migrate;
+pub mod parity;
 pub mod wpf;
 
 #[cfg(test)]

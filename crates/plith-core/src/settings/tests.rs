@@ -52,6 +52,7 @@ fn round_trip() {
         update_check: false,
         update_checked: 1_764_000_000,
         update_seen: "0.5.0".to_string(),
+        parity: Parity::default(),
     };
     let (back, problems) = parse(&serialize(&s));
     assert_eq!(back, s);
@@ -79,6 +80,12 @@ fn serialize_writes_every_key_in_order() {
             "osd",
             "flyout",
             "theme",
+            "output_pin",
+            "output_pin_name",
+            "hotkey_summon",
+            "hotkey_brighter",
+            "hotkey_dimmer",
+            "brightness_step",
             "update_check",
             "update_checked",
             "update_seen"
@@ -199,8 +206,9 @@ fn accent_and_floor_round_trip() {
     assert_eq!(s.floors.get(&id("gece")), Some(&hex("#1C2420")));
     let written = serialize(&s);
     assert!(written.contains(
-        "theme=gece\naccent.gece=#FFB224\naccent.halka=windows\nfloor.gece=#1C2420\nupdate_check="
+        "theme=gece\naccent.gece=#FFB224\naccent.halka=windows\nfloor.gece=#1C2420\noutput_pin="
     ));
+    assert!(written.contains("brightness_step=10\nupdate_check="));
     let (back, problems) = parse(&written);
     assert!(problems.is_empty());
     assert_eq!(back, s);

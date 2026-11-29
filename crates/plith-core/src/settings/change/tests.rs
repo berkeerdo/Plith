@@ -149,3 +149,59 @@ fn accent_reset_removes_key() {
         Effects::default()
     );
 }
+
+fn combo(text: &str) -> Option<Hotkey> {
+    Hotkey::parse(text)
+}
+
+#[test]
+fn hotkey_change_sets_flag() {
+    let mut s = Settings::default();
+    let change = SettingChange::Hotkey(HotkeyId::Summon, combo("ctrl+alt+i"));
+    assert_eq!(apply_change(&mut s, change), only(|e| e.hotkeys = true));
+    assert_eq!(s.parity.summon, combo("ctrl+alt+i"));
+}
+
+#[test]
+fn same_combo_moves_to_newer_row() {
+    let mut s = Settings::default();
+    let first = SettingChange::Hotkey(HotkeyId::Summon, combo("ctrl+alt+b"));
+    apply_change(&mut s, first);
+    let second = SettingChange::Hotkey(HotkeyId::Brighter, combo("ctrl+alt+b"));
+    assert!(apply_change(&mut s, second).hotkeys);
+    assert_eq!(s.parity.summon, None);
+    assert_eq!(s.parity.brighter, combo("ctrl+alt+b"));
+}
+
+#[test]
+fn pin_change_sets_flag() {
+    let mut s = Settings::default();
+    let change = SettingChange::Pin {
+        id: "dev1".to_owned(),
+        name: "DAC".to_owned(),
+    };
+    assert_eq!(apply_change(&mut s, change), only(|e| e.pin = true));
+    assert_eq!(s.parity.pin_id, "dev1");
+    assert_eq!(s.parity.pin_name, "DAC");
+}
+
+#[test]
+fn step_change_needs_no_redo() {
+    let mut s = Settings::default();
+    let fx = apply_change(&mut s, SettingChange::Step(BrightnessStep::Five));
+    assert_eq!(fx, Effects::default());
+    assert_eq!(s.parity.step, BrightnessStep::Five);
+}
+
+#[test]
+fn unchanged_value_sets_nothing() {
+    let mut s = Settings::default();
+    let bind = SettingChange::Hotkey(HotkeyId::Dimmer, combo("ctrl+alt+d"));
+    apply_change(&mut s, bind.clone());
+    assert_eq!(apply_change(&mut s, bind), Effects::default());
+    let pin = SettingChange::Pin {
+        id: String::new(),
+        name: String::new(),
+    };
+    assert_eq!(apply_change(&mut s, pin), Effects::default());
+}

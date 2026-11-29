@@ -1,8 +1,10 @@
 //! One edit of the settings and what it makes the running app redo.
 
+use super::parity::BrightnessStep;
 use super::{
     FlyoutPref, HeadSlot, IdleLook, LangChoice, LocationMode, OpenOn, RunSpan, Settings, TempUnit,
 };
+use crate::hotkey::{Hotkey, HotkeyId};
 use crate::theme::colour::Rgb;
 use crate::theme::registry::{AccentPick, ThemeId};
 use std::collections::BTreeMap;
@@ -42,6 +44,17 @@ pub enum SettingChange {
     Floor(ThemeId, Option<Rgb>),
     /// The daily update check on or off.
     UpdateCheck(bool),
+    /// The pinned output device; an empty id unpins (the default output).
+    Pin {
+        /// The device id.
+        id: String,
+        /// The device name as last seen.
+        name: String,
+    },
+    /// A hotkey; `None` unbinds it. A combination another hotkey holds moves here.
+    Hotkey(HotkeyId, Option<Hotkey>),
+    /// The brightness step.
+    Step(BrightnessStep),
 }
 
 /// What a change makes the running app redo.
@@ -62,6 +75,10 @@ pub struct Effects {
     pub theme: bool,
     /// Start or stop the update check service.
     pub update: bool,
+    /// Register the hotkeys again.
+    pub hotkeys: bool,
+    /// Re-route the sound to the pinned output.
+    pub pin: bool,
 }
 
 /// Stores `new` in `slot` and returns whether it differed.
@@ -111,6 +128,15 @@ pub fn apply_change(settings: &mut Settings, change: SettingChange) -> Effects {
         SettingChange::Accent(id, v) => effects.theme = set_pick(&mut settings.accents, id, v),
         SettingChange::Floor(id, v) => effects.theme = set_pick(&mut settings.floors, id, v),
         SettingChange::UpdateCheck(v) => effects.update = set(&mut settings.update_check, v),
+        SettingChange::Pin { id, name } => {
+            let p = &mut settings.parity;
+            let changed = set(&mut p.pin_id, id) | set(&mut p.pin_name, name);
+            effects.pin = changed;
+        }
+        SettingChange::Hotkey(id, v) => effects.hotkeys = settings.parity.set_hotkey(id, v),
+        SettingChange::Step(v) => {
+            set(&mut settings.parity.step, v);
+        }
     }
     effects
 }
