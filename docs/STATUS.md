@@ -40,8 +40,7 @@ Updated 2026-11-29. Rewritten, not appended; old content goes to `journal/`.
 - **Next: parity builds** (ADR 0024): endpoint pinning (with the `config.ini` import), the R4b
   output picker, brightness hotkeys with a step, a summon hotkey. Spec approved 2026-11-29:
   `specs/2026-11-29-parity-builds-design.md` (Voicemeeter bus pin dropped). Part A (pin,
-  hotkeys, step, Keys section) is built on branch `feature/parity-builds` (1992 tests pass at
-  `a466a7e`). Task 9 console run 2026-11-29 (`quality/2026-11-29-parity-builds-measured.md`):
+  hotkeys, step, Keys section) is **merged as `365ed9c`** and pushed (1992 tests at `a466a7e`). Task 9 console run 2026-11-29 (`quality/2026-11-29-parity-builds-measured.md`):
   hotkeys, taken, summon (also from Hidden, 240 fps, 0 hitches) and brightness measured; owed by
   hand: fullscreen suppress, recorder keys, taken row text, pin (Step 5). Part B (output
   picker) waits on its probe. Then the console gate and public 0.4.0 (0.4.1 tests the update).
