@@ -7,6 +7,7 @@ pub mod display;
 pub mod draw;
 pub mod geometry;
 pub mod gpu_health;
+pub mod hotkey;
 pub mod input;
 pub mod island;
 pub mod json;
