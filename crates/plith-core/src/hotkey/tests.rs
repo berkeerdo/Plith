@@ -82,6 +82,25 @@ fn ids_round_trip() {
 }
 
 #[test]
+fn unknown_vk_round_trips() {
+    // 0xE7 (VK_PACKET) is not in the table.
+    let k = Hotkey::new(Mods::CTRL, 0xE7).unwrap();
+    assert_eq!(k.to_text(), "ctrl+vke7");
+    assert_eq!(Hotkey::parse("ctrl+vke7"), Some(k));
+    assert_eq!(Hotkey::parse("CTRL+vkE7"), Some(k));
+    assert_eq!(Hotkey::parse("ctrl+vk0f"), Hotkey::new(Mods::CTRL, 0x0F));
+    for text in [
+        "ctrl+vk00",
+        "ctrl+vk100",
+        "ctrl+vk11",
+        "ctrl+vka0",
+        "ctrl+vk42",
+    ] {
+        assert_eq!(Hotkey::parse(text), None, "{text}");
+    }
+}
+
+#[test]
 fn key_table_has_unique_vks_and_names() {
     for (i, a) in names::KEYS.iter().enumerate() {
         for b in &names::KEYS[i + 1..] {

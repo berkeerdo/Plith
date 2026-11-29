@@ -120,8 +120,20 @@ impl Hotkey {
                     _ => return None,
                 };
         }
-        let vk = names::KEYS.iter().find(|k| k.1 == key)?.0;
+        let vk = match names::KEYS.iter().find(|k| k.1 == key) {
+            Some(entry) => entry.0,
+            None => Self::parse_unknown_vk(key)?,
+        };
         Hotkey::new(mods, vk)
+    }
+
+    /// Reads exactly the `vkNN` spelling `to_text` writes for a key outside the table.
+    fn parse_unknown_vk(key: &str) -> Option<u16> {
+        let vk = u16::from_str_radix(key.strip_prefix("vk")?, 16).ok()?;
+        let canonical = (1..=255).contains(&vk)
+            && !names::KEYS.iter().any(|k| k.0 == vk)
+            && key == format!("vk{vk:02x}");
+        canonical.then_some(vk)
     }
 
     /// The settings text: `ctrl+alt+shift+win+key`, lower case.
