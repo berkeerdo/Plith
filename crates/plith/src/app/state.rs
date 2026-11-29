@@ -2,6 +2,7 @@
 
 use super::feed::drag::DRAG_TIMER;
 use super::feed::{COLLAPSE_TIMER, Feed};
+use super::hotkeys::ParityHost;
 use super::input::drag::ActiveDrag;
 use super::material_art::{ArtCache, two_x};
 use super::saver::Saver;
@@ -94,7 +95,7 @@ pub struct App {
     /// The shelf: the file drag hover, the wagon pressed and the drag out.
     pub(super) shelf: ShelfHost,
     /// The settings of the run; the app is their one owner and applies every change.
-    settings: Settings,
+    pub(super) settings: Settings,
     /// The look the settings file holds while `--idle-look` overrides it for this run: saves
     /// write it until the user picks a look.
     file_look: Option<IdleLook>,
@@ -118,6 +119,8 @@ pub struct App {
     /// The Windows accent last read, and the reader that wakes bring it from.
     windows_accent: Option<Rgb>,
     accent_reader: Option<AccentReader>,
+    /// The global hotkeys and what the pin and brightness hotkeys remember.
+    pub(super) parity: ParityHost,
 }
 
 impl App {
@@ -160,6 +163,7 @@ impl App {
             update: None,
             windows_accent: None,
             accent_reader: None,
+            parity: ParityHost::default(),
         }
     }
 
@@ -272,6 +276,7 @@ impl App {
                     feed.on_drag_timer(now, &self.mailbox);
                 }
             }
+            ShellEvent::Hotkey(id) => self.on_hotkey(id),
             ShellEvent::Enter => self.on_enter(),
             ShellEvent::Move { x, y } => self.on_move(x, y),
             ShellEvent::Leave => self.on_leave(),

@@ -44,7 +44,7 @@ impl App {
 
     /// Opens the island with the pages brought up to date first: on the welcome view, or on the
     /// page shown last when the settings say so.
-    fn expand(&mut self) {
+    pub(super) fn expand(&mut self) {
         let page = self
             .feed
             .as_ref()
@@ -186,7 +186,7 @@ impl App {
     }
 
     /// Collapses an expanded island now and ends a pick.
-    fn collapse_now(&mut self) {
+    pub(super) fn collapse_now(&mut self) {
         if !self.mailbox.latest().scene.expanded {
             return;
         }

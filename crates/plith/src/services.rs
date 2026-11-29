@@ -106,6 +106,9 @@ pub trait Services {
     fn set_volume(&mut self, percent: u8);
     /// Sets the monitor brightness in percent.
     fn set_brightness(&mut self, percent: u8);
+    /// Pins the output the sound follows to this endpoint id; `None` follows the Windows
+    /// default. Nothing happens by default.
+    fn set_output_pin(&mut self, _id: Option<String>) {}
     /// Toggles play and pause.
     fn play_pause(&mut self);
     /// Skips to the next track.
@@ -317,6 +320,11 @@ impl Services for RealServices {
 
     fn set_brightness(&mut self, percent: u8) {
         self.write(Write::Brightness(percent));
+    }
+
+    fn set_output_pin(&mut self, id: Option<String>) {
+        // Only stores the pin and nudges the service: it never blocks.
+        self.endpoints.set_pin(id);
     }
 
     fn play_pause(&mut self) {

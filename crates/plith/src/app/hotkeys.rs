@@ -1,0 +1,167 @@
+//! The summon, brighter and dimmer hotkeys and the output pin, wired to the app.
+
+use super::state::App;
+use plith_core::hotkey::{Hotkey, HotkeyId};
+use plith_shell::hotkeys::{Bound, Hotkeys};
+use plith_system::brightness::step::step_level;
+
+/// What the app keeps for the parity features: the registry of the notch window (absent in tests
+/// and before the window exists), how the last registration went and one log flag.
+pub(super) struct ParityHost {
+    hotkeys: Option<Hotkeys>,
+    bound: [(HotkeyId, Bound); 3],
+    no_device_logged: bool,
+}
+
+impl Default for ParityHost {
+    fn default() -> Self {
+        Self {
+            hotkeys: None,
+            bound: HotkeyId::ALL.map(|id| (id, Bound::Unbound)),
+            no_device_logged: false,
+        }
+    }
+}
+
+/// The word of an id in the log.
+fn name(id: HotkeyId) -> &'static str {
+    match id {
+        HotkeyId::Summon => "summon",
+        HotkeyId::Brighter => "brighter",
+        HotkeyId::Dimmer => "dimmer",
+    }
+}
+
+fn status(bound: Bound) -> String {
+    match bound {
+        Bound::Ok => String::from("ok"),
+        Bound::Unbound => String::from("unbound"),
+        Bound::Taken => String::from("taken"),
+        Bound::Failed(code) => format!("failed {code}"),
+    }
+}
+
+impl App {
+    /// Once the notch window exists: registers the hotkeys and tells the services the pin.
+    pub fn start_parity(&mut self, hwnd: isize) {
+        self.parity.hotkeys = Some(Hotkeys::new(hwnd));
+        self.apply_hotkeys();
+        self.apply_pin();
+    }
+
+    /// How each hotkey registration went last.
+    // Allowed: the settings window reads it in a later task; tests read it now.
+    #[allow(dead_code)]
+    #[must_use]
+    pub fn bound(&self) -> [(HotkeyId, Bound); 3] {
+        self.parity.bound
+    }
+
+    /// Registers the hotkeys of the settings again and logs how each one went. Without a window
+    /// (tests) nothing is registered and every id reads `Unbound`.
+    pub fn apply_hotkeys(&mut self) {
+        let set = HotkeyId::ALL.map(|id| (id, self.settings.parity.hotkey(id)));
+        let bound = match &mut self.parity.hotkeys {
+            Some(hotkeys) => hotkeys.apply(set),
+            None => set.map(|(id, _)| (id, Bound::Unbound)),
+        };
+        self.parity.bound = bound;
+        self.log_bound();
+    }
+
+    /// Frees the combinations while a settings window captures keys.
+    // Allowed: the settings window that captures keys calls it in a later task.
+    #[allow(dead_code)]
+    pub fn suspend_hotkeys(&mut self) {
+        if let Some(hotkeys) = &mut self.parity.hotkeys {
+            hotkeys.suspend();
+        }
+    }
+
+    /// Registers the combinations again after a capture.
+    // Allowed: the same later task calls it.
+    #[allow(dead_code)]
+    pub fn resume_hotkeys(&mut self) {
+        if let Some(hotkeys) = &mut self.parity.hotkeys {
+            self.parity.bound = hotkeys.resume();
+            self.log_bound();
+        }
+    }
+
+    fn log_bound(&self) {
+        let parts: Vec<String> = self
+            .parity
+            .bound
+            .iter()
+            .map(|&(id, bound)| {
+                let text = self
+                    .settings
+                    .parity
+                    .hotkey(id)
+                    .map_or_else(|| String::from("-"), Hotkey::to_text);
+                format!("{}={text} {}", name(id), status(bound))
+            })
+            .collect();
+        self.log.line(&format!("hotkeys: {}", parts.join(" ")));
+    }
+
+    /// Sends the pinned output to the services; an empty id unpins.
+    pub fn apply_pin(&mut self) {
+        let id = Some(self.settings.parity.pin_id.clone()).filter(|id| !id.is_empty());
+        if let Some(feed) = &mut self.feed {
+            feed.services().set_output_pin(id);
+        }
+    }
+
+    /// A registered combination was pressed.
+    pub(super) fn on_hotkey(&mut self, id: HotkeyId) {
+        match id {
+            HotkeyId::Summon => self.summon(),
+            HotkeyId::Brighter => self.step_brightness(true),
+            HotkeyId::Dimmer => self.step_brightness(false),
+        }
+    }
+
+    /// Opens the island, or collapses it when open; nothing while it is suppressed.
+    fn summon(&mut self) {
+        let scene = self.mailbox.latest().scene;
+        let s = scene.suppression;
+        if s.display_off || s.locked || s.fullscreen {
+            return;
+        }
+        self.log.line("hotkey: summon");
+        if scene.expanded {
+            self.collapse_now();
+        } else {
+            self.expand();
+        }
+    }
+
+    /// Moves the first display's brightness one step; writes only when the level changes.
+    fn step_brightness(&mut self, up: bool) {
+        let level = self
+            .feed
+            .as_ref()
+            .and_then(|feed| feed.facts().system.brightness.as_ref().map(|(_, p)| *p));
+        let Some(level) = level else {
+            if !self.parity.no_device_logged {
+                self.parity.no_device_logged = true;
+                self.log.line("hotkey: no brightness device");
+            }
+            return;
+        };
+        let step = i8::try_from(self.settings.parity.step.percent()).unwrap_or(10);
+        let next = step_level(level, if up { step } else { -step });
+        if next == level {
+            return;
+        }
+        let word = if up { "brighter" } else { "dimmer" };
+        self.log.line(&format!("hotkey: {word} {level} -> {next}"));
+        if let Some(feed) = &mut self.feed {
+            feed.services().set_brightness(next);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

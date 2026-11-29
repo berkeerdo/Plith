@@ -9,6 +9,8 @@ use plith_core::pages::derive;
 use plith_core::pages::fixtures;
 use plith_core::pages::media::MediaFacts;
 use plith_core::pages::system::{self, SystemFacts};
+use std::cell::RefCell;
+use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant, SystemTime};
@@ -71,6 +73,16 @@ pub struct FixtureServices {
     pending: Changes,
     origin: Instant,
     wake: Option<Box<dyn Fn()>>,
+    calls: Option<Rc<RefCell<Calls>>>,
+}
+
+/// The pin and brightness writes the fixture saw, for tests.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct Calls {
+    /// Every `set_output_pin` argument, in order.
+    pub pins: Vec<Option<String>>,
+    /// Every `set_brightness` argument, in order.
+    pub brightness: Vec<u8>,
 }
 
 impl FixtureServices {
@@ -115,6 +127,30 @@ impl FixtureServices {
             pending: Changes::NONE,
             origin: Instant::now(),
             wake: None,
+            calls: None,
+        }
+    }
+
+    /// Sets the first display's level, or removes the display with `None`.
+    #[cfg(test)]
+    #[must_use]
+    pub fn with_brightness(self, level: Option<u8>) -> Self {
+        let name = fixtures::system()
+            .brightness
+            .map_or_else(String::new, |b| b.0);
+        Self {
+            brightness: level.map(|l| (name, l)),
+            ..self
+        }
+    }
+
+    /// Records the pin and brightness writes into `calls`.
+    #[cfg(test)]
+    #[must_use]
+    pub fn with_calls(self, calls: Rc<RefCell<Calls>>) -> Self {
+        Self {
+            calls: Some(calls),
+            ..self
         }
     }
 
@@ -366,7 +402,16 @@ impl Services for FixtureServices {
         }
     }
 
+    fn set_output_pin(&mut self, id: Option<String>) {
+        if let Some(calls) = &self.calls {
+            calls.borrow_mut().pins.push(id);
+        }
+    }
+
     fn set_brightness(&mut self, percent: u8) {
+        if let Some(calls) = &self.calls {
+            calls.borrow_mut().brightness.push(percent);
+        }
         if let Some((_, level)) = self.brightness.as_mut() {
             *level = percent.min(100);
             self.mark(Changes::SYSTEM);

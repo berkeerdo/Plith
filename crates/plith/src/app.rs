@@ -5,6 +5,7 @@ mod accent_side;
 mod backstop;
 mod card_art;
 mod feed;
+mod hotkeys;
 mod idle_facts;
 mod idle_wiring;
 mod input;
@@ -174,6 +175,7 @@ fn run_shell(launch: &Launch, log: &Arc<LogFile>, monitor: &MonitorInfo, display
         board,
         settings,
     } = attach_feed(launch, &shell, log, &app);
+    app.borrow_mut().start_parity(shell.hwnd());
     start_sides(launch, log, &shell, &app, &settings, monitor);
     let palette = app.borrow().start_palette();
     let config = render_config(launch, &shell, monitor, display, palette);

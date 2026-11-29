@@ -165,6 +165,12 @@ impl App {
         if effects.osd {
             self.apply_osd(settings);
         }
+        if effects.hotkeys {
+            self.apply_hotkeys();
+        }
+        if effects.pin {
+            self.apply_pin();
+        }
         if effects.update
             && let Some(update) = &self.update
         {
