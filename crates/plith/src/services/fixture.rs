@@ -83,6 +83,8 @@ pub struct Calls {
     pub pins: Vec<Option<String>>,
     /// Every `set_brightness` argument, in order.
     pub brightness: Vec<u8>,
+    /// When set, `set_brightness` records the call but does not apply it (a slow readback).
+    pub hold: bool,
 }
 
 impl FixtureServices {
@@ -410,7 +412,11 @@ impl Services for FixtureServices {
 
     fn set_brightness(&mut self, percent: u8) {
         if let Some(calls) = &self.calls {
-            calls.borrow_mut().brightness.push(percent);
+            let mut calls = calls.borrow_mut();
+            calls.brightness.push(percent);
+            if calls.hold {
+                return;
+            }
         }
         if let Some((_, level)) = self.brightness.as_mut() {
             *level = percent.min(100);

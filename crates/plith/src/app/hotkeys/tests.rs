@@ -189,3 +189,41 @@ fn bound_reads_unbound_without_a_window() {
     app.change(SettingChange::Hotkey(HotkeyId::Summon, key));
     assert!(app.bound().iter().all(|(_, b)| *b == Bound::Unbound));
 }
+
+/// An app whose clock is the returned cell, on a fixture that records but does not apply writes.
+fn held_app() -> (App, Rc<RefCell<Calls>>, Rc<std::cell::Cell<f64>>) {
+    let (app, calls) = app(Some(40));
+    calls.borrow_mut().hold = true;
+    let time = Rc::new(std::cell::Cell::new(0.0));
+    let clock = Rc::clone(&time);
+    (app.with_clock(Box::new(move || clock.get())), calls, time)
+}
+
+#[test]
+fn held_key_steps_from_the_pending_level() {
+    let (mut app, calls, time) = held_app();
+    app.on_event(ShellEvent::Hotkey(HotkeyId::Brighter));
+    time.set(0.1);
+    app.on_event(ShellEvent::Hotkey(HotkeyId::Brighter));
+    assert_eq!(calls.borrow().brightness, vec![50, 60]);
+}
+
+#[test]
+fn idle_press_steps_from_the_reported_level_again() {
+    let (mut app, calls, time) = held_app();
+    app.on_event(ShellEvent::Hotkey(HotkeyId::Brighter));
+    time.set(0.6);
+    app.on_event(ShellEvent::Hotkey(HotkeyId::Brighter));
+    assert_eq!(calls.borrow().brightness, vec![50, 50]);
+}
+
+#[test]
+fn initial_pin_reaches_the_service_from_start_parity() {
+    let (mut app, calls) = app(Some(50));
+    app.settings.parity.pin_id = String::from("{0.0.0}.speakers");
+    app.start_parity(0);
+    assert_eq!(
+        calls.borrow().pins,
+        vec![Some(String::from("{0.0.0}.speakers"))]
+    );
+}

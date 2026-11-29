@@ -11,6 +11,8 @@ pub(super) struct ParityHost {
     hotkeys: Option<Hotkeys>,
     bound: [(HotkeyId, Bound); 3],
     no_device_logged: bool,
+    /// The last level written and when: a held key steps from it until the readback catches up.
+    pending: Option<(u8, f64)>,
 }
 
 impl Default for ParityHost {
@@ -19,9 +21,13 @@ impl Default for ParityHost {
             hotkeys: None,
             bound: HotkeyId::ALL.map(|id| (id, Bound::Unbound)),
             no_device_logged: false,
+            pending: None,
         }
     }
 }
+
+/// How long a key may rest before the next press steps from the level the display reports.
+const PENDING_IDLE_S: f64 = 0.5;
 
 /// The word of an id in the log.
 fn name(id: HotkeyId) -> &'static str {
@@ -150,16 +156,22 @@ impl App {
             }
             return;
         };
+        let now = (self.now)();
+        let base = match self.parity.pending {
+            Some((target, at)) if now - at < PENDING_IDLE_S && target != level => target,
+            _ => level,
+        };
         let step = i8::try_from(self.settings.parity.step.percent()).unwrap_or(10);
-        let next = step_level(level, if up { step } else { -step });
-        if next == level {
+        let next = step_level(base, if up { step } else { -step });
+        if next == base {
             return;
         }
         let word = if up { "brighter" } else { "dimmer" };
-        self.log.line(&format!("hotkey: {word} {level} -> {next}"));
+        self.log.line(&format!("hotkey: {word} {base} -> {next}"));
         if let Some(feed) = &mut self.feed {
             feed.services().set_brightness(next);
         }
+        self.parity.pending = Some((next, now));
     }
 }
 
