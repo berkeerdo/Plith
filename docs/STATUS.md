@@ -38,8 +38,8 @@ Updated 2026-11-29. Rewritten, not appended; old content goes to `journal/`.
   (last public release 0.3.3, fixes only after 0.3.1). Branch `feature/shelf-one-surface`
   deleted, its tip kept as tag `archive/shelf-one-surface`.
 - **Next: parity builds** (ADR 0024): endpoint pinning (with the `config.ini` import), the R4b
-  output picker, brightness hotkeys with a step, a summon hotkey. Brainstorm and one spec first;
-  the hotkeys share one `RegisterHotKey` module. Then the console gate and public 0.4.0 (0.4.1
+  output picker, brightness hotkeys with a step, a summon hotkey. Spec approved 2026-11-29:
+  `specs/2026-11-29-parity-builds-design.md` (Voicemeeter bus pin dropped); plan next. Then the console gate and public 0.4.0 (0.4.1
   tests the update). Follow-up: the settings card hover preview.
 - **Then: the island in context** (spec `specs/2026-11-29-island-in-context-design.md`,
   approved 2026-11-29): brief changes in the idle pill, click pass-through without dwell (a new
