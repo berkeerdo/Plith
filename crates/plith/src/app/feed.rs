@@ -6,6 +6,8 @@ pub mod drag;
 pub mod hint;
 mod idle;
 mod osd;
+mod route;
+pub use route::open_volume_mixer;
 mod settings;
 mod shelf;
 
@@ -17,6 +19,7 @@ use plith_core::input::{MixerShape, pick_within, route_allowed};
 use plith_core::lang::Lang;
 use plith_core::pages::audio::PickMode;
 use plith_core::pages::idle_pill::IdleFacts;
+use plith_core::pages::media::RoutePick;
 use plith_core::pages::shelf::ShelfView;
 use plith_core::pages::tabbar::clock_text;
 use plith_core::pages::welcome::{WelcomeFacts, probe_hour};
@@ -120,6 +123,8 @@ pub struct Feed {
     seen: Option<SceneKey>,
     /// The audio page's pick mode.
     pick: PickMode,
+    /// The media page's output picker.
+    route_pick: RoutePick,
     /// The mixer the pick was made in; a route write needs the same one.
     pick_mixer: Option<MixerShape>,
     /// The OSD sink and the last reading it saw.
@@ -164,6 +169,7 @@ impl Feed {
         let pages = Pages::new(&Inputs {
             facts: &facts,
             pick: PickMode::None,
+            route_pick: RoutePick::Closed,
             clock: &clock_text,
             welcome: None,
             probe: None,
@@ -183,6 +189,7 @@ impl Feed {
             pending: Dirty::default(),
             seen: None,
             pick: PickMode::None,
+            route_pick: RoutePick::Closed,
             pick_mixer: None,
             osd: osd::OsdFeed::default(),
             welcome: None,
@@ -215,6 +222,7 @@ impl Feed {
         let inputs = Inputs {
             facts: shown.as_ref().unwrap_or(&self.facts),
             pick: self.pick,
+            route_pick: self.route_pick,
             clock: &self.clock_text,
             welcome: self.welcome.as_ref(),
             probe: self.probe,
@@ -247,6 +255,7 @@ impl Feed {
     /// publish it. While closed only the pill is rebuilt; the pages wait for the opening.
     pub fn on_wake(&mut self, mailbox: &SceneMailbox) {
         let changes = self.services.drain();
+        self.take_route_result(mailbox);
         let forecast = self.take_forecast();
         if changes.any() || forecast {
             let facts = self.services.facts();
@@ -378,6 +387,11 @@ impl Feed {
     /// Sets the pick mode and rebuilds the audio page when it changed. A pick remembers the
     /// mixer it was made in.
     pub fn set_pick(&mut self, pick: PickMode, mailbox: &SceneMailbox) {
+        // Every path that ends a pick (a page turn, a collapse, a new expand) ends the media
+        // output picker too.
+        if pick == PickMode::None {
+            self.set_route_pick(RoutePick::Closed, mailbox);
+        }
         if self.pick != pick {
             self.pick = pick;
             self.pick_mixer = match pick {

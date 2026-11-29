@@ -2,12 +2,13 @@
 //! and its levels come from a deterministic generator.
 
 use super::{Changes, Facts, LevelSource, Levels, Services};
+use plith_core::app_route::stations::Output;
 use plith_core::draw::{ArtPixels, SeekTimeline};
 use plith_core::launch::Fixture;
 use plith_core::pages::audio::{AudioFacts, MicFacts};
 use plith_core::pages::derive;
 use plith_core::pages::fixtures;
-use plith_core::pages::media::MediaFacts;
+use plith_core::pages::media::{MediaFacts, RouteFacts, route_output_text};
 use plith_core::pages::system::{self, SystemFacts};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -71,6 +72,10 @@ pub struct FixtureServices {
     brightness: Option<(String, u8)>,
     art: Arc<ArtPixels>,
     pending: Changes,
+    /// The output the playing app is routed to; `None` follows the default.
+    route_current: Option<String>,
+    /// A route write result nobody took yet.
+    route_result: Option<bool>,
     origin: Instant,
     wake: Option<Box<dyn Fn()>>,
     calls: Option<Rc<RefCell<Calls>>>,
@@ -127,6 +132,8 @@ impl FixtureServices {
             brightness,
             art,
             pending: Changes::NONE,
+            route_current: None,
+            route_result: None,
             origin: Instant::now(),
             wake: None,
             calls: None,
@@ -340,7 +347,21 @@ impl Services for FixtureServices {
         }
         let pill = derive::pill_facts(&audio, self.media.playing);
         let mut media = self.media.clone();
-        media.output = (!pill.output.is_empty()).then(|| pill.output.clone());
+        let output = (!pill.output.is_empty()).then(|| pill.output.clone());
+        media.route = RouteFacts {
+            available: true,
+            found: media.has_session,
+            current: self.route_current.clone(),
+            outputs: audio
+                .endpoints
+                .iter()
+                .map(|e| Output {
+                    id: e.id.clone(),
+                    label: e.name.clone(),
+                })
+                .collect(),
+        };
+        media.output = route_output_text(&media.route, output);
         let system = SystemFacts {
             brightness: self.brightness.clone(),
             mic: self.audio.mic.as_ref().map(|m| system::MicFacts {
@@ -453,6 +474,21 @@ impl Services for FixtureServices {
             position_s: position.as_secs_f64().min(timeline.duration_s),
             ..timeline
         });
+    }
+
+    fn route_app(&mut self, endpoint_id: Option<String>) {
+        let known = endpoint_id
+            .as_deref()
+            .is_none_or(|id| self.audio.endpoints.iter().any(|e| e.id == id));
+        self.route_result = Some(known);
+        if known && self.route_current != endpoint_id {
+            self.route_current = endpoint_id;
+        }
+        self.mark(Changes::MEDIA);
+    }
+
+    fn take_route_result(&mut self) -> Option<bool> {
+        self.route_result.take()
     }
 
     fn stop(&mut self) {

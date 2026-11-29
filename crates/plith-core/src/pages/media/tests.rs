@@ -28,6 +28,7 @@ fn facts() -> MediaFacts {
         can_prev: true,
         timeline: Some(timeline()),
         output: Some("A1 \u{b7} G733".into()),
+        route: RouteFacts::default(),
     }
 }
 

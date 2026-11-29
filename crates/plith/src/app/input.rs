@@ -8,6 +8,7 @@ use plith_core::hotkey::HotkeyId;
 use plith_core::input::{ClickResult, route_click, toggle_pick};
 use plith_core::page::PageLayers;
 use plith_core::pages::audio::PickMode;
+use plith_core::pages::media::RoutePick;
 use plith_core::pages::{Action, HitTarget, PAGE_COUNT, PageId};
 use plith_core::scene::{Scene, SceneMailbox};
 use plith_core::settings::change::SettingChange;
@@ -129,6 +130,9 @@ impl App {
     pub(super) fn turn_to(&mut self, page: PageId) {
         if let (true, Some(feed)) = (page != PageId::Audio, self.feed.as_mut()) {
             feed.set_pick(PickMode::None, &self.mailbox);
+        }
+        if let (true, Some(feed)) = (page != PageId::Media, self.feed.as_mut()) {
+            feed.set_route_pick(RoutePick::Closed, &self.mailbox);
         }
         let _ = self.mailbox.update(|scene| Scene {
             page: page.index(),
@@ -275,6 +279,9 @@ fn dispatch(feed: &mut Feed, mailbox: &SceneMailbox, action: Action) {
         Action::ShelfUndo => {
             feed.shelf_undo(mailbox);
         }
+        Action::RoutePicker => feed.toggle_route_pick(mailbox),
+        Action::RouteTo(endpoint) => feed.route_to(endpoint, mailbox),
+        Action::OpenMixerSettings => super::feed::open_volume_mixer(),
         Action::SetDefaultEndpoint(id) => feed.services().set_default_endpoint(&id),
         Action::ToggleMic => feed.services().toggle_mic(),
         Action::SetVolume(percent) => feed.services().set_volume(percent),

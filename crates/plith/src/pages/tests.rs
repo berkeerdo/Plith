@@ -13,6 +13,7 @@ fn inputs(facts: &Facts) -> Inputs<'_> {
     Inputs {
         facts,
         pick: PickMode::None,
+        route_pick: RoutePick::Closed,
         clock: "21:47",
         welcome: None,
         probe: None,

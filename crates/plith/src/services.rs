@@ -7,6 +7,8 @@ pub mod start;
 pub mod writes;
 
 use crate::model;
+use plith_audio::app_route::RouteSnapshot;
+use plith_audio::app_route::service::AppRouteService;
 use plith_audio::endpoints::{EndpointService, EndpointState};
 use plith_audio::microphone::{MicSnapshot, MicrophoneService};
 use plith_audio::voicemeeter::{VmSnapshot, VoicemeeterService};
@@ -117,6 +119,16 @@ pub trait Services {
     fn previous(&mut self);
     /// Seeks to `position` in the track.
     fn seek(&mut self, position: Duration);
+    /// Asks again where the playing app's audio goes (the output picker is opening). Nothing
+    /// to ask by default.
+    fn refresh_route(&mut self) {}
+    /// Routes the playing app to the endpoint `endpoint_id`, or back to the default for `None`.
+    /// The result comes back through [`take_route_result`](Self::take_route_result).
+    fn route_app(&mut self, _endpoint_id: Option<String>) {}
+    /// Whether the last [`route_app`](Self::route_app) took, once, when its result arrived.
+    fn take_route_result(&mut self) -> Option<bool> {
+        None
+    }
     /// Stops the services at shutdown; nothing to stop by default.
     fn stop(&mut self) {}
 }
@@ -134,6 +146,8 @@ pub struct Readings {
     pub media: MediaSnapshot,
     /// Every controllable display, built-in first.
     pub brightness: Vec<DeviceLevel>,
+    /// Where the playing app's audio goes.
+    pub route: RouteSnapshot,
 }
 
 /// The receivers subscribed before each service started.
@@ -143,6 +157,7 @@ struct Feeds {
     mic: Receiver<Option<MicSnapshot>>,
     media: Receiver<MediaSnapshot>,
     brightness: Receiver<Vec<DeviceLevel>>,
+    route: Receiver<RouteSnapshot>,
 }
 
 /// The R2 services, each started on its own `plith-svc-<name>` thread.
@@ -152,6 +167,12 @@ pub struct RealServices {
     mic: Arc<MicrophoneService>,
     media: Arc<MediaService>,
     brightness: Arc<BrightnessService>,
+    /// Per-app output routing; its own thread, outside the start board.
+    route: Arc<AppRouteService>,
+    /// What the route was last asked about: the source and the endpoints it can reach.
+    route_key: Option<(String, Option<String>, Vec<String>)>,
+    /// The newest route write result already handed out.
+    route_seen: u64,
     feeds: Feeds,
     started: Receiver<Started>,
     readings: Readings,
@@ -193,13 +214,20 @@ impl RealServices {
             Arc::new(MediaService::new()),
             Arc::new(BrightnessService::new()),
         );
+        let route = Arc::new(AppRouteService::new());
         let feeds = Feeds {
             vm: vm.subscribe(),
             endpoints: endpoints.subscribe(),
             mic: mic.subscribe(),
             media: media.subscribe(),
             brightness: brightness.subscribe(),
+            route: route.subscribe(),
         };
+        let route_waker = waker.clone();
+        route.set_waker(Box::new(move || route_waker.wake()));
+        if let Err(error) = route.start() {
+            log.line(&format!("service app-route: not started: {error}"));
+        }
         let started = start::spawn_all(
             waker,
             &log,
@@ -228,6 +256,9 @@ impl RealServices {
             mic,
             media,
             brightness,
+            route,
+            route_key: None,
+            route_seen: 0,
             feeds,
             started,
             readings: Readings::default(),
@@ -235,6 +266,24 @@ impl RealServices {
             up: Vec::new(),
             writer,
         }
+    }
+
+    /// Asks the route service about the playing app again when the app, the default output or
+    /// the set of outputs changed since the last ask: the route text must follow all three.
+    fn sync_route(&mut self) {
+        let r = &self.readings;
+        let key = (
+            r.media.source_id.clone(),
+            r.endpoints.default_id.clone(),
+            r.endpoints.active.iter().map(|e| e.id.clone()).collect(),
+        );
+        if self.route_key.as_ref() == Some(&key) {
+            return;
+        }
+        if !key.0.is_empty() {
+            self.route.refresh(&key.0);
+        }
+        self.route_key = Some(key);
     }
 
     /// Queues a write for the writes thread.
@@ -284,6 +333,13 @@ impl Services for RealServices {
         changes |= take(&mut r.mic, latest(&f.mic), Changes::AUDIO);
         changes |= take(&mut r.media, latest(&f.media), Changes::MEDIA);
         changes |= take(&mut r.brightness, latest(&f.brightness), Changes::SYSTEM);
+        let before = r.route.note.clone();
+        changes |= take(&mut r.route, latest(&f.route), Changes::MEDIA);
+        if r.route.note != before {
+            self.log
+                .line(&format!("service app-route: {}", r.route.note));
+        }
+        self.sync_route();
         changes
     }
 
@@ -343,6 +399,26 @@ impl Services for RealServices {
         self.write(Write::Seek(position));
     }
 
+    fn refresh_route(&mut self) {
+        let source = self.readings.media.source_id.clone();
+        if !source.is_empty() {
+            self.route.refresh(&source);
+        }
+    }
+
+    fn route_app(&mut self, endpoint_id: Option<String>) {
+        let source = self.readings.media.source_id.clone();
+        self.route.route(&source, endpoint_id.as_deref());
+    }
+
+    fn take_route_result(&mut self) -> Option<bool> {
+        let route = &self.readings.route;
+        (route.write_seq > self.route_seen).then(|| {
+            self.route_seen = route.write_seq;
+            route.write_ok
+        })
+    }
+
     /// Stops every service whose start returned, logging how long each stop took. A service
     /// still inside `start()` is left to its starter thread (its `stop` would wait for the
     /// start, up to 15 s for brightness).
@@ -353,6 +429,7 @@ impl Services for RealServices {
         while let Ok(started) = self.started.try_recv() {
             let _ = self.on_started(&started);
         }
+        self.route.stop();
         for id in ServiceId::ALL {
             if !self.up.contains(&id) {
                 self.log.line(&format!(
