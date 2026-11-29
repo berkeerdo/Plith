@@ -56,8 +56,6 @@ impl App {
     }
 
     /// How each hotkey registration went last.
-    // Allowed: the settings window reads it in a later task; tests read it now.
-    #[allow(dead_code)]
     #[must_use]
     pub fn bound(&self) -> [(HotkeyId, Bound); 3] {
         self.parity.bound
@@ -76,8 +74,6 @@ impl App {
     }
 
     /// Frees the combinations while a settings window captures keys.
-    // Allowed: the settings window that captures keys calls it in a later task.
-    #[allow(dead_code)]
     pub fn suspend_hotkeys(&mut self) {
         if let Some(hotkeys) = &mut self.parity.hotkeys {
             hotkeys.suspend();
@@ -85,8 +81,6 @@ impl App {
     }
 
     /// Registers the combinations again after a capture.
-    // Allowed: the same later task calls it.
-    #[allow(dead_code)]
     pub fn resume_hotkeys(&mut self) {
         if let Some(hotkeys) = &mut self.parity.hotkeys {
             self.parity.bound = hotkeys.resume();

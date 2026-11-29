@@ -2,6 +2,7 @@
 //! its own per-window state behind `GWLP_USERDATA`.
 
 use super::SheetEvent;
+use super::chord::map_chord;
 use super::clipboard::{clear_owner, read_text};
 use super::keys::{CharAssembler, KeyMap, map_char, map_keydown};
 use crate::handles::hwnd_of;
@@ -16,14 +17,14 @@ use windows::Win32::Graphics::Gdi::ValidateRect;
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetKeyState, ReleaseCapture, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent,
-    VK_CONTROL, VK_MENU, VK_SHIFT,
+    VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CREATESTRUCTW, DefWindowProcW, DestroyWindow, GWLP_USERDATA, GetClientRect, GetWindowLongPtrW,
     IsWindow, SIZE_MINIMIZED, SWP_NOACTIVATE, SWP_NOZORDER, SetWindowLongPtrW, SetWindowPos,
     WA_INACTIVE, WM_ACTIVATE, WM_CAPTURECHANGED, WM_CHAR, WM_CLOSE, WM_DPICHANGED, WM_ERASEBKGND,
     WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_NCCREATE, WM_NCDESTROY, WM_PAINT,
-    WM_SIZE,
+    WM_SIZE, WM_SYSCHAR, WM_SYSKEYDOWN,
 };
 
 /// Posted by `open` so events queued while the window was being created are delivered from a
@@ -51,6 +52,8 @@ pub(super) struct State {
     tracking: Cell<bool>,
     last_size: Cell<Option<(u32, u32, u32)>>,
     chars: RefCell<CharAssembler>,
+    /// True while a recorder row is armed: keys become chords and the system keys are eaten.
+    pub(super) recording: Cell<bool>,
 }
 
 impl State {
@@ -69,6 +72,7 @@ impl State {
             tracking: Cell::new(false),
             last_size: Cell::new(None),
             chars: RefCell::new(CharAssembler::default()),
+            recording: Cell::new(false),
         }
     }
 
@@ -214,7 +218,27 @@ fn on_button_up(state: &State, hwnd: HWND, lparam: LPARAM) {
     state.emit(SheetEvent::Up);
 }
 
+/// A key down while a row is armed: the live modifiers and the key make one chord.
+fn on_chord(state: &State, wparam: WPARAM) {
+    let vk = u16::try_from(wparam.0).unwrap_or(0);
+    let win = pressed(VK_LWIN) || pressed(VK_RWIN);
+    let key = map_chord(
+        vk,
+        pressed(VK_CONTROL),
+        pressed(VK_MENU),
+        pressed(VK_SHIFT),
+        win,
+    );
+    if let Some(key) = key {
+        state.emit(SheetEvent::Key(key));
+    }
+}
+
 fn on_key_down(state: &State, hwnd: HWND, wparam: WPARAM, lparam: LPARAM) {
+    if state.recording.get() {
+        on_chord(state, wparam);
+        return;
+    }
     let vk = u16::try_from(wparam.0).unwrap_or(0);
     let mapped = map_keydown(vk, pressed(VK_CONTROL), pressed(VK_SHIFT), pressed(VK_MENU));
     // Bit 30 of `lparam` is set for auto-repeat: a held Ctrl+V pastes once.
@@ -297,6 +321,14 @@ fn handle(state: &State, hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -
             state.emit(SheetEvent::Deactivated);
         }
         WM_KEYDOWN => on_key_down(state, hwnd, wparam, lparam),
+        // While armed, Alt+Space and F10 must not open the system menu or menu mode, and the
+        // control character of a recorded Ctrl+letter must land nowhere. Otherwise Windows
+        // handles the system keys as before.
+        WM_SYSKEYDOWN if state.recording.get() => {
+            on_chord(state, wparam);
+            return Some(LRESULT(0));
+        }
+        WM_SYSCHAR | WM_CHAR if state.recording.get() => return Some(LRESULT(0)),
         WM_CHAR => on_char(state, wparam),
         WM_CLOSE => {
             on_close(state);

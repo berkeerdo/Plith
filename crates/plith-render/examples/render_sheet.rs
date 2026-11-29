@@ -62,6 +62,7 @@ fn section_name(section: Section) -> &'static str {
         Section::Look => "1b-look",
         Section::Idle => "2-idle",
         Section::Osd => "3-osd",
+        Section::Keys => "3b-keys",
         Section::About => "4-about",
     }
 }

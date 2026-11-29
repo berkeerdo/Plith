@@ -3,6 +3,7 @@
 //! It draws nothing. The render thread presents to its `HWND` (`plith_render::sheet`); this module
 //! turns Win32 input into [`SheetEvent`]s in DIP and keeps the window's size and DPI honest.
 
+mod chord;
 mod clipboard;
 mod keys;
 mod proc;
@@ -316,6 +317,12 @@ impl SheetWindow {
     /// Switches the caption between its dark and light look (the theme's floor).
     pub fn set_dark_caption(&self, dark: bool) {
         set_dark_caption(hwnd_of(self.hwnd), dark);
+    }
+
+    /// Tells the window whether a recorder row is armed: keys then become chords and the system
+    /// keys are eaten.
+    pub fn set_recording(&self, on: bool) {
+        self.state.recording.set(on);
     }
 
     /// Sets the caption text.

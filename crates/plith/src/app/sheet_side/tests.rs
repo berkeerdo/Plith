@@ -310,3 +310,4 @@ fn the_language_list_opens_picks_and_closes() {
 
 mod deactivate;
 mod field;
+mod recorder;

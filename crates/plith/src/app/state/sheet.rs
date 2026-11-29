@@ -11,16 +11,19 @@ use crate::app::idle_wiring::language_of;
 use crate::app::sheet_side::{Opening, SheetSide, Step, blank};
 use crate::settings_file;
 use plith_core::draw::DisplayList;
-use plith_core::hotkey::{Hotkey, HotkeyId};
+use plith_core::hotkey::HotkeyId;
 use plith_core::lang::Lang;
 use plith_core::lang::sheet::{SheetText, sheet_text};
 use plith_core::pages::idle_pill::IdleFacts;
 use plith_core::settings::change::SettingChange;
-use plith_core::sheet::{BoundRow, OutputRow, Section, SheetFacts, SheetView, commit_field};
+use plith_core::sheet::{
+    BoundRow, OutputRow, Section, SheetFacts, SheetView, commit_field, disarm,
+};
 use plith_core::theme::Palette;
 use plith_host::autostart::Autostart;
 use plith_host::log::LogFile;
 use plith_shell::FIRST_APP_TIMER;
+use plith_shell::hotkeys::{Bound, key_label};
 use plith_shell::sheet_window::{SheetEvent, set_clipboard};
 use std::cell::RefCell;
 use std::collections::VecDeque;
@@ -34,6 +37,16 @@ use std::sync::Arc;
 pub const CARET_TIMER: usize = FIRST_APP_TIMER + 3;
 /// The caret blink period.
 const CARET_MS: u32 = 530;
+
+/// How a registration went, as a recorder row shows it.
+fn bound_row(bound: Bound) -> BoundRow {
+    match bound {
+        Bound::Ok => BoundRow::Ok,
+        Bound::Unbound => BoundRow::Unbound,
+        Bound::Taken => BoundRow::Taken,
+        Bound::Failed(_) => BoundRow::Failed,
+    }
+}
 
 /// Wakes the UI thread; callable from any thread.
 type Wake = Arc<dyn Fn() + Send + Sync>;
@@ -226,6 +239,8 @@ impl App {
             Step::Autostart(on) => self.set_autostart(on),
             Step::UpdateCheck => self.check_update_now(),
             Step::UpdateInstall => self.install_update(),
+            Step::Suspend => self.suspend_hotkeys(),
+            Step::Resume => self.resume_hotkeys(),
             Step::Resize(width_px, height_px, scale) => {
                 if let Some(side) = self.sheet.side.as_mut() {
                     side.resize(width_px, height_px, scale);
@@ -308,6 +323,11 @@ impl App {
             return;
         };
         let city = commit_field(&mut side.view);
+        if side.view.recording.is_some() {
+            // Closed by the app while armed: the hotkeys must not stay suspended.
+            disarm(&mut side.view);
+            self.resume_hotkeys();
+        }
         let view = side.close();
         self.sheet.section = view.section;
         self.sheet.shown = None;
@@ -366,21 +386,21 @@ impl App {
             update: self.update_row(),
             themes: self.theme_cards(lang),
             outputs: self.output_rows(),
-            bound: HotkeyId::ALL.map(|id| (id, BoundRow::Unbound)),
+            bound: self.bound().map(|(id, bound)| (id, bound_row(bound))),
             labels: HotkeyId::ALL.map(|id| self.key_label(id)),
         }
     }
 
-    /// The render outputs the pin row lists: the audio page's endpoints, by id and short name.
-    /// The label of the combination bound to `id`; empty when unbound. Task 8 swaps in the
-    /// layout-aware label.
+    /// The label of the combination bound to `id` as Windows names its keys on this layout;
+    /// empty when none is set.
     fn key_label(&self, id: HotkeyId) -> String {
         self.settings
             .parity
             .hotkey(id)
-            .map_or_else(String::new, Hotkey::fallback_label)
+            .map_or_else(String::new, key_label)
     }
 
+    /// The render outputs the pin row lists: the audio page's endpoints, by id and short name.
     fn output_rows(&self) -> Vec<OutputRow> {
         self.feed.as_ref().map_or_else(Vec::new, |feed| {
             feed.facts()

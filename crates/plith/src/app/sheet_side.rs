@@ -7,8 +7,8 @@ use plith_core::draw::{DisplayList, TextStyle};
 use plith_core::settings::change::SettingChange;
 use plith_core::sheet::{
     KeyOutcome, SheetAction, SheetFacts, SheetTarget, SheetView, arm, close_field, close_list,
-    commit_field, focus_field, focus_hex, on_key, open_field, open_list, sheet_build, sheet_hit,
-    sync_field,
+    commit_field, disarm, focus_field, focus_hex, on_key, open_field, open_list, sheet_build,
+    sheet_hit, sync_field,
 };
 use plith_core::theme::Palette;
 use plith_render::TextMeasure;
@@ -40,6 +40,10 @@ pub enum Step {
     UpdateInstall,
     /// The client area is now this many pixels at this scale.
     Resize(u32, u32, f64),
+    /// A recorder row was armed: free the hotkey combinations.
+    Suspend,
+    /// Recording ended: register the hotkeys again.
+    Resume,
 }
 
 /// An empty list, for previews before the idle model exists.
@@ -88,8 +92,9 @@ pub fn route(
                 steps
             }
             KeyOutcome::Recorded(change) => {
+                // The change first, so the resume registers the new combination.
                 let mut steps: Vec<Step> = change.map(Step::Change).into_iter().collect();
-                steps.push(Step::Redraw);
+                steps.extend([Step::Resume, Step::Redraw]);
                 steps
             }
             KeyOutcome::Copy(text) => vec![Step::Copy(text)],
@@ -123,7 +128,34 @@ fn commit(view: &mut SheetView) -> Vec<Step> {
         .collect()
 }
 
+/// Ends an armed recorder row without a change: the hotkeys come back. Empty when none is armed.
+fn release(view: &mut SheetView) -> Vec<Step> {
+    if view.recording.is_none() {
+        return Vec::new();
+    }
+    disarm(view);
+    vec![Step::Resume]
+}
+
+/// A click while a row is armed ends the recording, unless it lands on the armed row itself.
 fn click(facts: &SheetFacts, view: &mut SheetView, hit: Option<&SheetTarget>) -> Vec<Step> {
+    let on_armed = matches!(
+        (view.recording, hit.map(|t| &t.action)),
+        (Some(armed), Some(SheetAction::Record(id))) if armed == *id
+    );
+    if on_armed {
+        return Vec::new();
+    }
+    let mut steps = release(view);
+    let released = !steps.is_empty();
+    steps.extend(click_target(facts, view, hit));
+    if released {
+        steps.push(Step::Redraw);
+    }
+    steps
+}
+
+fn click_target(facts: &SheetFacts, view: &mut SheetView, hit: Option<&SheetTarget>) -> Vec<Step> {
     if let Some(field) = hit.filter(|t| t.action == SheetAction::FocusField) {
         if view.focus == Some(field.id) {
             // Already editing: keep the text and the caret.
@@ -192,7 +224,7 @@ fn act(facts: &SheetFacts, view: &mut SheetView, action: SheetAction, steps: &mu
         SheetAction::Drag(_) => {}
         SheetAction::Record(id) => {
             arm(view, id);
-            steps.push(Step::Redraw);
+            steps.extend([Step::Suspend, Step::Redraw]);
         }
         SheetAction::FocusHex => {
             focus_hex(view);
@@ -204,7 +236,8 @@ fn act(facts: &SheetFacts, view: &mut SheetView, action: SheetAction, steps: &mu
 /// Closing commits a city still being typed, as losing focus does.
 fn close(view: &mut SheetView) -> Vec<Step> {
     close_list(view);
-    let mut steps = commit(view);
+    let mut steps = release(view);
+    steps.extend(commit(view));
     steps.push(Step::Close);
     steps
 }
@@ -369,6 +402,7 @@ impl SheetSide {
     pub fn route(&mut self, event: SheetEvent, facts: &SheetFacts) -> Vec<Step> {
         self.build(facts);
         let steps = route(event, facts, &mut self.view, &self.targets);
+        self.window.set_recording(self.view.recording.is_some());
         if !steps.is_empty() {
             self.stale = true;
         }
@@ -399,6 +433,7 @@ impl SheetSide {
 
     /// Rebuilds the list and the targets when stale and publishes a list not yet published.
     pub fn publish(&mut self, facts: &SheetFacts) {
+        self.window.set_recording(self.view.recording.is_some());
         self.build(facts);
         if let Some(render) = &self.render {
             // The art goes first: the list may name it.
