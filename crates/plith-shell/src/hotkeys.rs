@@ -67,8 +67,11 @@ impl Hotkeys {
     }
 
     fn register_all(&mut self) -> [(HotkeyId, Bound); 3] {
-        HotkeyId::ALL.map(|id| {
+        // Release everything first: a combination may move between ids or swap.
+        for id in HotkeyId::ALL {
             self.unregister(id);
+        }
+        HotkeyId::ALL.map(|id| {
             let bound = match self.last[slot(id)] {
                 None => Bound::Unbound,
                 Some(_) if self.suspended => Bound::Ok,

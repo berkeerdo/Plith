@@ -122,6 +122,36 @@ fn none_is_unbound() {
     assert_eq!(result.map(|r| r.0), HotkeyId::ALL);
 }
 
+fn set(summon: Option<Hotkey>, brighter: Option<Hotkey>) -> [(HotkeyId, Option<Hotkey>); 3] {
+    [
+        (HotkeyId::Summon, summon),
+        (HotkeyId::Brighter, brighter),
+        (HotkeyId::Dimmer, None),
+    ]
+}
+
+#[test]
+fn a_combination_can_move_between_ids() {
+    let w = TestWindow::new();
+    let mut keys = Hotkeys::new(w.raw());
+    let a = combo(0x85);
+    assert_eq!(keys.apply(set(Some(a), None))[0].1, Bound::Ok);
+    let moved = keys.apply(set(None, Some(a)));
+    assert_eq!(moved[0].1, Bound::Unbound);
+    assert_eq!(moved[1].1, Bound::Ok);
+}
+
+#[test]
+fn two_combinations_can_swap_ids() {
+    let w = TestWindow::new();
+    let mut keys = Hotkeys::new(w.raw());
+    let (a, b) = (combo(0x84), combo(0x83));
+    let first = keys.apply(set(Some(a), Some(b)));
+    assert_eq!((first[0].1, first[1].1), (Bound::Ok, Bound::Ok));
+    let swapped = keys.apply(set(Some(b), Some(a)));
+    assert_eq!((swapped[0].1, swapped[1].1), (Bound::Ok, Bound::Ok));
+}
+
 #[test]
 fn key_label_names_the_parts() {
     let label = key_label(Hotkey::new(Mods::CTRL | Mods::ALT, u16::from(b'B')).expect("valid"));
