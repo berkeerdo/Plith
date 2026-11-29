@@ -114,7 +114,7 @@ fn summon_ignored_while_fullscreen() {
 
 #[test]
 fn a_suppressed_summon_leaves_a_log_line() {
-    let (mut app, _, log) = app_with(Some(50), BrightnessStep::Ten);
+    let (mut app, _, log) = app_with(Some(77), BrightnessStep::Ten);
     suppress(
         &app,
         Suppression {

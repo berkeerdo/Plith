@@ -37,7 +37,7 @@ pub(super) fn shown(facts: &SheetFacts) -> Shown {
         floor_refused: facts.resolved.floor_refused,
         flow: facts.resolved.open.flow,
         outputs: facts.outputs.clone(),
-        bound: facts.bound.clone(),
+        bound: facts.bound,
         labels: facts.labels.clone(),
     }
 }
