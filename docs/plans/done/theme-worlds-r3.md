@@ -1,5 +1,8 @@
 # Theme Worlds Plan 3 (Settings r2, Firn, Kablo, Şerit)
 
+> A ticked box means the step was taken, not that nothing deviated.
+> Deviations, deliberate omissions and decisions are in STATUS / journal.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** the Görünüm section becomes a visual theme picker with Vurgu, Zemin, Özel and Sıfırla, the settings window gets the r2 refresh, and Firn, Kablo and Şerit ship as material packs with their own motion.
@@ -320,7 +323,7 @@
   - the sizes against 1 MB embedded and 3 MB decoded.
   - If the text zone fails the bar per pixel, the script tones the art inside the zone and records how (spec 11).
 - [x] **Step 3:** Copy into the pack folders. Commit `feat(design): cut the firn, kablo and serit art`. (Done as `93c4574` with 14 DIP strips; Berke on 2026-11-29 asked for the comps' strip height with text kept clear, so Task B5b and Step 4 follow. Decoded budget amended to 9 MB per pack at 2x, Ruling B14 in the SDD ledger.)
-- [ ] **Step 4 (after B5b):** Re-cut the Firn bands and Kablo wires at the comps' height (about 36 to 40 DIP, inside `floor.reserve_bottom`), mirror-padded to at least 664 DIP wide so a 1.05 overshoot island never shows their ends. Re-measure contrast, sizes and the composites. Commit `feat(design): firn and kablo strips at comp height`.
+- [x] **Step 4 (after B5b):** Re-cut the Firn bands and Kablo wires at the comps' height (about 36 to 40 DIP, inside `floor.reserve_bottom`), mirror-padded to at least 664 DIP wide so a 1.05 overshoot island never shows their ends. Re-measure contrast, sizes and the composites. Commit `feat(design): firn and kablo strips at comp height`. (Done `3950397`: bands 38 DIP, cable 30 DIP.)
 
 ### Task B5b: Keep text above the bottom strip (Berke, 2026-11-29)
 **Files:**
@@ -332,12 +335,12 @@
 - Page builders receive the reserve and keep every text, mark and control at or above `island height - reserve`. The audio footer moves up by the reserve; the content cap shrinks by the same amount (rows past it behave as today when they exceed the cap).
 - With reserve 0 every page is pixel-identical to today.
 
-- [ ] **Step 1: failing tests:**
+- [x] **Step 1: failing tests:**
   - `reserve_parses` (absent = 0, a value, a negative value refused)
   - `audio_footer_clears_reserve` (footer label bottom at or above height - reserve - 2, for the shortest and tallest audio page)
   - `every_page_clears_reserve` (no text node of any open page below height - reserve, reserve 40)
   - `zero_reserve_unchanged` (existing layout tests and the Gece and Halka render fixtures pass with no expected value edited)
-- [ ] **Step 2:** FAIL, then implement, then PASS. Commit `feat(core): pack reserve below the content`.
+- [x] **Step 2:** FAIL, then implement, then PASS. Commit `feat(core): pack reserve below the content`. (Done `0668aa9`.)
 
 ### Task B6: The three packs
 **Files:**
@@ -376,8 +379,8 @@
 ### Task B8: Console measurement with Berke
 **Files:** Create: `docs/quality/2026-11-XX-theme-worlds-motion.md`. Modify: STATUS, ROADMAP, this plan (banner, move to `plans/done/`).
 
-- [ ] **Step 1:** Berke is at the PC; `query session` shows console and the log has `remote false`.
-- [ ] **Step 2:** Release build with the demo driver. Expand and collapse audio, media and welcome ten times each, for `--theme firn`, `kablo`, `serit` and `gece` (control). Do a live switch between two worlds while open.
-- [ ] **Step 3:** Record every `motion` line (fps, hitches, worst gap, draw and present ms) per theme, plus render wakes at rest for 60 s (allowed 2).
-- [ ] **Step 4:** If a world misses the bar, cut one step at a time and remeasure each: shorter overlay span, then no overlays, then a plain fade. Tune the constants only from what Berke saw, then rerun Step 2 once.
-- [ ] **Step 5:** Rewrite STATUS. Next is the R7 parity close, then 0.4.0, and the card hover preview as a follow-up. Commit `docs: theme worlds measured`.
+- [x] **Step 1:** Berke is at the PC; `query session` shows console and the log has `remote false`. (2026-11-29: tscon from RDP, `>console`, `remote false`, 240 Hz.)
+- [x] **Step 2:** Release build with the demo driver. Expand and collapse audio, media and welcome ten times each, for `--theme firn`, `kablo`, `serit` and `gece` (control). Do a live switch between two worlds while open. (Nine passes, ten for Gece, under the 75 s watchdog; the live switch has no log evidence, Berke moved on.)
+- [x] **Step 3:** Record every `motion` line (fps, hitches, worst gap, draw and present ms) per theme, plus render wakes at rest for 60 s (allowed 2). (`quality/2026-11-29-theme-worlds-motion.md`; idle 1 wake per world.)
+- [x] **Step 4:** If a world misses the bar, cut one step at a time and remeasure each: shorter overlay span, then no overlays, then a plain fade. Tune the constants only from what Berke saw, then rerun Step 2 once. (Not needed: the one 2-hitch Şerit collapse was a present stall and did not return in a rerun; Berke gave no look notes, so nothing was tuned.)
+- [x] **Step 5:** Rewrite STATUS. Next is the R7 parity close, then 0.4.0, and the card hover preview as a follow-up. Commit `docs: theme worlds measured`.
