@@ -39,8 +39,12 @@ Updated 2026-11-29. Rewritten, not appended; old content goes to `journal/`.
   deleted, its tip kept as tag `archive/shelf-one-surface`.
 - **Next: parity builds** (ADR 0024): endpoint pinning (with the `config.ini` import), the R4b
   output picker, brightness hotkeys with a step, a summon hotkey. Spec approved 2026-11-29:
-  `specs/2026-11-29-parity-builds-design.md` (Voicemeeter bus pin dropped); plan next. Then the console gate and public 0.4.0 (0.4.1
-  tests the update). Follow-up: the settings card hover preview.
+  `specs/2026-11-29-parity-builds-design.md` (Voicemeeter bus pin dropped). Part A (pin,
+  hotkeys, step, Keys section) is built on branch `feature/parity-builds` (worktree
+  `.claude/worktrees/parity-builds`, tip `a466a7e`, 1992 tests pass), **not merged**: plan
+  `plans/active/parity-builds.md` Task 9 (console run, Berke present) comes first, then the
+  merge. Part B (output picker) waits on its probe. Then the console gate and public 0.4.0
+  (0.4.1 tests the update). Follow-up: the settings card hover preview.
 - **Then: the island in context** (spec `specs/2026-11-29-island-in-context-design.md`,
   approved 2026-11-29): brief changes in the idle pill, click pass-through without dwell (a new
   ADR narrowing 0004), film and game modes with a per-game hotkey and list, quiet dot. Part 1
