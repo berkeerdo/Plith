@@ -349,11 +349,11 @@ under 480.
 - [ ] **Step 1:** Release build through `heavy-run.mjs`; start with `Start-Process -Wait` (no
   mouse driving). Berke binds the rows by hand; the log must show `hotkeys: ...` with `ok`.
 - [ ] **Step 2:** Summon: press opens, press closes; from Hidden look opens; with a fullscreen
-  app nothing happens (log `hotkey: summon` with no scene change).
+  app nothing happens (log `hotkey: summon (suppressed)` with no scene change).
 - [ ] **Step 3:** Recorder: arm summon and press its own combination: it records (no toggle);
-  Alt+Space and F10 while armed open nothing; Esc cancels; Delete clears; a combination
-  another app holds (for example one bound in PowerToys) shows `Başka bir uygulama
-  kullanıyor`.
+  Alt+Space and F10 while armed open nothing; Esc cancels; Delete clears. For the
+  taken status, bind a combination another app holds by editing `settings.ini` by hand (Plith
+  closed), start Plith: the row shows `Başka bir uygulama kullanıyor`.
 - [ ] **Step 4:** Brightness: hold brighter; level climbs at key repeat and stops at 100 with
   no further writes in the log. Without a working WMI or DDC path here, record "unverified on
   hardware" and keep it in Open risks.
