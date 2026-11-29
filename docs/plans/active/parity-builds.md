@@ -346,15 +346,18 @@ under 480.
 - Create: `docs/quality/2026-11-29-parity-builds-measured.md` (dated by the run day)
 - Modify: `docs/STATUS.md`, `docs/quality/2026-11-29-parity-wpf-031.md` (verdicts to done)
 
-- [ ] **Step 1:** Release build through `heavy-run.mjs`; start with `Start-Process -Wait` (no
+- [x] **Step 1:** Release build through `heavy-run.mjs`; start with `Start-Process -Wait` (no
   mouse driving). Berke binds the rows by hand; the log must show `hotkeys: ...` with `ok`.
+  (2026-11-29: rows bound through `settings.ini`, not by hand; record
+  `quality/2026-11-29-parity-builds-measured.md`. Steps 2 and 3 are measured except the parts
+  listed there as owed.)
 - [ ] **Step 2:** Summon: press opens, press closes; from Hidden look opens; with a fullscreen
   app nothing happens (log `hotkey: summon (suppressed)` with no scene change).
 - [ ] **Step 3:** Recorder: arm summon and press its own combination: it records (no toggle);
   Alt+Space and F10 while armed open nothing; Esc cancels; Delete clears. For the
   taken status, bind a combination another app holds by editing `settings.ini` by hand (Plith
   closed), start Plith: the row shows `Başka bir uygulama kullanıyor`.
-- [ ] **Step 4:** Brightness: hold brighter; level climbs at key repeat and stops at 100 with
+- [x] **Step 4:** Brightness: hold brighter; level climbs at key repeat and stops at 100 with
   no further writes in the log. Without a working WMI or DDC path here, record "unverified on
   hardware" and keep it in Open risks.
 - [ ] **Step 5:** Pin a second output, switch the Windows default: the volume display stays on
