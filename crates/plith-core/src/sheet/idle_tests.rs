@@ -145,7 +145,7 @@ fn update_is_one_row() {
     let heads = list
         .nodes
         .iter()
-        .filter(|n| matches!(n, Node::Text { rect, style: TextStyle::Name, .. } if rect.y >= top && rect.y < top + layout::ROW))
+        .filter(|n| matches!(n, Node::Text { rect, style: TextStyle::Name, .. } if rect.x >= layout::X && rect.y >= top && rect.y < top + layout::ROW))
         .count();
     assert_eq!(heads, 1, "one label in the row");
 }

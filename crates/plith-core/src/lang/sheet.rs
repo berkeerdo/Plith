@@ -11,6 +11,7 @@ mod field;
 pub mod fit;
 mod fr;
 mod it;
+mod keys;
 mod pl;
 mod pt;
 mod tr;
@@ -31,6 +32,8 @@ pub enum SheetText {
     SectionIdle,
     /// Sidebar name of the OSD section.
     SectionOsd,
+    /// Sidebar name of the shortcuts section.
+    SectionKeys,
     /// Sidebar name of the About section.
     SectionAbout,
     /// Line under the General section title.
@@ -41,6 +44,8 @@ pub enum SheetText {
     LineIdle,
     /// Line under the OSD section title.
     LineOsd,
+    /// Line under the shortcuts section title.
+    LineKeys,
     /// Line under the About section title.
     LineAbout,
     /// Label of the language row.
@@ -93,6 +98,22 @@ pub enum SheetText {
     OutputAbsent,
     /// Name of a saved output that has no name of its own.
     OutputSaved,
+    /// Label of the summon hotkey row.
+    RowSummon,
+    /// Label of the brightness up hotkey row.
+    RowBrighter,
+    /// Label of the brightness down hotkey row.
+    RowDimmer,
+    /// Label of the brightness step row.
+    RowStep,
+    /// A hotkey row with no combination.
+    KeyUnbound,
+    /// A hotkey row waiting for the combination.
+    KeyPress,
+    /// Status of a combination another app holds.
+    KeyTaken,
+    /// Status of a combination that could not be registered.
+    KeyFailed,
     /// Label of the start with Windows row.
     RowAutostart,
     /// Sub line of the start with Windows row.
@@ -195,17 +216,19 @@ pub enum SheetText {
 
 impl SheetText {
     /// Every variant, for exhaustive checks.
-    pub const ALL: [SheetText; 85] = [
+    pub const ALL: [SheetText; 95] = [
         SheetText::WindowTitle,
         SheetText::SectionGeneral,
         SheetText::SectionLook,
         SheetText::SectionIdle,
         SheetText::SectionOsd,
+        SheetText::SectionKeys,
         SheetText::SectionAbout,
         SheetText::LineGeneral,
         SheetText::LineLook,
         SheetText::LineIdle,
         SheetText::LineOsd,
+        SheetText::LineKeys,
         SheetText::LineAbout,
         SheetText::RowLanguage,
         SheetText::SubLanguage,
@@ -232,6 +255,14 @@ impl SheetText {
         SheetText::OutputDefault,
         SheetText::OutputAbsent,
         SheetText::OutputSaved,
+        SheetText::RowSummon,
+        SheetText::RowBrighter,
+        SheetText::RowDimmer,
+        SheetText::RowStep,
+        SheetText::KeyUnbound,
+        SheetText::KeyPress,
+        SheetText::KeyTaken,
+        SheetText::KeyFailed,
         SheetText::RowAutostart,
         SheetText::SubAutostart,
         SheetText::RowFile,

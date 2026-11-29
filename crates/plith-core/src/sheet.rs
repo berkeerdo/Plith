@@ -4,6 +4,7 @@
 //! the window feeds facts and view state in and gets nodes and targets back.
 
 use crate::draw::{ArtId, DisplayList, Ink, Node, Rect};
+use crate::hotkey::HotkeyId;
 use crate::lang::Lang;
 use crate::settings::Settings;
 use crate::settings::change::SettingChange;
@@ -19,12 +20,14 @@ mod field;
 mod general;
 mod idle;
 mod keys;
+mod keys_section;
 mod layout;
 mod list;
 mod look;
 mod osd;
 mod pin_row;
 pub(crate) mod preview;
+mod recorder;
 
 pub use colour_field::art::{FieldArt, field_art_spec, square_art, strip_art};
 pub use colour_field::{
@@ -39,6 +42,7 @@ pub use list::{close_list, open_list};
 pub use look::cards::art::{CardPixels, card_art_id, card_gradient, card_px, cut_bottom_corners};
 pub use look::cards::{CARD_CORNER, CARD_THUMB_H, CARD_THUMB_W, blurb_lines as card_blurb_lines};
 pub use pin_row::OutputRow;
+pub use recorder::{BoundRow, arm, disarm};
 
 #[cfg(test)]
 mod idle_tests;
@@ -69,17 +73,20 @@ pub enum Section {
     Idle,
     /// The volume and brightness display.
     Osd,
+    /// The global hotkeys and the brightness step.
+    Keys,
     /// Version and files.
     About,
 }
 
 impl Section {
     /// Every section in sidebar order.
-    pub const ALL: [Section; 5] = [
+    pub const ALL: [Section; 6] = [
         Section::General,
         Section::Look,
         Section::Idle,
         Section::Osd,
+        Section::Keys,
         Section::About,
     ];
 }
@@ -131,6 +138,10 @@ pub struct SheetFacts {
     pub pack: PackFacts,
     /// The render outputs the pin row lists, in the audio page's order.
     pub outputs: Vec<OutputRow>,
+    /// How the last registration of each hotkey went.
+    pub bound: [(HotkeyId, BoundRow); 3],
+    /// The label of each hotkey's combination, in `HotkeyId::ALL` order.
+    pub labels: [String; 3],
 }
 
 /// Where keyboard focus or the pointer is.
@@ -167,6 +178,8 @@ pub struct SheetView {
     pub caret_x: f64,
     /// Width in DIP of the whole field text, for the selection fill; measured like `caret_x`.
     pub text_w: f64,
+    /// The hotkey whose recorder row is armed: keys go to the recorder first.
+    pub recording: Option<HotkeyId>,
 }
 
 /// What a click does.
@@ -196,6 +209,8 @@ pub enum SheetAction {
     Drag(FieldPart),
     /// Focus the hex box of the colour field.
     FocusHex,
+    /// Arm the recorder row of a hotkey.
+    Record(HotkeyId),
 }
 
 /// A clickable rectangle.
@@ -237,6 +252,7 @@ pub fn sheet_build(facts: &SheetFacts, view: &SheetView) -> (DisplayList, Vec<Sh
         Section::Look => look::build(&mut p, facts, view),
         Section::Idle => idle::build(&mut p, facts, view),
         Section::Osd => osd::build(&mut p, facts, view),
+        Section::Keys => keys_section::build(&mut p, facts, view),
         Section::About => about::build(&mut p, facts),
     }
     let (mut nodes, mut targets) = (p.nodes, p.targets);

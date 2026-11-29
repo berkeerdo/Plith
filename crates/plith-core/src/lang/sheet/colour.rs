@@ -20,6 +20,7 @@ pub(super) fn text(t: SheetText, lang: Lang) -> &'static str {
             rows(t, lang)
         }
         SheetText::FieldHint | SheetText::FieldKeys => super::field::text(t, lang),
+        t if super::keys::is_keys(t) => super::keys::text(t, lang),
         _ => notes(t, lang),
     }
 }

@@ -6,7 +6,7 @@ use crate::app::card_art::all_card_art;
 use plith_core::draw::{DisplayList, TextStyle};
 use plith_core::settings::change::SettingChange;
 use plith_core::sheet::{
-    KeyOutcome, SheetAction, SheetFacts, SheetTarget, SheetView, close_field, close_list,
+    KeyOutcome, SheetAction, SheetFacts, SheetTarget, SheetView, arm, close_field, close_list,
     commit_field, focus_field, focus_hex, on_key, open_field, open_list, sheet_build, sheet_hit,
     sync_field,
 };
@@ -85,6 +85,11 @@ pub fn route(
             KeyOutcome::Act(action) => {
                 let mut steps = Vec::new();
                 act(facts, view, action, &mut steps);
+                steps
+            }
+            KeyOutcome::Recorded(change) => {
+                let mut steps: Vec<Step> = change.map(Step::Change).into_iter().collect();
+                steps.push(Step::Redraw);
                 steps
             }
             KeyOutcome::Copy(text) => vec![Step::Copy(text)],
@@ -185,6 +190,10 @@ fn act(facts: &SheetFacts, view: &mut SheetView, action: SheetAction, steps: &mu
         }
         // The press already started the drag; the click that follows does nothing.
         SheetAction::Drag(_) => {}
+        SheetAction::Record(id) => {
+            arm(view, id);
+            steps.push(Step::Redraw);
+        }
         SheetAction::FocusHex => {
             focus_hex(view);
             steps.push(Step::Redraw);

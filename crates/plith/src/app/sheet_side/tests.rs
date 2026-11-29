@@ -27,6 +27,9 @@ fn facts(settings: Settings) -> SheetFacts {
         update: plith_core::update::UpdateRow::Current,
         themes: Vec::new(),
         outputs: Vec::new(),
+        bound: plith_core::hotkey::HotkeyId::ALL
+            .map(|id| (id, plith_core::sheet::BoundRow::Unbound)),
+        labels: Default::default(),
     }
 }
 

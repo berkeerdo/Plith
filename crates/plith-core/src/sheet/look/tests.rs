@@ -47,6 +47,7 @@ fn the_look_section_sits_between_general_and_idle() {
             Section::Look,
             Section::Idle,
             Section::Osd,
+            Section::Keys,
             Section::About
         ]
     );

@@ -6,7 +6,9 @@
 use super::colour_field::{focus_hex, keys as colour_keys};
 use super::field::FieldOutcome;
 use super::list::on_list_key;
+use super::recorder;
 use super::{FocusId, SheetAction, SheetFacts, SheetTarget, SheetView, sheet_build};
+use crate::hotkey::Mods;
 use crate::settings::change::SettingChange;
 
 /// A key the sheet understands.
@@ -46,6 +48,13 @@ pub enum SheetKey {
     Paste(String),
     /// A typed character.
     Char(char),
+    /// A key with the live modifiers, sent while a recorder row is armed.
+    Chord {
+        /// The modifiers held.
+        mods: Mods,
+        /// The Win32 virtual-key code.
+        vk: u16,
+    },
 }
 
 /// What the window does after a key.
@@ -57,6 +66,9 @@ pub enum KeyOutcome {
     Act(SheetAction),
     /// Put the text on the clipboard.
     Copy(String),
+    /// A recorder row ended: the change to apply on a commit or a clear, `None` on a cancel.
+    /// The app resumes the hotkeys either way.
+    Recorded(Option<SettingChange>),
     /// Close the window.
     Close,
     /// Nothing happened.
@@ -182,6 +194,9 @@ fn activate(view: &SheetView, targets: &[SheetTarget]) -> KeyOutcome {
 
 /// Applies one key to the view.
 pub fn on_key(facts: &SheetFacts, view: &mut SheetView, key: SheetKey) -> KeyOutcome {
+    if view.recording.is_some() {
+        return recorder::route(view, &key);
+    }
     let targets = sheet_build(facts, view).1;
     if view.open_list.is_some() {
         return on_list_key(view, &targets, &key);

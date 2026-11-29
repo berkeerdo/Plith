@@ -30,6 +30,7 @@ fn section_text(s: Section) -> S {
         Section::Look => S::SectionLook,
         Section::Idle => S::SectionIdle,
         Section::Osd => S::SectionOsd,
+        Section::Keys => S::SectionKeys,
         Section::About => S::SectionAbout,
     }
 }
@@ -40,6 +41,7 @@ fn line_text(s: Section) -> S {
         Section::Look => S::LineLook,
         Section::Idle => S::LineIdle,
         Section::Osd => S::LineOsd,
+        Section::Keys => S::LineKeys,
         Section::About => S::LineAbout,
     }
 }
@@ -59,7 +61,7 @@ pub(super) fn chrome(p: &mut Page, facts: &SheetFacts, view: &SheetView) {
         Align::Start,
     );
     for (i, s) in Section::ALL.into_iter().enumerate() {
-        #[allow(clippy::cast_precision_loss)] // five sections
+        #[allow(clippy::cast_precision_loss)] // six sections
         let y = NAV_Y + i as f64 * NAV_STEP;
         let entry = rect(12.0, y, SIDE_W - 24.0, NAV_H);
         let active = s == view.section;

@@ -27,6 +27,8 @@ const BUTTON_W: f64 = 150.0;
 const STATE_W: f64 = 260.0;
 /// Room of the keys line of the custom colour field: its right column.
 const FIELD_W: f64 = 310.0;
+/// Room of the text of a recorder box: the box adds 12 DIP of padding each side.
+const KEY_W: f64 = 190.0;
 /// Room of a sub line in a row with no control on its right (the data row).
 const WIDE_W: f64 = 560.0;
 
@@ -179,6 +181,7 @@ pub fn places(lang: Lang) -> Vec<Place> {
     ] {
         out.push(place(id, lang, TextStyle::Body, LINE_W));
     }
+    out.extend(keys_places(lang));
     out.extend(look_places(lang));
     out.extend(colour_places(lang));
     out.extend(theme_places());
@@ -195,6 +198,26 @@ pub fn places(lang: Lang) -> Vec<Place> {
             _ => WORD_W,
         };
         out.push(place(id, lang, TextStyle::Label, dip));
+    }
+    out
+}
+
+/// The strings of the shortcuts section: the sidebar name and heading, row labels, the line and
+/// status lines, and the text inside a recorder box.
+fn keys_places(lang: Lang) -> Vec<Place> {
+    use SheetText as S;
+    let mut out = vec![place(S::SectionKeys, lang, TextStyle::Name, SECTION_W)];
+    let mut heading = place(S::SectionKeys, lang, TextStyle::Heading, LINE_W);
+    heading.name = format!("sheet heading {:?}", S::SectionKeys);
+    out.push(heading);
+    for id in [S::RowSummon, S::RowBrighter, S::RowDimmer, S::RowStep] {
+        out.push(place(id, lang, TextStyle::Name, LABEL_W));
+    }
+    for id in [S::LineKeys, S::KeyTaken, S::KeyFailed] {
+        out.push(place(id, lang, TextStyle::Body, LINE_W));
+    }
+    for id in [S::KeyUnbound, S::KeyPress] {
+        out.push(place(id, lang, TextStyle::Name, KEY_W));
     }
     out
 }

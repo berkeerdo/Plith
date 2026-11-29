@@ -1,5 +1,6 @@
 use super::*;
 use crate::draw::{Ink, Node, Rect, TextStyle};
+use crate::hotkey::HotkeyId;
 use crate::lang::sheet::{SheetText, sheet_text};
 use crate::pages::idle_pill::{IdleFacts, idle_pill};
 use crate::pages::pill::{PillFacts, PillState};
@@ -48,6 +49,8 @@ pub(super) fn facts_in(lang: Lang) -> SheetFacts {
         update: UpdateRow::Current,
         themes: theme_cards(),
         outputs: Vec::new(),
+        bound: HotkeyId::ALL.map(|id| (id, BoundRow::Unbound)),
+        labels: Default::default(),
     }
 }
 
@@ -102,7 +105,7 @@ fn click(targets: &[SheetTarget], at: (f64, f64)) -> Option<SheetAction> {
 }
 
 #[test]
-fn five_sections_in_sidebar() {
+fn every_section_in_sidebar() {
     let (list, targets) = sheet_build(&facts(), &view(Section::Idle));
     for s in Section::ALL {
         assert!(

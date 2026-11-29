@@ -11,11 +11,12 @@ use crate::app::idle_wiring::language_of;
 use crate::app::sheet_side::{Opening, SheetSide, Step, blank};
 use crate::settings_file;
 use plith_core::draw::DisplayList;
+use plith_core::hotkey::{Hotkey, HotkeyId};
 use plith_core::lang::Lang;
 use plith_core::lang::sheet::{SheetText, sheet_text};
 use plith_core::pages::idle_pill::IdleFacts;
 use plith_core::settings::change::SettingChange;
-use plith_core::sheet::{OutputRow, Section, SheetFacts, SheetView, commit_field};
+use plith_core::sheet::{BoundRow, OutputRow, Section, SheetFacts, SheetView, commit_field};
 use plith_core::theme::Palette;
 use plith_host::autostart::Autostart;
 use plith_host::log::LogFile;
@@ -365,10 +366,21 @@ impl App {
             update: self.update_row(),
             themes: self.theme_cards(lang),
             outputs: self.output_rows(),
+            bound: HotkeyId::ALL.map(|id| (id, BoundRow::Unbound)),
+            labels: HotkeyId::ALL.map(|id| self.key_label(id)),
         }
     }
 
     /// The render outputs the pin row lists: the audio page's endpoints, by id and short name.
+    /// The label of the combination bound to `id`; empty when unbound. Task 8 swaps in the
+    /// layout-aware label.
+    fn key_label(&self, id: HotkeyId) -> String {
+        self.settings
+            .parity
+            .hotkey(id)
+            .map_or_else(String::new, Hotkey::fallback_label)
+    }
+
     fn output_rows(&self) -> Vec<OutputRow> {
         self.feed.as_ref().map_or_else(Vec::new, |feed| {
             feed.facts()
