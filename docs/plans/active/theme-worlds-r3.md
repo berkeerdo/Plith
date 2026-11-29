@@ -26,7 +26,7 @@
 
 ## Global Constraints
 - Contrast bar per pixel inside `text_zone`: ink 7:1, muted 4.5:1, faint and flow 3:1 (flow skipped for `punch`). Failures are fixed in the art, never in the ink or the bar (spec 11).
-- Raster budget per pack: 1 MB embedded, 3 MB decoded at 2x. Use 2x art from scale 1.5 up and 1x below (`TWO_X_FROM = 1.5`).
+- Raster budget per pack: 1 MB embedded, 9 MB decoded at 2x (ADR 0023; was 3 MB). Use 2x art from scale 1.5 up and 1x below (`TWO_X_FROM = 1.5`).
 - The settings window keeps the Gece palette in every theme. Its station uses the active accent solved against Gece's floor, and Gece lime when the accent is near-neutral (`NEUTRAL_CHROMA = 0.03`).
 - Settings keys `accent.<id>` (`#RRGGBB` or `windows`) and `floor.<id>` (adjustable packs only). Sıfırla removes the key. Changes apply live, with no save button.
 - Window 760 x 560 DIP, rows 56, sidebar 176 with the 28 DIP icon and "Plith" in place of the title. Sections General, Görünüm, Idle, Osd, About.
@@ -371,7 +371,7 @@
   - the settings cards.
   Inspect every PNG yourself first.
 - [x] **Step 2:** Publish. **Stop until Berke has looked**, then apply his changes and rerun. (2026-11-29: Berke looked, "önerilerinle devam edelim güzel gözüküyorlar": no changes, the eight look points stand as published.)
-- [ ] **Step 3:** Run the five checks of Task A10 Step 3. Ask before merging and pushing.
+- [x] **Step 3:** Run the five checks of Task A10 Step 3. Ask before merging and pushing. (2026-11-29 at f744697: all five pass, 1905 tests, release build in a separate target dir because the running plith.exe locks target/release.)
 
 ### Task B8: Console measurement with Berke
 **Files:** Create: `docs/quality/2026-11-XX-theme-worlds-motion.md`. Modify: STATUS, ROADMAP, this plan (banner, move to `plans/done/`).
