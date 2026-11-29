@@ -35,6 +35,10 @@ Updated 2026-11-29. Rewritten, not appended; old content goes to `journal/`.
 - **Next: R7 parity close** (vs WPF 0.3.1, WPF out of `src/`), then public 0.4.0 (0.4.1 tests
   the update). Follow-up: the settings card hover preview. Release held until parity (Berke
   asked 2026-11-26).
+- **Then: the island in context** (spec `specs/2026-11-29-island-in-context-design.md`,
+  approved 2026-11-29): brief changes in the idle pill, click pass-through without dwell (a new
+  ADR narrowing 0004), film and game modes with a per-game hotkey and list, quiet dot. Part 1
+  (brief changes) gets the first plan. Berke may move it ahead of parity.
 - **New idea (Berke 2026-11-24), not started:** in the Hidden idle look, hover slides down a
   small strip with info; every idle look gets a choice of what its details show. Brainstorm first.
 - **R4b output picker: parked** on branch `worktree-agent-afd1c836624792461`: probe Set to
