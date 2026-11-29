@@ -1,8 +1,7 @@
 name: Rust
 
 # Lint, test and structure checks for the Rust workspace. Scoped to the Rust tree and the
-# checks themselves, so a change to the frozen WPF app does not run it and a change to a check
-# always does. The two path lists are kept identical by hand.
+# checks themselves, so a docs-only change does not run it and a change to a check always does. The two path lists are kept identical by hand.
 on:
   pull_request:
     paths:

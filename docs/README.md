@@ -16,10 +16,11 @@ Read chain at session start: `CLAUDE.md` -> `docs/STATUS.md` -> `docs/plans/acti
 | `research/` | Competitor and engine research |
 | `quality/` | Measurements and `structure-debt.md` |
 
-## Frozen: the WPF app (0.3.1)
+## History: the WPF app (to 0.3.3)
 
-The WPF tree is the working reference until the Rust build reaches parity (ADR 0001). Its records
-stay where they were written and are not updated except for a release-blocking fix:
-`wpf/CLAUDE-wpf.md` (its project guide and the lesson about measuring), `wpf/ROADMAP.md`,
+The WPF tree left the repo on 2026-11-29 (ADR 0024, parity list in
+`quality/2026-11-29-parity-wpf-031.md`); its code is at the tags `v0.3.1` to `v0.3.3`. Its records
+stay where they were written and are not updated:
+`archive/wpf/CLAUDE-wpf.md` (its project guide and the lesson about measuring), `archive/wpf/ROADMAP.md`,
 `PERF-VERIFICATION.md`, `PHASE5-VERIFICATION.md`, `PHASE6-VERIFICATION.md`,
 `SHELF-VERIFICATION.md`, `superpowers/` (WPF specs, plans, design mockups), `screenshots/`.

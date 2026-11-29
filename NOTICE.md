@@ -61,4 +61,4 @@ Plith uses the `VoicemeeterRemote64.dll` shipped with the user's Voicemeeter ins
 - **Public Sans**, by the United States Web Design System. SIL Open Font License 1.1.
 - **Martian Mono**, by Evil Martian. SIL Open Font License 1.1.
 
-Both are redistributed with Plith under the OFL, which permits bundling. Neither is modified. The licence texts ship beside the fonts in `src/Plith/Assets/Fonts/`.
+Both are redistributed with Plith under the OFL, which permits bundling. Neither is modified. The licence texts ship beside the fonts in `crates/plith-render/assets/fonts/`.

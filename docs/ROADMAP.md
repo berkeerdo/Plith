@@ -1,6 +1,6 @@
 # Roadmap: Plith in Rust
 
-Design: `specs/2026-11-14-rust-rewrite-design.md`. WPF history: `wpf/ROADMAP.md` (frozen).
+Design: `specs/2026-11-14-rust-rewrite-design.md`. WPF history: `archive/wpf/ROADMAP.md` (WPF removed 2026-11-29, ADR 0024).
 Status: `✅ done, actual` / `🔄 in progress` / `⬜ next` / `⬜ waiting on <x>`.
 
 | Phase | Scope | Owner | Estimate | Status |
@@ -19,7 +19,7 @@ Status: `✅ done, actual` / `🔄 in progress` / `⬜ next` / `⬜ waiting on <
 | R7 languages | Eight languages from one table, OSD muted word over the pipe | master + subagents | not estimated | ✅ done (merged 3a281c2; ADR 0015; console 2026-11-18) |
 | Console fix round | Home mark, speaker glyph, title scroll, ruler drag, OSD prewarm (from the 2026-11-18 console) | master + subagents | not estimated | ✅ done, 2 sessions incl. console check (merged 397e7d9; ADR 0016) |
 | R7 Settings window | Genel, Boşta, OSD, Hakkında window; quick page behind a gear; live apply and atomic save | master + subagents | not estimated | 🔄 code merged (c7e693a, 1 session: brainstorm, spec, plan, 10 tasks, final review; ADR 0017); console run left |
-| R7 Parity | Settings, tray, installer, parity check against WPF 0.3.1, WPF removed | master + subagents | 3 sessions | 🔄 part 1 merged (ae94753: tray, version, autostart); part 2 merged (3a9cb89: setup, uninstall, config.ini import, update check; 2 sessions incl. 8 real runs, 3 bugs found there; ADR 0021); left: parity check, WPF removed |
+| R7 Parity | Settings, tray, installer, parity check against WPF 0.3.1, WPF removed | master + subagents | 3 sessions | 🔄 part 1 merged (ae94753: tray, version, autostart); part 2 merged (3a9cb89: setup, uninstall, config.ini import, update check; 2 sessions incl. 8 real runs, 3 bugs found there; ADR 0021); parity list signed off and WPF removed 2026-11-29 (ADR 0024, `quality/2026-11-29-parity-wpf-031.md`, 1 session); left: pinning, output picker, brightness and summon hotkeys, then the console gate |
 | Theme worlds and settings r2 | Every theme a material world (Halka, Firn, Kablo, Şerit, plain Gece; York, Sodyum, Kağıt retired), themes as data packs, settings r2 with a visual theme section (Berke 2026-11-26) | master + subagents | not estimated | ✅ plans 1 and 2 merged `3b868f6` (2026-11-26, one day each); plan 3 part A (settings r2) merged `c03d77d` (2026-11-28, two days); part B (Firn, Kablo, Şerit) merged `a1621ad`, measured on the console 2026-11-29 (two days, incl. Higgsfield art and task B5b outside the plan: the bottom reserve key) |
 | Island in A Halka | The installer's material, themes and motion in the island (Berke 2026-11-25); the first theme world built | master + subagents | not estimated | ✅ merged `3b868f6`, tuned `f6cccfe`, measured on the console 2026-11-26 and 27 (three days; plus a fix round outside the plan: the pill raster replaced by a gradient on the island's outline) |
 | Island in context | Brief changes in the idle pill (volume, track, output), clicks pass through unless the pointer rested, film and game modes with a per-game list, quiet dot (Berke 2026-11-29) | master + subagents | not estimated | ⬜ after R7 parity; spec `specs/2026-11-29-island-in-context-design.md` approved, four parts, part 1 brief changes first |

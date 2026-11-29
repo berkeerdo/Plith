@@ -32,17 +32,26 @@ Updated 2026-11-29. Rewritten, not appended; old content goes to `journal/`.
   `docs/design/themes/<id>/make-<id>.ps1`.
 - Berke's word on the matte collapsed Halka pill is open; `make-halka.ps1` still writes the
   dropped pill files.
-- **Next: R7 parity close** (vs WPF 0.3.1, WPF out of `src/`), then public 0.4.0 (0.4.1 tests
-  the update). Follow-up: the settings card hover preview. Release held until parity (Berke
-  asked 2026-11-26).
+- **Parity signed off, WPF removed** (2026-11-29, ADR 0024, list
+  `quality/2026-11-29-parity-wpf-031.md`): `src/`, `tests/`, `Plith.slnx`, 29 WPF scripts and
+  `tools/` left; `docs/wpf` is `docs/archive/wpf`; WPF code lives at tags `v0.3.1` to `v0.3.3`
+  (last public release 0.3.3, fixes only after 0.3.1). Branch `feature/shelf-one-surface`
+  deleted, its tip kept as tag `archive/shelf-one-surface`.
+- **Next: parity builds** (ADR 0024): endpoint pinning (with the `config.ini` import), the R4b
+  output picker, brightness hotkeys with a step, a summon hotkey. Brainstorm and one spec first;
+  the hotkeys share one `RegisterHotKey` module. Then the console gate and public 0.4.0 (0.4.1
+  tests the update). Follow-up: the settings card hover preview.
 - **Then: the island in context** (spec `specs/2026-11-29-island-in-context-design.md`,
   approved 2026-11-29): brief changes in the idle pill, click pass-through without dwell (a new
   ADR narrowing 0004), film and game modes with a per-game hotkey and list, quiet dot. Part 1
-  (brief changes) gets the first plan. Berke may move it ahead of parity.
+  (brief changes) gets the first plan. It now also owns two WPF features: show on track change
+  (part 1) and hide during fullscreen video (film mode). Berke may move it ahead of the builds.
 - **New idea (Berke 2026-11-24), not started:** in the Hidden idle look, hover slides down a
   small strip with info; every idle look gets a choice of what its details show. Brainstorm first.
-- **R4b output picker: parked** on branch `worktree-agent-afd1c836624792461`: probe Set to
-  `Remote Audio` gave `E_INVALIDARG` over RDP; rerun with real outputs before any UI work.
+- **R4b output picker: parked** on branch `worktree-agent-afd1c836624792461`, commit
+  `b4dca35` (until 2026-11-29 it was uncommitted in that worktree only; based on old main
+  `183590d`, rebase before use): probe Set to `Remote Audio` gave `E_INVALIDARG` over RDP; rerun
+  with real outputs on the console before any UI work.
 - **Owed on the console, Berke present** (any day): the relayout check (plan
   `display-relayout.md` Task 5: resolution and scale, RDP to console switch, resize over RDP,
   display-off hide); the settings console session (plan `r7-settings.md` Task 12, Task 11
@@ -95,7 +104,8 @@ Updated 2026-11-29. Rewritten, not appended; old content goes to `journal/`.
 - Unverified on hardware: Voicemeeter (not installed here), WMI brightness, a second monitor.
 - R7a unverified: the Windows location path (IP via `ipapi.co` may be the real path), `lang=auto`
   when UI language and region differ, a real weather fetch through the app.
-- Branches `feature/shelf-one-surface` and `feature/notch-in-loft` hold WPF work; not merged.
+- Old branches: `feature/notch-in-loft` is merged (worktree `C:\Projects\plith-notch-loft`
+  outside the repo); about 16 more local branches are fully merged and can go on Berke's word.
 
 ## Recent decisions
 - ADR 0022 Themes are material worlds in data packs (supersedes 0007)

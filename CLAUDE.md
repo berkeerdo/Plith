@@ -2,8 +2,8 @@
 
 A dynamic-island notch for Windows 11, for people who care about sound and play games:
 Voicemeeter and Windows audio, media, a shelf, system controls, an OSD over exclusive fullscreen.
-Being rewritten from scratch in **Rust** (ADR 0001). The WPF app (0.3.1) in `src/` is the frozen
-working reference until parity; touch it only for a release-blocking fix (`docs/wpf/CLAUDE-wpf.md`).
+Rewritten from scratch in **Rust** (ADR 0001). The WPF app left the repo on 2026-11-29 (ADR 0024);
+its code is at the tags `v0.3.1` to `v0.3.3`, its guide at `docs/archive/wpf/CLAUDE-wpf.md`.
 
 ## Read first
 `docs/STATUS.md` -> `docs/plans/active/` (with lanes the master also reads `docs/LANES.md`).
@@ -21,7 +21,7 @@ Design: `docs/specs/2026-11-14-rust-rewrite-design.md`. Map of docs: `docs/READM
 - `src/foo.rs` + `src/foo/bar.rs`, never `mod.rs`.
 - Pure logic lives in `plith-core` with unit tests; Windows code stays out of it.
 - `node scripts/structure-check.mjs` and `cargo clippy --workspace -- -D warnings` before every
-  merge. Oversized WPF files are frozen in `structure-baseline.json`.
+  merge. Old docs with em dashes are frozen in `structure-baseline.json`.
 
 ## Measuring (the lesson the WPF app paid for)
 Green builds and tests cannot see a wrong shape, a stutter or a window that is not on screen.
