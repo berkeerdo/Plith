@@ -300,18 +300,18 @@ fn halka_sends_material_and_two_palettes() {
     app.change(SettingChange::Theme(id("halka")));
     assert_eq!(sent.borrow().len(), 1);
     let paint = sent.borrow()[0].clone();
-    assert!(paint.material.is_some(), "Halka draws its material");
-    assert_eq!(paint.drawn, id("halka"), "the motion line names it");
+    assert!(paint.art().is_some(), "Halka draws its material");
+    assert_eq!(*paint.drawn(), id("halka"), "the motion line names it");
     assert_eq!(
-        bits(paint.collapsed.floor),
+        bits(paint.collapsed().floor),
         bits(Palette::default().floor),
         "the pill is on Gece's floor"
     );
     assert_eq!(
-        bits(paint.collapsed.flow),
+        bits(paint.collapsed().flow),
         bits(Rgb([0xCA, 0xFF, 0x33]).rgba())
     );
-    assert_ne!(bits(paint.open.floor), bits(paint.collapsed.floor));
+    assert_ne!(bits(paint.open().floor), bits(paint.collapsed().floor));
     clean(app, "halka-send");
 }
 
@@ -326,7 +326,7 @@ fn a_palette_only_switch_keeps_the_decoded_art() {
     ));
     let sent = sent.borrow();
     assert_eq!(sent.len(), 2);
-    let art = |p: &ThemePaint| Arc::clone(p.material.as_ref().unwrap());
+    let art = |p: &ThemePaint| Arc::clone(p.art().unwrap());
     assert!(Arc::ptr_eq(&art(&sent[0]), &art(&sent[1])), "decoded once");
     drop(sent);
     clean(app, "halka-keep");
@@ -339,9 +339,9 @@ fn gece_sends_plain_paint() {
     app.change(SettingChange::Theme(id("halka")));
     app.change(SettingChange::Theme(ThemeId::gece()));
     let paint = sent.borrow()[1].clone();
-    assert!(paint.material.is_none());
-    assert_eq!(paint.drawn, ThemeId::gece());
-    assert_eq!(paint.open, paint.collapsed);
+    assert!(paint.art().is_none());
+    assert_eq!(*paint.drawn(), ThemeId::gece());
+    assert_eq!(paint.open(), paint.collapsed());
     clean(app, "gece-plain");
 }
 
@@ -354,9 +354,9 @@ fn accent_change_sends_solved_palette() {
         Some(AccentPick::Colour(amber)),
     ));
     assert_eq!(sent.borrow().len(), 1);
-    assert_eq!(bits(sent.borrow()[0].open.flow), bits(amber.rgba()));
+    assert_eq!(bits(sent.borrow()[0].open().flow), bits(amber.rgba()));
     assert_eq!(
-        bits(sent.borrow()[0].open.floor),
+        bits(sent.borrow()[0].open().floor),
         bits(Palette::default().floor)
     );
     clean(app, "accent-send");
@@ -373,7 +373,7 @@ fn sheet_palette_stays_gece_floor() {
         bits(paper.rgba()),
         "the island takes the floor"
     );
-    assert_eq!(sent.borrow()[0].open, resolved.open);
+    assert_eq!(sent.borrow()[0].open(), resolved.open);
     assert_eq!(
         bits(resolved.sheet.floor),
         bits(Palette::default().floor),

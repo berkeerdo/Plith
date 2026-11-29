@@ -11,6 +11,7 @@ mod measure;
 pub mod offscreen;
 mod pages;
 pub mod paint;
+mod punch;
 pub mod sheet;
 pub mod target;
 pub mod text;

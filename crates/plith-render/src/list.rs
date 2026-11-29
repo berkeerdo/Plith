@@ -5,6 +5,7 @@ mod inset;
 
 use crate::live::fade_brush;
 use crate::paint::{color, f};
+use crate::punch;
 use crate::text::TextSystem;
 use plith_core::draw::{
     Align, ArtId, ArtPixels, DisplayList, Node, Rect, StationMark, TextStyle, Trim,
@@ -62,6 +63,8 @@ pub(crate) struct ListKit {
     art: HashMap<ArtId, ID2D1Bitmap1>,
     /// Scales every colour's alpha (the live nodes' group opacity); 1 in the cache pass.
     alpha: f32,
+    /// Whether flow-ink nodes are drawn as punched holes (the theme's flow style).
+    pub(crate) punch: bool,
 }
 
 fn rect_f(r: Rect) -> D2D_RECT_F {
@@ -118,6 +121,7 @@ impl ListKit {
             dashes: HashMap::new(),
             art: HashMap::new(),
             alpha: 1.0,
+            punch: false,
         })
     }
 
@@ -400,6 +404,9 @@ pub(crate) fn draw_list(
     let palette = env.palette;
     let mut missing = Vec::new();
     for node in &list.nodes {
+        if punch::draw_node(ctx, kit, node, (palette, list.size.1)) {
+            continue;
+        }
         match node {
             Node::Fill { rect, radius, ink } => {
                 kit.fill(ctx, *rect, *radius, palette.resolve(*ink));

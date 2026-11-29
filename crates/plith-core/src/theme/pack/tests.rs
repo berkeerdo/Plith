@@ -208,7 +208,7 @@ fn material_manifest_parses() {
     );
     assert_eq!(pack.text_zone, Some([24.0, 40.0, 572.0, 180.0]));
     assert_eq!(pack.signature, Signature::Rings);
-    assert_eq!(pack.overlays, ["ring-1", "ring-2", "ring-3"]);
+    assert_eq!(pack.overlays, ["ring-1", "ring-2", "ring-3", "disc"]);
     assert!(!pack.floor_adjustable && !pack.dark);
     assert_eq!(pack.collapsed.ink.ink, rgb("#ECE9E2"));
     assert!(matches!(pack.collapsed.floor, Floor::Colour { .. }));

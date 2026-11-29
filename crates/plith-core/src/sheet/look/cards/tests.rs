@@ -60,7 +60,9 @@ fn five_slots_for_registry_cards() {
             assert_eq!(target.action, pick(&card.id));
         }
     }
-    assert_eq!(registry_facts(Lang::En).themes.len(), 2);
+    let facts = registry_facts(Lang::En);
+    let ids: Vec<&str> = facts.themes.iter().map(|c| c.id.as_str()).collect();
+    assert_eq!(ids, ["gece", "halka", "firn", "kablo", "serit"]);
 }
 
 /// The first fill of `ink` with `radius` in the list.
@@ -164,6 +166,9 @@ fn a_card_stacks_image_name_and_blurb() {
 
 #[test]
 fn every_blurb_wraps_to_at_most_three_lines_inside_the_card() {
+    let registry = Registry::builtin();
+    let ids: Vec<&str> = registry.packs().iter().map(|p| p.id.as_str()).collect();
+    assert_eq!(ids, ["gece", "halka", "firn", "kablo", "serit"]);
     for lang in Lang::ALL {
         for pack in Registry::builtin().packs() {
             let lines = blurb_lines(pack.blurb(lang.code()));

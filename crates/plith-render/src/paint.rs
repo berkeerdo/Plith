@@ -132,18 +132,13 @@ impl Painter {
         })
     }
 
-    /// Switches the theme: the page and pill bitmaps are redrawn on their next use, the
-    /// material's bitmaps are made on the next frame (and dropped for a plain theme).
+    /// Switches the theme: page, pill and material bitmaps are redrawn when next used.
+    #[allow(clippy::needless_pass_by_value)] // the public API takes the paint the app built
     pub fn set_theme(&mut self, paint: ThemePaint) {
-        let ThemePaint {
-            open,
-            collapsed,
-            material,
-            ..
-        } = paint;
-        self.open = open;
-        self.collapsed = collapsed;
-        self.material.set(material);
+        self.kit.punch = crate::punch::is_punch(&paint);
+        self.open = paint.open();
+        self.collapsed = paint.collapsed();
+        self.material.set(&paint);
     }
 
     /// The palette a cache slot draws in: the pill's collapsed one, else the open one.
@@ -230,7 +225,7 @@ impl Painter {
         self.material.ready(ctx)?;
         // A material never shows through: an opaque base in the collapsed floor colour lies
         // under the pill and the reveal, skipped once the opaque fabric covers the shape.
-        let base = material && frame.material.reveal < 1.0;
+        let base = material && frame.material.reveal.fraction() < 1.0;
         let pill = if material {
             frame.material.pill.clamp(0.0, 1.0)
         } else {

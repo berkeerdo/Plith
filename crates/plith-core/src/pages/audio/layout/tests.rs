@@ -475,3 +475,51 @@ fn unused_and_non_default_outputs_are_quiet() {
     };
     assert_eq!(*ink, Ink::Faint);
 }
+
+fn footer_bottom(page: &PageBuild, wanted: &str) -> f64 {
+    let Some(Node::Text { rect, .. }) = text_node(&page.list.nodes, wanted) else {
+        panic!("footer missing");
+    };
+    rect.y + rect.h
+}
+
+#[test]
+fn audio_footer_clears_reserve() {
+    let reserve = 40.0;
+    let footer = Footer::Normal.text(Lang::Tr);
+    // The shortest page (one row), the mock page and the tallest (rows past the cap).
+    for view in [rows(1, PITCH_NORMAL), mock_view(), rows(20, row_pitch(20))] {
+        let page = audio_page_reserved(&view, "21:47", Lang::Tr, reserve);
+        let height = page.list.size.1;
+        assert!(footer_bottom(&page, footer) <= height - reserve - 2.0);
+        assert_eq!(page.shape.height, height);
+        assert!(height <= shapes::PAGE_MAX_HEIGHT);
+    }
+}
+
+#[test]
+fn reserve_keeps_every_row_above_the_strip() {
+    let reserve = 40.0;
+    for view in [mock_view(), picking_view(), rows(8, row_pitch(8))] {
+        let page = audio_page_reserved(&view, "21:47", Lang::Tr, reserve);
+        let limit = page.list.size.1 - reserve;
+        for node in &page.list.nodes {
+            if let Node::Text { rect, .. } = node {
+                assert!(rect.y + rect.h <= limit, "{node:?}");
+            }
+            if let Node::Station { y, .. } = node {
+                assert!(*y <= limit, "{node:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn zero_reserve_unchanged() {
+    for view in [mock_view(), picking_view(), rows(20, row_pitch(20))] {
+        assert_eq!(
+            audio_page_reserved(&view, "21:47", Lang::Tr, 0.0),
+            audio_page(&view, "21:47", Lang::Tr)
+        );
+    }
+}

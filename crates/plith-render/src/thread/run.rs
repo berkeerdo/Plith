@@ -26,6 +26,7 @@ use plith_core::motion::FramePhases;
 use plith_core::page::PageTurn;
 use plith_core::panic_text::payload_text;
 use plith_core::scene::{Scene, SceneMailbox, Snapshot};
+use plith_core::theme::pack::Signature;
 use plith_core::theme::registry::ThemeId;
 use plith_core::timeline::{FrameStamper, VsyncTimeline};
 use plith_core::tuning::TuningSet;
@@ -168,7 +169,7 @@ pub fn run_loop<C, P, O, N>(
         warm: Default::default(),
         aim_pages: Vec::new(),
         presented: None,
-        material: material_at_rest(scene),
+        material: material_at_rest(scene, Signature::Still),
         morph: morph_at_rest(scene),
         theme: ThemeId::gece(),
         has_material: false,

@@ -1,19 +1,11 @@
-//! Where the Halka rasters land on the island (`docs/design/themes/halka/README.md`): every
-//! picture is placed relative to the source centre, which sits at `(width / 2, 33)` DIP of the
-//! island. All values are DIP; the files' pixel sizes are these times their scale class.
+//! The source centre of the material island, which sits at `(width / 2, 33)` DIP of the island.
+//! Where each pack's pictures land relative to it is pack data (`theme::pack::Placement`).
 
 use crate::geometry::IslandShape;
+use crate::theme::pack::Signature;
 
 /// The source centre's height below the island's top edge.
 pub const SOURCE_Y: f64 = 33.0;
-/// The fabric's DIP width (its 1x file is this many pixels wide).
-pub const FABRIC_W: f64 = 640.0;
-/// The source centre inside the fabric raster.
-pub const FABRIC_ANCHOR: (f64, f64) = (320.0, 33.23);
-/// The top-left of each ripple ring relative to the source centre, innermost first.
-pub const RING_AT: [(f64, f64); 3] = [(-109.0, -8.23), (-149.0, 21.77), (-177.0, 61.77)];
-/// The top-left of the source disc relative to the source centre, before its lift.
-pub const DISC_AT: (f64, f64) = (-69.0, -33.23);
 
 /// The source centre of an island of `shape` whose top-left is `origin`.
 #[must_use]
@@ -30,10 +22,21 @@ pub fn reveal_radius(shape: IslandShape, reveal: f64) -> f64 {
     reveal.clamp(0.0, 1.0) * dx.hypot(dy)
 }
 
+/// Whether overlay `index` (of `count` in the pack's `motion.overlays`) is pressed into the
+/// fabric and so drawn clipped to the reveal circle: every overlay, except Halka's last one
+/// (the source disc), which floats over the reveal unclipped.
+#[must_use]
+pub fn clips_to_reveal(signature: Signature, index: usize, count: usize) -> bool {
+    match signature {
+        Signature::Rings | Signature::Still => index + 1 < count,
+        Signature::Layers | Signature::Tension | Signature::Feed => true,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shapes::{OVERSHOOT, PAGE_MAX_HEIGHT, PAGE_MAX_WIDTH, REST, REST_HIDDEN};
+    use crate::shapes::{REST, REST_HIDDEN};
 
     fn shape(width: f64, height: f64) -> IslandShape {
         IslandShape {
@@ -57,17 +60,20 @@ mod tests {
     }
 
     #[test]
+    fn only_the_halka_disc_floats_over_the_reveal() {
+        let clipped = |sig, count| -> Vec<bool> {
+            (0..count).map(|i| clips_to_reveal(sig, i, count)).collect()
+        };
+        assert_eq!(clipped(Signature::Rings, 4), [true, true, true, false]);
+        assert_eq!(clipped(Signature::Layers, 3), [true; 3]);
+        assert_eq!(clipped(Signature::Tension, 2), [true; 2]);
+        assert!(clipped(Signature::Feed, 0).is_empty());
+    }
+
+    #[test]
     fn a_short_island_measures_to_its_top_corner() {
         // The source is 33 below the top: the top corners are the far ones at a 3 DIP sliver.
         let r = reveal_radius(REST_HIDDEN, 1.0);
         assert!((r - 100.0_f64.hypot(33.0)).abs() < 1e-9);
-    }
-
-    #[test]
-    fn the_largest_island_stays_near_the_fabric() {
-        // The fabric is cut for 640 x 420; the overshoot passes it by less than its mirror
-        // reach (a mirrored band is never wider than the raster itself).
-        let (w, h) = (PAGE_MAX_WIDTH * OVERSHOOT, PAGE_MAX_HEIGHT * OVERSHOOT);
-        assert!(w - FABRIC_W < FABRIC_W && h - 420.0 < 420.0);
     }
 }

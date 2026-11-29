@@ -27,6 +27,8 @@ struct Entry {
     list: Arc<DisplayList>,
     scale: u64,
     palette: Palette,
+    /// Whether it was drawn with punched flow.
+    punch: bool,
     /// `None` for a list with no area.
     bitmap: Option<ID2D1Bitmap1>,
     /// Artwork the list referenced that was not there yet.
@@ -65,10 +67,17 @@ fn target_bitmap(ctx: &ID2D1DeviceContext, size: D2D_SIZE_U, scale: f64) -> Resu
 }
 
 impl Entry {
-    fn is_fresh(&self, list: &Arc<DisplayList>, scale: f64, env: &ListEnv<'_>) -> bool {
+    fn is_fresh(
+        &self,
+        list: &Arc<DisplayList>,
+        scale: f64,
+        env: &ListEnv<'_>,
+        punch: bool,
+    ) -> bool {
         Arc::ptr_eq(&self.list, list)
             && self.scale == scale.to_bits()
             && self.palette == *env.palette
+            && self.punch == punch
             && !self
                 .missing
                 .iter()
@@ -101,7 +110,10 @@ impl PageCache {
         let Some(cell) = self.slots.get_mut(slot) else {
             return Ok(None);
         };
-        if let Some(entry) = cell.as_ref().filter(|e| e.is_fresh(list, scale, env)) {
+        if let Some(entry) = cell
+            .as_ref()
+            .filter(|e| e.is_fresh(list, scale, env, kit.punch))
+        {
             return Ok(entry.bitmap.clone());
         }
         let old = cell.take().and_then(|e| e.bitmap);
@@ -126,6 +138,7 @@ impl PageCache {
             list: Arc::clone(list),
             scale: scale.to_bits(),
             palette: *env.palette,
+            punch: kit.punch,
             bitmap: bitmap.clone(),
             missing,
         });

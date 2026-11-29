@@ -18,12 +18,19 @@ fn size(p: &ArtPixels) -> (u32, u32) {
 fn the_file_scale_follows_the_display_scale() {
     com();
     let pack = builtin_pack(&halka()).unwrap();
-    let one = load("halka", pack, 1.0).unwrap();
-    let two = load("halka", pack, 1.5).unwrap();
-    assert_eq!(size(&one.fabric), (640, 420));
-    assert_eq!(size(&two.fabric), (1280, 840));
-    assert_eq!(one.fabric.bgra.len(), 640 * 420 * 4);
-    assert_eq!(size(&two.disc).0, size(&one.disc).0 * 2);
+    let parsed = parse_pack(pack.manifest).unwrap();
+    let one = load("halka", pack, &parsed, 1.0).unwrap();
+    let two = load("halka", pack, &parsed, 1.5).unwrap();
+    assert_eq!(size(&one.floor), (640, 420));
+    assert_eq!(size(&two.floor), (1280, 840));
+    assert_eq!(one.floor.bgra.len(), 640 * 420 * 4);
+    assert_eq!(one.overlays.len(), 4);
+    assert!(one.edge.is_none());
+    assert_eq!(size(&two.overlays[3]).0, size(&one.overlays[3]).0 * 2);
+    assert_eq!(
+        (one.floor_dip_width(), two.floor_dip_width()),
+        (640.0, 640.0)
+    );
 }
 
 #[test]
@@ -33,7 +40,8 @@ fn a_missing_file_names_the_pack_and_the_file() {
         manifest: "",
         files: &[],
     };
-    let error = load("halka", &pack, 1.0).unwrap_err();
+    let parsed = parse_pack(BUILTIN[1].manifest).unwrap();
+    let error = load("halka", &pack, &parsed, 1.0).unwrap_err();
     assert_eq!(error, "theme art: halka floor-1x");
 }
 
@@ -44,7 +52,8 @@ fn a_file_that_is_not_an_image_names_the_pack_and_the_file() {
         manifest: "",
         files: &[("floor-1x", b"not a png")],
     };
-    let error = load("halka", &pack, 1.0).unwrap_err();
+    let parsed = parse_pack(BUILTIN[1].manifest).unwrap();
+    let error = load("halka", &pack, &parsed, 1.0).unwrap_err();
     assert_eq!(error, "theme art: halka floor-1x");
 }
 

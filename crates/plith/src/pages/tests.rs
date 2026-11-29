@@ -19,6 +19,7 @@ fn inputs(facts: &Facts) -> Inputs<'_> {
         shelf: ShelfView::default(),
         idle: None,
         lang: Lang::Tr,
+        reserve_bottom: 0.0,
     }
 }
 
@@ -227,4 +228,24 @@ fn the_quick_page_shows_the_look_and_six_previews() {
             .iter()
             .all(|t| !matches!(t.action, plith_core::pages::Action::Look(_)))
     );
+}
+
+#[test]
+fn a_reserve_lifts_every_built_page_clear_of_the_strip() {
+    let facts = fixture_facts(Fixture::Banana);
+    let idle = idle_facts();
+    let mut with = inputs(&facts);
+    with.idle = Some((IdleLook::Seal, &idle));
+    let plain = Pages::new(&with);
+    with.reserve_bottom = 40.0;
+    let reserved = Pages::new(&with);
+    for page in PageId::ALL {
+        let i = page.index();
+        let height = reserved.shapes()[i].height;
+        assert!((height - reserved.content().pages[i].size.1).abs() < 1e-9);
+        assert!(height >= plain.shapes()[i].height, "{page:?}");
+        for target in &reserved.targets()[i] {
+            assert!(target.rect.y + target.rect.h <= height - 40.0, "{page:?}");
+        }
+    }
 }

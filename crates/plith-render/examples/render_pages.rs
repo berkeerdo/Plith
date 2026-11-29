@@ -8,9 +8,9 @@
 //! the six pill looks, from a fixed day and time) into that folder, which must not exist yet.
 //! `--shelf <new folder>` renders the shelf page with 0 to 8 wagons and the hot slot.
 //! `--quick <new folder>` renders the quick page and every tab row at 1x and 2x in Turkish and
-//! German. `--halka <new folder>` renders the Halka review set (`render_pages/halka_states.rs`)
-//! with Gece beside it. `--lang <code>` picks the language of our own copy (default `tr`; an unknown code is an
-//! error) and `--out <new folder>` names the folder of the page states.
+//! German. `--world <id|all> <new folder>` renders a theme world's review set
+//! (`world_states.rs`). `--lang <code>` picks the language of our own copy (default `tr`) and
+//! `--out <new folder>` names the folder of the page states.
 
 use plith_core::draw::{DisplayList, PageContent};
 use plith_core::geometry::IslandShape;
@@ -33,8 +33,6 @@ use plith_render::{TextSystem, render_offscreen};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
-#[path = "render_pages/halka_states.rs"]
-mod halka_states;
 #[path = "render_pages/idle_states.rs"]
 mod idle_states;
 #[path = "common/png.rs"]
@@ -45,6 +43,8 @@ mod quick_states;
 mod sheet_facts;
 #[path = "render_pages/shelf_states.rs"]
 mod shelf_states;
+#[path = "render_pages/world_states.rs"]
+mod world_states;
 
 use windows::Win32::Foundation::GENERIC_WRITE;
 use windows::Win32::Graphics::Imaging::{
@@ -341,7 +341,7 @@ struct Args {
     idle: Option<PathBuf>,
     quick: Option<PathBuf>,
     shelf: Option<PathBuf>,
-    halka: Option<PathBuf>,
+    world: Option<(String, PathBuf)>,
 }
 
 fn parse_args() -> std::result::Result<Args, String> {
@@ -351,7 +351,7 @@ fn parse_args() -> std::result::Result<Args, String> {
         idle: None,
         quick: None,
         shelf: None,
-        halka: None,
+        world: None,
     };
     let mut it = std::env::args_os().skip(1);
     while let Some(arg) = it.next() {
@@ -366,7 +366,7 @@ fn parse_args() -> std::result::Result<Args, String> {
             }
             Some("--quick") => args.quick = Some(it.next().ok_or("--quick needs a folder")?.into()),
             Some("--shelf") => args.shelf = Some(it.next().ok_or("--shelf needs a folder")?.into()),
-            Some("--halka") => args.halka = Some(it.next().ok_or("--halka needs a folder")?.into()),
+            Some(f @ ("--halka" | "--world")) => args.world = world_states::parse(f, &mut it)?,
             Some("--out") => args.out = Some(it.next().ok_or("--out needs a folder")?.into()),
             Some(flag) if flag.starts_with("--") => return Err(format!("unknown option {flag}")),
             _ if args.idle.is_none() => args.idle = Some(arg.into()),
@@ -424,8 +424,8 @@ fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
     unsafe { CoInitializeEx(None, COINIT_MULTITHREADED).ok()? };
     let args = parse_args()?;
     let lang = args.lang;
-    if let Some(dir) = &args.halka {
-        return halka_states::render(dir);
+    if let Some((id, dir)) = &args.world {
+        return world_states::render(id, dir);
     }
     if let Some(dir) = &args.shelf {
         return render_shelf(dir, lang);

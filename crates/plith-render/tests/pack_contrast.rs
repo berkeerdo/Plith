@@ -8,9 +8,11 @@
 //! zone of the raster floor, at both file scales. Decoded with `plith-media` (WIC), as the app
 //! does.
 
+use plith_core::material::place::SOURCE_Y;
+use plith_core::shapes::{OVERSHOOT, PAGE_MAX_HEIGHT, PAGE_MAX_WIDTH, PAGES};
 use plith_core::theme::builtin::{BUILTIN, BuiltinPack};
 use plith_core::theme::colour::Rgb;
-use plith_core::theme::pack::{Floor, FlowStyle, Pack, parse_pack};
+use plith_core::theme::pack::{Floor, FlowStyle, Pack, Signature, parse_pack};
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
 
 /// The least contrast each colour needs against every pixel (WCAG: body text 7, secondary text
@@ -68,13 +70,43 @@ fn check_rect(rect: (u32, u32, u32, u32), width: u32, height: u32) {
     );
 }
 
-/// The pixel rectangle of the text zone at `scale` (1 or 2): `(x0, y0, x1, y1)`, exclusive end.
+/// The floor pixels the text zone can land on at `scale` (1 or 2): `(x0, y0, x1, y1)`, exclusive
+/// end, rounded outward. The zone is relative to the open island; the floor puts its anchor on
+/// the source point `(width / 2, SOURCE_Y)`, so the raster is shifted by the anchor's distance
+/// from that point. A `feed` floor also slides under the island by up to its full width, so
+/// every column it can show there is checked.
 fn zone(pack: &Pack, scale: u32, floor: &Floored) -> (u32, u32, u32, u32) {
     let [left, top, wide, high] = pack.text_zone.expect("a material pack names its text zone");
-    let s = scale as f32;
-    let (x0, y0) = ((left * s) as u32, (top * s) as u32);
-    let rect = (x0, y0, x0 + (wide * s) as u32, y0 + (high * s) as u32);
-    check_rect(rect, floor.width, floor.height);
+    let (left, top, wide, high) = (
+        f64::from(left),
+        f64::from(top),
+        f64::from(wide),
+        f64::from(high),
+    );
+    let (ax, ay) = pack.placement.anchor;
+    let (dx, dy) = (ax - PAGES[0].width / 2.0, ay - SOURCE_Y);
+    let slide = if pack.signature == Signature::Feed {
+        PAGE_MAX_WIDTH
+    } else {
+        0.0
+    };
+    let s = f64::from(scale);
+    let edge = |dip: f64, up: bool| {
+        let v = dip * s;
+        (if up { v.ceil() } else { v.floor() }) as u32
+    };
+    let rect = (
+        edge(left + dx, false),
+        edge(top + dy, false),
+        edge(left + wide + dx + slide, true),
+        edge(top + high + dy, true),
+    );
+    // The bottom edge strip is drawn over the floor: text may not sit in it.
+    let strip = pack
+        .placement
+        .edge_height
+        .map_or(0, |h| (h * f64::from(scale)) as u32);
+    check_rect(rect, floor.width, floor.height.saturating_sub(strip));
     rect
 }
 
@@ -85,8 +117,7 @@ fn zone_pixels(pack: &Pack, scale: u32, floor: &Floored) -> Vec<(u32, u32, Rgb)>
         .flat_map(|y| (x0..x1).map(move |x| (x, y)))
         .map(|(x, y)| (x, y, pixel(floor, x, y)))
         .collect();
-    let [_, _, wide, high] = pack.text_zone.expect("a material pack names its text zone");
-    let want = (wide * scale as f32) as usize * (high * scale as f32) as usize;
+    let want = (x1 - x0) as usize * (y1 - y0) as usize;
     assert_eq!(all.len(), want, "{} pixels checked at {scale}x", pack.id);
     all
 }
@@ -140,6 +171,18 @@ fn floor_png_decodes_at_its_size() {
     assert_eq!((one.width, one.height), (640, 420));
     let two = decode(builtin, "floor-2x");
     assert_eq!((two.width, two.height), (1280, 840));
+}
+
+#[test]
+fn the_largest_island_stays_near_the_floor() {
+    // The floor is cut for its own size; the overshoot passes it by less than its mirror reach
+    // (a mirrored band is never wider than the raster itself). Sizes are the decoded files'.
+    let (w, h) = (PAGE_MAX_WIDTH * OVERSHOOT, PAGE_MAX_HEIGHT * OVERSHOOT);
+    for (pack, builtin) in material_packs() {
+        let floor = decode(builtin, "floor-1x");
+        let (fw, fh) = (f64::from(floor.width), f64::from(floor.height));
+        assert!(w - fw < fw && h - fh < fh, "{}: {fw} x {fh}", pack.id);
+    }
 }
 
 #[test]
@@ -212,16 +255,30 @@ fn lum_bounds_are_honest() {
 }
 
 #[test]
-fn the_2x_zone_is_exactly_twice_the_1x_zone() {
+fn the_2x_zone_is_twice_the_1x_zone() {
+    // Edges round outward per scale, so each differs from twice the 1x edge by at most a pixel.
     for (pack, builtin) in material_packs() {
         let one = zone(&pack, 1, &decode(builtin, "floor-1x"));
         let two = zone(&pack, 2, &decode(builtin, "floor-2x"));
-        assert_eq!(
-            two,
-            (one.0 * 2, one.1 * 2, one.2 * 2, one.3 * 2),
-            "{}",
+        let near = |a: u32, b: u32| a.abs_diff(b * 2) <= 1;
+        assert!(
+            near(two.0, one.0) && near(two.1, one.1) && near(two.2, one.2) && near(two.3, one.3),
+            "{}: {one:?} vs {two:?}",
             pack.id
         );
+    }
+}
+
+#[test]
+fn the_zone_follows_the_anchor_and_the_feed_slide() {
+    // Halka, Firn and Kablo anchor at x 320 on a 620 DIP island: the zone starts 10 DIP in. Serit
+    // anchors at 310 (no shift) and its feed floor slides by a full island width.
+    for (pack, builtin) in material_packs() {
+        let (x0, _, x1, _) = zone(&pack, 1, &decode(builtin, "floor-1x"));
+        match pack.id.as_str() {
+            "serit" => assert_eq!((x0, x1), (30, 596 + 620), "serit"),
+            id => assert_eq!((x0, x1), (40, 606), "{id}"),
+        }
     }
 }
 

@@ -146,14 +146,51 @@ fn output_slots(view: &AudioView) -> (Vec<Option<usize>>, usize) {
 /// The audio page nodes, hit targets and island shape.
 #[must_use]
 pub fn audio_page(view: &AudioView, clock: &str, lang: Lang) -> PageBuild {
-    if view.footer == Footer::Outputs {
-        return super::outputs::page(view, clock, lang);
+    audio_page_reserved(view, clock, lang, 0.0)
+}
+
+/// Row pitch of `view` when the bottom `reserve` DIP are kept free: the view's own pitch,
+/// shrunk (floor `PITCH_MIN`) so the rows still end `BOTTOM` above the reserve.
+fn reserved_pitch(view: &AudioView, reserve: f64) -> f64 {
+    let rows = view
+        .sources
+        .len()
+        .max(view.outputs.len().min(MAX_OUTPUT_SLOTS));
+    if reserve <= 0.0 || rows < 2 {
+        return view.row_pitch;
     }
+    #[allow(clippy::cast_precision_loss)]
+    // Row counts are tiny, the cast is exact.
+    let gaps = (rows - 1) as f64;
+    let fit = (shapes::PAGE_MAX_HEIGHT - reserve - FIRST_ROW_Y - BOTTOM) / gaps;
+    view.row_pitch.min(fit).max(PITCH_MIN)
+}
+
+/// The audio page with the bottom `reserve` DIP kept free of text, marks and controls (a pack's
+/// `floor.reserve_bottom`): the page grows by the reserve, the footer sits above it and the row
+/// pitch shrinks so a tall diagram still fits the maximum height. A reserve of 0 is
+/// [`audio_page`].
+#[must_use]
+pub fn audio_page_reserved(view: &AudioView, clock: &str, lang: Lang, reserve: f64) -> PageBuild {
+    if view.footer == Footer::Outputs {
+        return super::outputs::page(view, clock, lang, reserve);
+    }
+    let pitch = reserved_pitch(view, reserve);
+    let fitted;
+    let view = if (pitch - view.row_pitch).abs() > f64::EPSILON {
+        fitted = AudioView {
+            row_pitch: pitch,
+            ..view.clone()
+        };
+        &fitted
+    } else {
+        view
+    };
     let (mut nodes, mut targets) = tabbar(Some(PageId::Audio), clock, lang);
     let (slots, hidden) = output_slots(view);
     let output_rows = view.outputs.len().min(MAX_OUTPUT_SLOTS);
     let rows = view.sources.len().max(output_rows).max(1);
-    let height = (row_y(view, rows - 1) + BOTTOM).min(shapes::PAGE_MAX_HEIGHT);
+    let height = (row_y(view, rows - 1) + BOTTOM + reserve).min(shapes::PAGE_MAX_HEIGHT);
     for (i, row) in view.sources.iter().enumerate() {
         source_row(view, i, row, &mut nodes, &mut targets);
     }
@@ -191,7 +228,7 @@ pub fn audio_page(view: &AudioView, clock: &str, lang: Lang) -> PageBuild {
             action: Action::CancelPick,
         });
     }
-    let footer_y = height - FOOTER_UP - 10.0;
+    let footer_y = height - reserve - FOOTER_UP - 10.0;
     nodes.push(text_trim(
         rect(MARGIN_LEFT, footer_y, PAGE_W - 2.0 * MARGIN_LEFT, LABEL_H),
         view.footer.text(lang),

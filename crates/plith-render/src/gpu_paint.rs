@@ -40,7 +40,7 @@ impl Stack {
             .map(|outcome| outcome_line(&outcome))
             .collect();
         let text = TextSystem::new()?;
-        let mut painter = Painter::new(gpu.context(), gpu.d2d_factory(), theme.open, text)?;
+        let mut painter = Painter::new(gpu.context(), gpu.d2d_factory(), theme.open(), text)?;
         // The material's bitmaps belong to this device: the painter makes them again.
         painter.set_theme(theme.clone());
         notes.extend(painter.take_notes());

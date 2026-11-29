@@ -13,7 +13,7 @@ use plith_core::geometry::IslandShape;
 use plith_core::gpu_health::{GpuAction, GpuHealth};
 use plith_core::island::IslandMotion;
 use plith_core::layout::SurfaceLayout;
-use plith_core::material::{MaterialLayers, MaterialMotion, MorphLine};
+use plith_core::material::{MaterialMotion, MorphLine};
 use plith_core::motion::{MotionKind, MotionStats};
 use plith_core::page::{PageLayers, PageTurn, motion_pages};
 use plith_core::scene::{Scene, ShapeFrame, Snapshot};
@@ -119,12 +119,8 @@ pub(super) fn opacity_f32(value: f64) -> f32 {
 /// The content opacity a frame paints: the spring's `value`, or 0 while a ripple shows, so no
 /// frame shows ripples and page content together (Halka, 2026-11-26). The content spring waits
 /// for the ripples (`gate_content`), so this cut only bites where the content was already gone.
-fn shown_content(material: &MaterialLayers, value: f64) -> f32 {
-    if material.ripples.iter().any(|r| *r > 0.0) {
-        0.0
-    } else {
-        opacity_f32(value)
-    }
+fn shown_content(masked: bool, value: f64) -> f32 {
+    if masked { 0.0 } else { opacity_f32(value) }
 }
 
 impl<C, P, O, N> Engine<'_, C, P, O, N>
@@ -298,7 +294,8 @@ where
         let shape = self.island.shape();
         let pages = self.pages.layers();
         let material = self.material_layers();
-        let content_opacity = shown_content(&material, self.content.value());
+        let masked = self.has_material && self.material.masks_content(&material);
+        let content_opacity = shown_content(masked, self.content.value());
         let mut live = if shows_live(&self.page_content, &pages, f64::from(content_opacity)) {
             (self.sinks.sample)()
         } else {

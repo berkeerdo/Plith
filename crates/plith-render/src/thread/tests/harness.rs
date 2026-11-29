@@ -137,7 +137,7 @@ pub(super) struct FakePaint {
 
 impl Paint for FakePaint {
     fn set_theme(&mut self, paint: ThemePaint) {
-        lock(&self.palettes).push(paint.open);
+        lock(&self.palettes).push(paint.open());
     }
 
     fn relayout(&mut self, layout: SurfaceLayout) -> windows::core::Result<()> {

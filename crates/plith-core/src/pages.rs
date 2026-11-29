@@ -16,6 +16,7 @@ mod kit;
 pub mod media;
 pub mod pill;
 pub mod quick;
+pub mod reserve;
 pub mod shelf;
 pub mod system;
 pub mod tabbar;
