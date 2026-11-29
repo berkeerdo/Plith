@@ -83,6 +83,16 @@ pub enum SheetText {
     RowHideWindows,
     /// Sub line of the hide Windows indicator row.
     SubHideWindows,
+    /// Label of the output pin row.
+    RowOutputPin,
+    /// Sub line of the output pin row.
+    SubOutputPin,
+    /// The list entry that follows the Windows default output.
+    OutputDefault,
+    /// Appended to a pinned output that is not connected.
+    OutputAbsent,
+    /// Name of a saved output that has no name of its own.
+    OutputSaved,
     /// Label of the start with Windows row.
     RowAutostart,
     /// Sub line of the start with Windows row.
@@ -185,7 +195,7 @@ pub enum SheetText {
 
 impl SheetText {
     /// Every variant, for exhaustive checks.
-    pub const ALL: [SheetText; 80] = [
+    pub const ALL: [SheetText; 85] = [
         SheetText::WindowTitle,
         SheetText::SectionGeneral,
         SheetText::SectionLook,
@@ -217,6 +227,11 @@ impl SheetText {
         SheetText::SubOsd,
         SheetText::RowHideWindows,
         SheetText::SubHideWindows,
+        SheetText::RowOutputPin,
+        SheetText::SubOutputPin,
+        SheetText::OutputDefault,
+        SheetText::OutputAbsent,
+        SheetText::OutputSaved,
         SheetText::RowAutostart,
         SheetText::SubAutostart,
         SheetText::RowFile,

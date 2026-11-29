@@ -47,6 +47,7 @@ pub(super) fn facts_in(lang: Lang) -> SheetFacts {
         autostart: false,
         update: UpdateRow::Current,
         themes: theme_cards(),
+        outputs: Vec::new(),
     }
 }
 

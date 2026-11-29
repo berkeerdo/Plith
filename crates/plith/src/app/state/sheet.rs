@@ -15,7 +15,7 @@ use plith_core::lang::Lang;
 use plith_core::lang::sheet::{SheetText, sheet_text};
 use plith_core::pages::idle_pill::IdleFacts;
 use plith_core::settings::change::SettingChange;
-use plith_core::sheet::{Section, SheetFacts, SheetView, commit_field};
+use plith_core::sheet::{OutputRow, Section, SheetFacts, SheetView, commit_field};
 use plith_core::theme::Palette;
 use plith_host::autostart::Autostart;
 use plith_host::log::LogFile;
@@ -364,7 +364,23 @@ impl App {
             autostart: self.sheet.autostart_on,
             update: self.update_row(),
             themes: self.theme_cards(lang),
+            outputs: self.output_rows(),
         }
+    }
+
+    /// The render outputs the pin row lists: the audio page's endpoints, by id and short name.
+    fn output_rows(&self) -> Vec<OutputRow> {
+        self.feed.as_ref().map_or_else(Vec::new, |feed| {
+            feed.facts()
+                .audio
+                .endpoints
+                .iter()
+                .map(|e| OutputRow {
+                    id: e.id.clone(),
+                    name: e.name.clone(),
+                })
+                .collect()
+        })
     }
 
     /// Opens the settings folder in Explorer, on a short thread that waits for the launcher.

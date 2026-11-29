@@ -23,6 +23,7 @@ mod layout;
 mod list;
 mod look;
 mod osd;
+mod pin_row;
 pub(crate) mod preview;
 
 pub use colour_field::art::{FieldArt, field_art_spec, square_art, strip_art};
@@ -37,6 +38,7 @@ pub use keys::{KeyOutcome, SheetKey, commit_field, focus_field, on_key};
 pub use list::{close_list, open_list};
 pub use look::cards::art::{CardPixels, card_art_id, card_gradient, card_px, cut_bottom_corners};
 pub use look::cards::{CARD_CORNER, CARD_THUMB_H, CARD_THUMB_W, blurb_lines as card_blurb_lines};
+pub use pin_row::OutputRow;
 
 #[cfg(test)]
 mod idle_tests;
@@ -127,6 +129,8 @@ pub struct SheetFacts {
     pub picks: ColourPicks,
     /// What the active pack fixes and offers.
     pub pack: PackFacts,
+    /// The render outputs the pin row lists, in the audio page's order.
+    pub outputs: Vec<OutputRow>,
 }
 
 /// Where keyboard focus or the pointer is.
@@ -232,7 +236,7 @@ pub fn sheet_build(facts: &SheetFacts, view: &SheetView) -> (DisplayList, Vec<Sh
         Section::General => general::build(&mut p, facts, view),
         Section::Look => look::build(&mut p, facts, view),
         Section::Idle => idle::build(&mut p, facts, view),
-        Section::Osd => osd::build(&mut p, facts),
+        Section::Osd => osd::build(&mut p, facts, view),
         Section::About => about::build(&mut p, facts),
     }
     let (mut nodes, mut targets) = (p.nodes, p.targets);

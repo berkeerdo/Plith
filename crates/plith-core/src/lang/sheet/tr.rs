@@ -38,6 +38,11 @@ pub fn text(t: SheetText) -> &'static str {
         SheetText::SubHideWindows => {
             "Plith'in göstergesi çalışırken Windows'un kendi göstergesini gizler"
         }
+        SheetText::RowOutputPin => "Çıkış",
+        SheetText::SubOutputPin => "Sesi hep bu çıkışta tutar",
+        SheetText::OutputDefault => "Windows varsayılanı",
+        SheetText::OutputAbsent => "bağlı değil",
+        SheetText::OutputSaved => "Kayıtlı çıkış",
         SheetText::RowAutostart => "Windows ile başlat",
         SheetText::SubAutostart => "Windows'ta oturum açınca Plith kendiliğinden açılır",
         SheetText::RowFile => "Ayar dosyası",

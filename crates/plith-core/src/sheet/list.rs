@@ -154,13 +154,21 @@ pub(super) fn modal(mut items: Vec<SheetTarget>) -> Vec<SheetTarget> {
 pub fn open_list(facts: &SheetFacts, view: &mut SheetView, row: u8) {
     view.open_list = Some(row);
     view.colour_field = None;
-    let pick = SheetAction::Change(SettingChange::Lang(facts.settings.lang.clone()));
     let targets = sheet_build(facts, view).1;
     view.focus = targets
         .iter()
-        .find(|t| t.action == pick && matches!(t.id, FocusId::Row(r, _) if r == row))
+        .find(|t| is_pick(facts, &t.action) && matches!(t.id, FocusId::Row(r, _) if r == row))
         .map(|t| t.id)
         .or(Some(FocusId::Row(row, 0)));
+}
+
+/// Whether `action` picks the entry that the settings select now: the language or the pin.
+fn is_pick(facts: &SheetFacts, action: &SheetAction) -> bool {
+    match action {
+        SheetAction::Change(SettingChange::Lang(l)) => *l == facts.settings.lang,
+        SheetAction::Change(c @ SettingChange::Pin { .. }) => super::pin_row::selected(facts, c),
+        _ => false,
+    }
 }
 
 /// Closes the open list, if any, and puts focus back on its box.

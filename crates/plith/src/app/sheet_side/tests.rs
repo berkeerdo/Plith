@@ -26,6 +26,7 @@ fn facts(settings: Settings) -> SheetFacts {
         autostart: false,
         update: plith_core::update::UpdateRow::Current,
         themes: Vec::new(),
+        outputs: Vec::new(),
     }
 }
 

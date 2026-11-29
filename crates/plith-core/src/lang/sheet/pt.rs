@@ -38,6 +38,11 @@ pub fn text(t: SheetText) -> &'static str {
         SheetText::SubHideWindows => {
             "Oculta o indicador do próprio Windows enquanto o do Plith roda"
         }
+        SheetText::RowOutputPin => "Saída",
+        SheetText::SubOutputPin => "Mantém o som nesta saída",
+        SheetText::OutputDefault => "Padrão do Windows",
+        SheetText::OutputAbsent => "não conectada",
+        SheetText::OutputSaved => "Saída salva",
         SheetText::RowAutostart => "Iniciar com o Windows",
         SheetText::SubAutostart => "O Plith abre sozinho quando você entra no Windows",
         SheetText::RowFile => "Arquivo de configurações",
