@@ -113,6 +113,24 @@ fn summon_ignored_while_fullscreen() {
 }
 
 #[test]
+fn a_suppressed_summon_leaves_a_log_line() {
+    let (mut app, _, log) = app_with(Some(50), BrightnessStep::Ten);
+    suppress(
+        &app,
+        Suppression {
+            locked: true,
+            ..Suppression::default()
+        },
+    );
+    app.on_event(ShellEvent::Hotkey(HotkeyId::Summon));
+    assert!(!app.mailbox.latest().scene.expanded);
+    // The log writes on its own thread: closing it flushes every line.
+    drop(app);
+    let text = std::fs::read_to_string(log).unwrap();
+    assert_eq!(text.matches("hotkey: summon (suppressed)").count(), 1);
+}
+
+#[test]
 fn brighter_steps_by_setting() {
     let (mut app, calls, _) = app_with(Some(40), BrightnessStep::Ten);
     app.on_event(ShellEvent::Hotkey(HotkeyId::Brighter));

@@ -83,10 +83,11 @@ fn is_modifier_vk(vk: u16) -> bool {
 }
 
 impl Hotkey {
-    /// A combination, or `None` without a modifier or with a modifier key as the main key.
+    /// A combination, or `None` without a modifier, with a modifier key as the main key or with a
+    /// virtual key outside 1 to 255.
     #[must_use]
     pub fn new(mods: Mods, vk: u16) -> Option<Hotkey> {
-        if mods.is_empty() || is_modifier_vk(vk) {
+        if mods.is_empty() || is_modifier_vk(vk) || !(1..=255).contains(&vk) {
             return None;
         }
         Some(Hotkey { mods, vk })
@@ -157,7 +158,7 @@ impl Hotkey {
     #[must_use]
     pub fn from_wpf(mods: u32, vk: i32) -> Option<Hotkey> {
         let mods = u8::try_from(mods).ok().filter(|m| *m <= 0x0F)?;
-        let vk = u16::try_from(vk).ok().filter(|v| (1..=255).contains(v))?;
+        let vk = u16::try_from(vk).ok()?;
         Hotkey::new(Mods(mods), vk)
     }
 

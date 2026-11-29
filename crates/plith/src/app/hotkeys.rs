@@ -127,6 +127,7 @@ impl App {
         let scene = self.mailbox.latest().scene;
         let s = scene.suppression;
         if s.display_off || s.locked || s.fullscreen {
+            self.log.line("hotkey: summon (suppressed)");
             return;
         }
         self.log.line("hotkey: summon");

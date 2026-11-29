@@ -41,7 +41,12 @@ pub(super) fn items(facts: &SheetFacts) -> Vec<(String, SettingChange)> {
             },
         ));
     }
-    if !pin.pin_id.is_empty() && !facts.outputs.iter().any(|o| o.id.eq_ignore_ascii_case(&pin.pin_id)) {
+    if !pin.pin_id.is_empty()
+        && !facts
+            .outputs
+            .iter()
+            .any(|o| o.id.eq_ignore_ascii_case(&pin.pin_id))
+    {
         let name = if pin.pin_name.is_empty() {
             sheet_text(S::OutputSaved, lang)
         } else {

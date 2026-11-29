@@ -220,7 +220,10 @@ fn on_button_up(state: &State, hwnd: HWND, lparam: LPARAM) {
 
 /// A key down while a row is armed: the live modifiers and the key make one chord.
 fn on_chord(state: &State, wparam: WPARAM) {
-    let vk = u16::try_from(wparam.0).unwrap_or(0);
+    // A key that does not fit a virtual key code is no chord.
+    let Ok(vk) = u16::try_from(wparam.0) else {
+        return;
+    };
     let win = pressed(VK_LWIN) || pressed(VK_RWIN);
     let key = map_chord(
         vk,

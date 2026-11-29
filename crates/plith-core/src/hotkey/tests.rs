@@ -52,6 +52,17 @@ fn new_refuses_empty_mods_and_modifier_keys() {
 }
 
 #[test]
+fn new_bounds_the_virtual_key_to_1_through_255() {
+    assert_eq!(Hotkey::new(Mods::CTRL, 0), None);
+    assert_eq!(Hotkey::new(Mods::CTRL, 256), None);
+    assert_eq!(Hotkey::new(Mods::CTRL, u16::MAX), None);
+    assert!(Hotkey::new(Mods::CTRL, 1).is_some());
+    assert!(Hotkey::new(Mods::CTRL, 255).is_some());
+    assert_eq!(Hotkey::from_wpf(2, 256), None);
+    assert_eq!(Hotkey::from_wpf(2, 0), None);
+}
+
+#[test]
 fn from_wpf_maps_bits_and_vk() {
     let k = Hotkey::from_wpf(2 | 1, 0x42).unwrap();
     assert_eq!(k.to_text(), "ctrl+alt+b");
