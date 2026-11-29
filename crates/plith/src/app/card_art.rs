@@ -2,7 +2,7 @@
 //! (`docs/design/settings/r2/gorunum.md`, "Cards"), decoded once when the window opens.
 //!
 //! A material pack shows the window its open island shows: the floor raster (the 2x file from
-//! scale 1.5) placed by its anchor on a 620 DIP island, cropped to it and scaled to the thumbnail,
+//! scale 1.5) placed by its anchor on a 620 DIP island, cropped to it and scaled to the thumbnail.
 //! It then lays its edge strip and overlays on it at their `Placement`
 //! with the alpha and offset of the signature's open rest (`MaterialLayers::open`): Halka rests
 //! with its rings faded out, so its card stays the plain fabric, while the edge packs show their

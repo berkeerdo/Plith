@@ -95,6 +95,7 @@ one tokenizer serves both. Keys (v1):
 | `floor.mean` | Mean colour of the whole raster (material packs, required): the flat colour the palette's floor roles use where the raster is not drawn |
 | `floor.anchor` | `x,y` in DIP: the source centre inside the floor raster (material packs, required). The floor's DIP width is its 1x file's pixel width |
 | `edge.height` | Height in DIP of the `edge-*` strip; present exactly when the pack ships `edge-*` files, and the text zone stays above it |
+| `floor.reserve_bottom` | DIP, 0 to under 120, default 0: the height of a bottom strip drawn into the floor (Firn, Kablo: 40). Page text, marks and hit targets stay above the island's height minus this reserve (ADR 0023) |
 | `overlay.<name>` | `top` or `bottom`, then `x,y` in DIP (`top,-109,-8.23`): the top-left of overlay `<name>`, from the source centre (`top`) or the island's bottom edge (`bottom`). One line per name in `motion.overlays`, else the pack is refused |
 | `floor.adjustable` | `true` only on `color` packs |
 | `material.tintable` | Reserved, must be `false` in v1 |
@@ -209,7 +210,7 @@ maps `Light` to the Kağıt-coloured Gece above. `--theme` accepts pack ids only
   `ThemePaint` (palettes, decoded rasters for the current scale, motion signature) through the
   existing latest-wins palette path; `apply_palette` grows into `apply_theme`.
 - Only the active pack's rasters are decoded, once per scale, off the UI thread; the cards use
-  `pill` rasters only. Budget per pack: 1 MB embedded, 3 MB decoded at 2x (Halka island spec).
+  `pill` rasters only. Budget per pack: 1 MB embedded, 9 MB decoded at 2x (ADR 0023; the Halka island spec said 3 MB).
 - The material body is cropped from art cut at the largest island size, anchored top centre; the
   `edge` strip is drawn at the island's current bottom, so Kablo's wire and Firn's layers stay
   on the bottom edge while the island grows.
