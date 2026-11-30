@@ -79,5 +79,31 @@ of constants.
   hold timed from the helper's log. A `motion` line after a move inside the bar.
 - `structure-check.mjs`, `clippy -D warnings`, fmt, full tests through `heavy-run.mjs`.
 
+## Builder check (2026-12-01)
+Every "Today" line matched the code. Corrections and decisions, which bind the plan:
+- The collapse type is `CollapseTimer`; `remaining` and `due` take the delay as an argument.
+- A gone monitor reads like the gone output pin: `<name> (bağlı değil)`, the same
+  `OutputAbsent` word, not a new upper-case word.
+- **Start order.** The monitor is read before settings load (`plith/src/app.rs:108` vs `:301`),
+  so the start path pre-reads the display key; the island never starts on primary and jumps.
+- **One resolver for both exes:** a new Windows crate `plith-monitor` (`MonitorInfo`,
+  `primary_monitor`, the `QueryDisplayConfig` list and `monitor_for(path)`); `plith-shell`
+  re-exports from it, `plith-osd` uses it. The pure choice (chosen, primary, gone; names
+  numbered when two monitors share one) lives in `plith-core`.
+- **Prefs on the wire.** A device path is up to 128 ASCII characters, over `MAX_LABEL` 64:
+  `Prefs` gets its own 255-byte bound and `MAX_MESSAGE` grows from 144 to 272. `OsdLink` is
+  latest-wins, so `Prefs` is not a slot message: the link keeps the last `Prefs` and writes it
+  after every admitted `Hello`, so a restarted helper gets it back.
+- **The OSD clock follows the monitor:** the helper reads the refresh rate of the resolved
+  monitor, and its relayout carries the rate so the render thread reopens its clock.
+- **The settings window opens on the island's current monitor**, not the start one.
+- A settings change posts no `WM_DISPLAYCHANGE`: the island and the helper each post their own
+  relayout after the change.
+- Files store milliseconds: `display.collapse_ms` (400, 1000, 2000, 5000) and
+  `display.osd_hold_ms` (1500, 3000, 5000); snapping on read is new (today only the WPF import
+  snaps).
+- Protocol v3 and the monitor identity get ADR 0026. Over RDP the list is empty and the
+  resolver gives the primary.
+
 ## Left to the builder
 File split inside the new modules, the log wording, the row order inside General, test layout.
