@@ -17,6 +17,9 @@ use crate::latest::Slot;
 use crate::security::token::FactsError;
 use crate::win::{OwnedHandle, duplicate_current_thread, wide};
 use crate::{EncodeError, Message, encode};
+use prefs::PrefsCell;
+
+mod prefs;
 
 const RETRY: Duration = Duration::from_secs(1);
 const POLL: Duration = Duration::from_millis(500);
@@ -43,6 +46,7 @@ const UNTRUSTED: &str = "the pipe server is not trusted (another user, an AppCon
 /// the worker last saw, without blocking.
 pub struct OsdLink {
     slot: Arc<Slot<Message>>,
+    prefs: Arc<PrefsCell>,
     worker: Option<JoinHandle<()>>,
     state: Arc<WorkerState>,
     status: Arc<LinkStatus>,
@@ -153,19 +157,24 @@ impl OsdLink {
     #[must_use]
     pub fn start_with(name: String, trust: ServerTrust) -> Self {
         let slot = Arc::new(Slot::new());
+        let prefs = Arc::new(PrefsCell::default());
         let state = Arc::new(WorkerState::default());
         let status = Arc::new(LinkStatus::default());
         let worker = {
-            let slot = Arc::clone(&slot);
+            let link = Shared {
+                slot: Arc::clone(&slot),
+                prefs: Arc::clone(&prefs),
+                status: Arc::clone(&status),
+            };
             let state = Arc::clone(&state);
-            let status = Arc::clone(&status);
             std::thread::spawn(move || {
                 let _registration = Registration::new(&state);
-                run(&name, trust, &slot, &status);
+                run(&name, trust, &link);
             })
         };
         Self {
             slot,
+            prefs,
             worker: Some(worker),
             state,
             status,
@@ -201,6 +210,26 @@ impl OsdLink {
         self.slot.put(message);
         Ok(())
     }
+
+    /// Sets the monitor and the hold the helper uses. Unlike [`send`](Self::send) it is never
+    /// replaced by a later message: the worker writes it once (within [`POLL`] when idle) and
+    /// again after every admitted `Hello`, so a restarted helper gets it back. Never blocks.
+    ///
+    /// # Errors
+    /// Returns [`EncodeError::PathTooLong`] for a path over the protocol's bound.
+    pub fn set_prefs(&self, display: String, hold_ms: u16) -> Result<(), EncodeError> {
+        let prefs = Message::Prefs { display, hold_ms };
+        encode(&prefs)?;
+        self.prefs.set(prefs);
+        Ok(())
+    }
+}
+
+/// What the worker shares with the link.
+struct Shared {
+    slot: Arc<Slot<Message>>,
+    prefs: Arc<PrefsCell>,
+    status: Arc<LinkStatus>,
 }
 
 impl Drop for OsdLink {
@@ -244,10 +273,13 @@ fn wait_for_retry(
     true
 }
 
-fn run(name: &str, trust: ServerTrust, slot: &Slot<Message>, status: &LinkStatus) {
+fn run(name: &str, trust: ServerTrust, link: &Shared) {
+    let (slot, status) = (&*link.slot, &*link.status);
     let wide_name = wide(name);
     let mut connection: Option<OwnedHandle> = None;
     let mut carry: Option<Message> = None;
+    // The generation of `Prefs` this connection has; 0 after every connect.
+    let mut prefs_sent = 0;
     let mut next_attempt = Instant::now();
     let mut connected_at = next_attempt;
     let mut last_write = next_attempt;
@@ -268,6 +300,7 @@ fn run(name: &str, trust: ServerTrust, slot: &Slot<Message>, status: &LinkStatus
                 Ok(pipe) => {
                     connection = Some(pipe);
                     admit_at = Some(Instant::now() + ADMIT);
+                    prefs_sent = 0;
                 }
                 Err(error) => {
                     status.failed(error);
@@ -288,6 +321,21 @@ fn run(name: &str, trust: ServerTrust, slot: &Slot<Message>, status: &LinkStatus
                 }
                 Admission::Dropped => {
                     admit_at = None;
+                    connection = None;
+                    next_attempt = connected_at + RETRY;
+                }
+            }
+            continue;
+        }
+        if let Some((generation, prefs)) = link.prefs.newer_than(prefs_sent) {
+            // Before any queued level, so the helper places that level on the right monitor.
+            match write(pipe, &prefs) {
+                Ok(()) => {
+                    prefs_sent = generation;
+                    last_write = Instant::now();
+                }
+                Err(error) => {
+                    status.failed(format!("write: {error}"));
                     connection = None;
                     next_attempt = connected_at + RETRY;
                 }

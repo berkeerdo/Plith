@@ -208,6 +208,14 @@ pub fn describe(message: &Message) -> String {
         Message::Hide => String::from("hide"),
         Message::Bye => String::from("bye"),
         Message::Ping => String::from("ping"),
+        Message::Prefs { display, hold_ms } => {
+            let display = if display.is_empty() {
+                "primary"
+            } else {
+                display.as_str()
+            };
+            format!("prefs display {display} hold {hold_ms} ms")
+        }
     }
 }
 

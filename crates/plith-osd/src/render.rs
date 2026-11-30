@@ -251,7 +251,7 @@ impl Engine<'_> {
                 match message {
                     Message::Hello { client_pid } => self.client = Some(client_pid),
                     Message::Level { .. } | Message::Hide => self.retargeted = true,
-                    Message::Bye | Message::Ping => {}
+                    Message::Bye | Message::Ping | Message::Prefs { .. } => {}
                 }
                 self.model.apply(&message, now);
             }
