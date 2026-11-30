@@ -42,7 +42,8 @@ Updated 2026-11-29. Rewritten, not appended; old content goes to `journal/`.
   `specs/2026-11-29-parity-builds-design.md` (Voicemeeter bus pin dropped). Part A (pin,
   hotkeys, step, Keys section) is **merged as `365ed9c`** and pushed (1992 tests at `a466a7e`). Task 9 console run 2026-11-29 (`quality/2026-11-29-parity-builds-measured.md`):
   hotkeys, taken, summon (also from Hidden, 240 fps, 0 hitches) and brightness measured; owed by
-  hand: fullscreen suppress, recorder keys, taken row text, pin (Step 5). Part B (output
+  hand: recorder edge keys (armed own combo, Alt+Space, F10, Esc, Delete; recording, the taken
+  row text and fullscreen suppress measured 2026-11-30), taken row text, pin (Step 5). Part B (output
   picker) waits on its probe. Then the console gate and public 0.4.0 (0.4.1 tests the update).
   Follow-up: the settings card hover preview.
 - **Then: the island in context** (spec `specs/2026-11-29-island-in-context-design.md`,

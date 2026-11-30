@@ -351,8 +351,9 @@ under 480.
   (2026-11-29: rows bound through `settings.ini`, not by hand; record
   `quality/2026-11-29-parity-builds-measured.md`. Steps 2 and 3 are measured except the parts
   listed there as owed.)
-- [ ] **Step 2:** Summon: press opens, press closes; from Hidden look opens; with a fullscreen
+- [x] **Step 2:** Summon: press opens, press closes; from Hidden look opens; with a fullscreen
   app nothing happens (log `hotkey: summon (suppressed)` with no scene change).
+  (Fullscreen half 2026-11-30 with a borderless probe window, not a game.)
 - [ ] **Step 3:** Recorder: arm summon and press its own combination: it records (no toggle);
   Alt+Space and F10 while armed open nothing; Esc cancels; Delete clears. For the
   taken status, bind a combination another app holds by editing `settings.ini` by hand (Plith

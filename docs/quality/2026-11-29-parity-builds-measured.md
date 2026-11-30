@@ -29,10 +29,26 @@ changed is Berke's eye.
 Summon from Hidden logs `page` and `resize` motions, not `expand` and `collapse`: the Hidden
 look reaches the open scene by another transition. Both at 240 fps, 0 hitches.
 
+## Measured 2026-11-30 (console, same build)
+| Check | Result | Log |
+|---|---|---|
+| Summon over fullscreen | a script opened a borderless WinForms window over the primary monitor (foreground confirmed), pressed Ctrl+Alt+N, closed it after 3 s: no motion, no scene change | `suppression: ... fullscreen=true`, `hotkey: summon (suppressed)`, then `fullscreen=false` on close |
+| Summon over Windows Terminal | the control: opens and closes | `motion expand: 176 frames ... 240.0 fps ... 0 hitches`; `motion collapse: 168 frames ... 0 hitches` |
+
+| Recorder records live | a helper held Ctrl+Alt+J, `settings.ini` bound summon to it, Plith started; Berke opened settings (00:23:31) and recorded through the summon row: N, then K, then N; each re-registers at once and the new key toggles the island | `hotkeys: summon=ctrl+alt+j taken ...` at start, then `summon=ctrl+alt+n ok`, `summon=ctrl+alt+k ok`, `summon=ctrl+alt+n ok`, `hotkey: summon` after each |
+
+Taken row text: in the first run the note was up only about 7 s (open 00:23:31, a new key at
+00:23:38 clears it) and Berke missed it. A render of the Keys section with summon taken
+(`render_sheet`, temporary facts edit, reverted) draws `Başka bir uygulama kullanıyor` under
+`Adayı aç`. Second run (Plith restarted with Ctrl+Alt+J held, settings open 00:31:41): Berke saw
+the text on screen ("evet oldu doğru"), then recorded Ctrl+Shift+N. Each
+change logs its `hotkeys:` line twice (same millisecond): harmless, worth a look later.
+
+The probe is a borderless window (what `ABN_FULLSCREENAPP` reports), not an exclusive
+fullscreen game; the hotkey gate reads the same `fullscreen` flag either way.
+
 ## Owed (by hand, Berke at the console)
-- Summon with a fullscreen app open: nothing happens, log `hotkey: summon (suppressed)`.
-- Recorder in the settings window: arm summon and press its own combination (records, no
-  toggle); Alt+Space and F10 while armed open nothing; Esc cancels; Delete clears.
-- The taken row text `Başka bir uygulama kullanıyor` on screen (the log half is measured above).
+- Recorder, not in the 2026-11-30 log: its own combination while armed (no toggle); Alt+Space
+  and F10 while armed open nothing; Esc cancels; Delete clears.
 - Pin (Step 5): pin a second output, switch the Windows default, unplug and replug the pinned
   device, row `(bağlı değil)`.
