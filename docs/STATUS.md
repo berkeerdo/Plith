@@ -47,8 +47,9 @@ Updated 2026-11-30. Rewritten, not appended; old content goes to `journal/`.
   (`IDispatch` first, `medium.rs`). Signing key backed up in 1Password `Projects`. CHANGELOG
   0.4.0 is the release body. Then 0.4.1 tests the in-app update.
 - **Part B (output picker): probe PASS** 2026-11-30 over RDP with sound "On remote PC" (real
-  outputs, Set S_OK, read-back matches): branch `worktree-agent-afd1c836624792461`, rebased onto
-  main as `9291a35` (+ the uncommitted record `quality/2026-11-30-r4b-probe-pass.md` there). Next
+  outputs, Set S_OK, read-back matches): branch `worktree-agent-afd1c836624792461` (`9291a35`
+  plus the record `7d6e9a7`, `quality/2026-11-30-r4b-probe-pass.md`), based on `86ee610`, two
+  commits behind main and not pushed. Next
   for it: a plan, then rows, error states, review and a route switch with a real player (0.4.x).
 - **Then: the island in context** (spec `specs/2026-11-29-island-in-context-design.md`,
   approved 2026-11-29): brief changes in the idle pill, click pass-through without dwell (a new

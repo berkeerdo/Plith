@@ -138,3 +138,14 @@ Each part is its own plan and branch; this document covers all four so the rules
 - How pass-through is drawn (fade to a line, slide up) and how long it lasts; how a drag in
   progress is detected.
 - Where the hotkey is set and its default.
+
+## Addendum 2026-11-30: the hotkey hint (Berke)
+Berke on the game problem: the island covers the top of the screen and takes clicks in a game,
+and "oyunlar açıldığı zaman yukarıda yazabilir belki kısayol tuşu ... notchta yazdığını düşün,
+bu şekilde açabilirsin diye". Goal 4 gains one rule: when game mode starts and a summon hotkey
+is bound, the pill shows one short line with the combination ("AÇMAK İÇİN CTRL+ALT+N") for a
+few seconds, then gets out of the way as goal 4 says. Once per game process per run, never
+while the game has exclusive fullscreen (only the OSD draws there), never when no hotkey is
+bound (then the line would promise nothing). The summon hotkey is the one part A of the parity
+builds shipped, so game mode reuses it instead of adding a second one. Pass-through (goal 2)
+stays the answer to "it takes my clicks".
