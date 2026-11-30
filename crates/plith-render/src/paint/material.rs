@@ -253,8 +253,8 @@ impl Material {
         let source = source_point(shape, origin);
         let anchor = self.placement.anchor;
         let reveal = layers.reveal.fraction();
+        let dx = layers.floor_dx * shape.width;
         if reveal > 0.0 {
-            let dx = layers.floor_dx * shape.width;
             draw_fabric(ctx, &b.floor, shape, origin, (anchor, reveal, dx), scale);
         }
         let frame = Frame {
@@ -292,7 +292,7 @@ impl Material {
                 || (0..count).any(|i| clipped(i) && layers.overlays[i].alpha > 0.0));
         if shown && (!partial || push_reveal(ctx, shape, source, reveal)) {
             if let Some((height, strip)) = strip {
-                strip.draw(ctx, shape, origin, height, scale);
+                strip.draw(ctx, shape, origin, (height, dx), scale);
             }
             (0..count).filter(|&i| clipped(i)).for_each(draw_one);
             if partial {
