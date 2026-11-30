@@ -1,0 +1,5 @@
+# The C runtime is linked into every exe. Without it, plith.exe, plith-osd.exe and the setup
+# import VCRUNTIME140.dll, which a clean Windows does not have: the setup then exits with
+# STATUS_DLL_NOT_FOUND before it can show anything (measured in Windows Sandbox, 2026-11-30).
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

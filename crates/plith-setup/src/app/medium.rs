@@ -10,7 +10,7 @@ use plith_core::setup::quote_arg;
 use plith_ipc::security::{own_integrity_above_medium, process_integrity_above_medium};
 use std::mem::ManuallyDrop;
 use std::path::Path;
-use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance, IServiceProvider};
+use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance, IDispatch, IServiceProvider};
 use windows::Win32::System::Variant::{
     VARENUM, VARIANT, VARIANT_0, VARIANT_0_0, VARIANT_0_0_0, VT_BSTR, VT_I4, VariantClear,
 };
@@ -173,9 +173,14 @@ fn relaunch() -> Result<(), String> {
             .QueryService(&SID_STopLevelBrowser)
             .map_err(step("IShellBrowser"))?;
         let view = browser.QueryActiveShellView().map_err(step("IShellView"))?;
-        let folder_view: IShellFolderViewDual = view
+        // The desktop view hands out its background object only as `IDispatch`; asking
+        // `GetItemObject` for `IShellFolderViewDual` directly gives E_NOINTERFACE (build 26300,
+        // this PC and Windows Sandbox, 2026-11-30). The dual interface is a cast away.
+        let dispatch: IDispatch = view
             .GetItemObject(SVGIO_BACKGROUND)
-            .map_err(step("IShellFolderViewDual"))?;
+            .map_err(step("IDispatch of the desktop view"))?;
+        let folder_view: IShellFolderViewDual =
+            dispatch.cast().map_err(step("IShellFolderViewDual"))?;
         let shell: IShellDispatch2 = folder_view
             .Application()
             .and_then(|app| app.cast())
