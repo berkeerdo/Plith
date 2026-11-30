@@ -68,7 +68,7 @@ const SHIPPED: [(&str, &[&str]); 5] = [
             "wire-taut-2x",
         ],
     ),
-    ("serit", &["floor-1x", "floor-2x"]),
+    ("serit", &["floor-1x", "floor-2x", "edge-1x", "edge-2x"]),
 ];
 
 #[test]

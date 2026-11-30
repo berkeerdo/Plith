@@ -67,7 +67,12 @@ pub const BUILTIN: [BuiltinPack; 5] = [
     },
     BuiltinPack {
         manifest: include_str!("../../themes/serit/theme.ini"),
-        files: &[file!("serit", "floor-1x"), file!("serit", "floor-2x")],
+        files: &[
+            file!("serit", "floor-1x"),
+            file!("serit", "floor-2x"),
+            file!("serit", "edge-1x"),
+            file!("serit", "edge-2x"),
+        ],
     },
 ];
 
