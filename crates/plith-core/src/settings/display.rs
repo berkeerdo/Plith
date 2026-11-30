@@ -1,0 +1,141 @@
+//! The monitor choice, the collapse delay and the OSD hold: their model, keys and lines.
+//!
+//! The file stores milliseconds. A number off the list snaps to the nearest choice (a tie goes
+//! up), so a hand-edited value never leaves the window without a selected box.
+
+/// How long the open island waits after the pointer leaves before it collapses.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum CollapseDelay {
+    /// 0.4 s, the delay before this was a setting.
+    #[default]
+    Ms400,
+    /// One second.
+    S1,
+    /// Two seconds.
+    S2,
+    /// Five seconds.
+    S5,
+}
+
+impl CollapseDelay {
+    /// Every choice in the window's order.
+    pub const ALL: [Self; 4] = [Self::Ms400, Self::S1, Self::S2, Self::S5];
+
+    /// The delay in milliseconds.
+    #[must_use]
+    pub fn ms(self) -> u32 {
+        match self {
+            Self::Ms400 => 400,
+            Self::S1 => 1000,
+            Self::S2 => 2000,
+            Self::S5 => 5000,
+        }
+    }
+
+    /// The delay in seconds.
+    #[must_use]
+    pub fn secs(self) -> f64 {
+        f64::from(self.ms()) / 1000.0
+    }
+
+    /// The choice nearest to `ms`; a tie goes up.
+    #[must_use]
+    pub fn nearest(ms: i64) -> Self {
+        nearest(&Self::ALL, ms, |c| i64::from(c.ms()))
+    }
+}
+
+/// How long the OSD stays after the last change.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum OsdHold {
+    /// 1.5 s, the hold before this was a setting.
+    #[default]
+    Ms1500,
+    /// Three seconds.
+    S3,
+    /// Five seconds.
+    S5,
+}
+
+impl OsdHold {
+    /// Every choice in the window's order.
+    pub const ALL: [Self; 3] = [Self::Ms1500, Self::S3, Self::S5];
+
+    /// The hold in milliseconds.
+    #[must_use]
+    pub fn ms(self) -> u16 {
+        match self {
+            Self::Ms1500 => 1500,
+            Self::S3 => 3000,
+            Self::S5 => 5000,
+        }
+    }
+
+    /// The choice nearest to `ms`; a tie goes up.
+    #[must_use]
+    pub fn nearest(ms: i64) -> Self {
+        nearest(&Self::ALL, ms, |c| i64::from(c.ms()))
+    }
+}
+
+/// The entry of `all` (sorted ascending) nearest to `ms`; a tie goes to the later entry.
+fn nearest<T: Copy>(all: &[T], ms: i64, value: impl Fn(T) -> i64) -> T {
+    let mut best = all[0];
+    for &choice in all {
+        if (value(choice) - ms).abs() <= (value(best) - ms).abs() {
+            best = choice;
+        }
+    }
+    best
+}
+
+/// Where the island and the OSD live, and their two timings.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct DisplayPrefs {
+    /// The chosen monitor's device path; empty means the primary monitor.
+    pub monitor_path: String,
+    /// The chosen monitor's name as last seen, for showing while it is unplugged.
+    pub monitor_name: String,
+    /// The collapse delay.
+    pub collapse: CollapseDelay,
+    /// The OSD hold.
+    pub osd_hold: OsdHold,
+}
+
+/// Applies one display line. `None` for a key it does not own; otherwise whether the value was
+/// good. A number off the list is good: it snaps.
+pub(super) fn apply(d: &mut DisplayPrefs, key: &str, value: &str) -> Option<bool> {
+    match key {
+        "display.monitor" => value.clone_into(&mut d.monitor_path),
+        "display.monitor_name" => value.clone_into(&mut d.monitor_name),
+        "display.collapse_ms" => {
+            let Ok(ms) = value.parse::<i64>() else {
+                return Some(false);
+            };
+            d.collapse = CollapseDelay::nearest(ms);
+        }
+        "display.osd_hold_ms" => {
+            let Ok(ms) = value.parse::<i64>() else {
+                return Some(false);
+            };
+            d.osd_hold = OsdHold::nearest(ms);
+        }
+        _ => return None,
+    }
+    Some(true)
+}
+
+/// The four display lines in a fixed order, each ending with a newline.
+pub(super) fn lines(d: &DisplayPrefs) -> String {
+    format!(
+        "display.monitor={}\ndisplay.monitor_name={}\ndisplay.collapse_ms={}\n\
+         display.osd_hold_ms={}\n",
+        d.monitor_path,
+        d.monitor_name,
+        d.collapse.ms(),
+        d.osd_hold.ms(),
+    )
+}
+
+#[cfg(test)]
+mod tests;

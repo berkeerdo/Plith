@@ -53,6 +53,7 @@ fn round_trip() {
         update_checked: 1_764_000_000,
         update_seen: "0.5.0".to_string(),
         parity: Parity::default(),
+        display: super::display::DisplayPrefs::default(),
     };
     let (back, problems) = parse(&serialize(&s));
     assert_eq!(back, s);
@@ -88,7 +89,11 @@ fn serialize_writes_every_key_in_order() {
             "brightness_step",
             "update_check",
             "update_checked",
-            "update_seen"
+            "update_seen",
+            "display.monitor",
+            "display.monitor_name",
+            "display.collapse_ms",
+            "display.osd_hold_ms"
         ]
     );
     assert!(text.ends_with('\n'));

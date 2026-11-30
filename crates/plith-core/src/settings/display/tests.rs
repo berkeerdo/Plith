@@ -1,0 +1,115 @@
+use super::*;
+use crate::settings::change::{Effects, SettingChange, apply_change};
+use crate::settings::{Settings, parse, serialize};
+
+#[test]
+fn defaults_are_primary_and_today_timings() {
+    let (s, problems) = parse("");
+    assert!(problems.is_empty());
+    assert_eq!(s.display, DisplayPrefs::default());
+    assert_eq!(s.display.collapse.ms(), 400);
+    assert!((s.display.collapse.secs() - 0.4).abs() < 1e-9);
+    assert_eq!(s.display.osd_hold.ms(), 1500);
+    assert!(s.display.monitor_path.is_empty());
+}
+
+#[test]
+fn delays_round_trip_through_the_file() {
+    let mut s = Settings::default();
+    s.display = DisplayPrefs {
+        monitor_path: r"\\?\DISPLAY#GSM5B09#5&2e3c#{e6f07b5f-ee97-4a90-b076-33f57bf4eaa7}"
+            .to_owned(),
+        monitor_name: "LG ULTRAGEAR".to_owned(),
+        collapse: CollapseDelay::S5,
+        osd_hold: OsdHold::S3,
+    };
+    let text = serialize(&s);
+    assert!(text.contains("display.collapse_ms=5000\n"), "{text}");
+    assert!(text.contains("display.osd_hold_ms=3000\n"), "{text}");
+    let (back, problems) = parse(&text);
+    assert!(problems.is_empty(), "{problems:?}");
+    assert_eq!(back.display, s.display);
+}
+
+#[test]
+fn defaults_write_all_four_keys() {
+    let text = serialize(&Settings::default());
+    for line in [
+        "display.monitor=\n",
+        "display.monitor_name=\n",
+        "display.collapse_ms=400\n",
+        "display.osd_hold_ms=1500\n",
+    ] {
+        assert!(text.contains(line), "missing {line:?} in {text}");
+    }
+}
+
+#[test]
+fn off_list_values_snap_on_read() {
+    let (s, problems) = parse("display.collapse_ms=700\ndisplay.osd_hold_ms=2400\n");
+    assert!(problems.is_empty(), "{problems:?}");
+    assert_eq!(s.display.collapse, CollapseDelay::S1);
+    assert_eq!(s.display.osd_hold, OsdHold::S3);
+    assert_eq!(CollapseDelay::nearest(450), CollapseDelay::Ms400);
+    assert_eq!(CollapseDelay::nearest(-5), CollapseDelay::Ms400);
+    assert_eq!(CollapseDelay::nearest(3500), CollapseDelay::S5);
+    assert_eq!(OsdHold::nearest(99_999), OsdHold::S5);
+    assert_eq!(OsdHold::nearest(2250), OsdHold::S3);
+    assert_eq!(
+        serialize(&s).matches("display.collapse_ms=1000\n").count(),
+        1
+    );
+}
+
+#[test]
+fn a_word_in_a_delay_is_a_problem_and_keeps_the_default() {
+    let (s, problems) = parse("display.collapse_ms=slow\n");
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert_eq!(s.display.collapse, CollapseDelay::Ms400);
+}
+
+#[test]
+fn a_gone_monitor_keeps_its_path_through_a_round_trip() {
+    let (s, _) = parse("display.monitor=\\\\?\\DISPLAY#X\ndisplay.monitor_name=DELL\n");
+    assert_eq!(s.display.monitor_path, r"\\?\DISPLAY#X");
+    let (back, _) = parse(&serialize(&s));
+    assert_eq!(back.display.monitor_path, r"\\?\DISPLAY#X");
+    assert_eq!(back.display.monitor_name, "DELL");
+}
+
+#[test]
+fn each_change_reports_its_effect() {
+    let mut s = Settings::default();
+    let monitor = SettingChange::Monitor {
+        path: "p".to_owned(),
+        name: "n".to_owned(),
+    };
+    let effects = apply_change(&mut s, monitor.clone());
+    assert_eq!(
+        effects,
+        Effects {
+            display: true,
+            osd_prefs: true,
+            ..Effects::default()
+        }
+    );
+    assert_eq!(apply_change(&mut s, monitor), Effects::default());
+    let effects = apply_change(&mut s, SettingChange::Collapse(CollapseDelay::S2));
+    assert_eq!(
+        effects,
+        Effects {
+            collapse: true,
+            ..Effects::default()
+        }
+    );
+    let effects = apply_change(&mut s, SettingChange::OsdHold(OsdHold::S5));
+    assert_eq!(
+        effects,
+        Effects {
+            osd_prefs: true,
+            ..Effects::default()
+        }
+    );
+    assert_eq!(s.display.collapse, CollapseDelay::S2);
+    assert_eq!(s.display.osd_hold, OsdHold::S5);
+}

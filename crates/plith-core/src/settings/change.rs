@@ -1,5 +1,6 @@
 //! One edit of the settings and what it makes the running app redo.
 
+use super::display::{CollapseDelay, OsdHold};
 use super::parity::BrightnessStep;
 use super::{
     FlyoutPref, HeadSlot, IdleLook, LangChoice, LocationMode, OpenOn, RunSpan, Settings, TempUnit,
@@ -55,6 +56,17 @@ pub enum SettingChange {
     Hotkey(HotkeyId, Option<Hotkey>),
     /// The brightness step.
     Step(BrightnessStep),
+    /// The monitor for the island and the OSD; an empty path is the primary.
+    Monitor {
+        /// The device path.
+        path: String,
+        /// The monitor name as shown.
+        name: String,
+    },
+    /// The collapse delay.
+    Collapse(CollapseDelay),
+    /// The OSD hold.
+    OsdHold(OsdHold),
 }
 
 /// What a change makes the running app redo.
@@ -81,6 +93,12 @@ pub struct Effects {
     pub pin: bool,
     /// The brightness step changed; nothing to redo, the value only needs saving.
     pub step: bool,
+    /// Move the island to the chosen monitor.
+    pub display: bool,
+    /// The collapse delay changed; the next leave uses it, the value only needs saving.
+    pub collapse: bool,
+    /// Send the monitor and the hold to the OSD helper.
+    pub osd_prefs: bool,
 }
 
 /// Stores `new` in `slot` and returns whether it differed.
@@ -137,6 +155,14 @@ pub fn apply_change(settings: &mut Settings, change: SettingChange) -> Effects {
         }
         SettingChange::Hotkey(id, v) => effects.hotkeys = settings.parity.set_hotkey(id, v),
         SettingChange::Step(v) => effects.step = set(&mut settings.parity.step, v),
+        SettingChange::Monitor { path, name } => {
+            let d = &mut settings.display;
+            let changed = set(&mut d.monitor_path, path) | set(&mut d.monitor_name, name);
+            effects.display = changed;
+            effects.osd_prefs = changed;
+        }
+        SettingChange::Collapse(v) => effects.collapse = set(&mut settings.display.collapse, v),
+        SettingChange::OsdHold(v) => effects.osd_prefs = set(&mut settings.display.osd_hold, v),
     }
     effects
 }

@@ -16,6 +16,7 @@ pub mod launch;
 pub mod layout;
 pub mod levers;
 pub mod material;
+pub mod monitor_choice;
 pub mod motion;
 pub mod osd;
 pub mod outline;

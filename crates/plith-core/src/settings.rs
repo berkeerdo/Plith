@@ -192,6 +192,8 @@ pub struct Settings {
     pub update_seen: String,
     /// The output pin, the hotkeys and the brightness step.
     pub parity: Parity,
+    /// The monitor, the collapse delay and the OSD hold.
+    pub display: display::DisplayPrefs,
 }
 
 impl Default for Settings {
@@ -217,6 +219,7 @@ impl Default for Settings {
             update_checked: 0,
             update_seen: String::new(),
             parity: Parity::default(),
+            display: display::DisplayPrefs::default(),
         }
     }
 }
@@ -333,6 +336,9 @@ fn apply(s: &mut Settings, key: &str, value: &str) -> bool {
 /// whether the id and the value were good.
 fn apply_prefixed(s: &mut Settings, key: &str, value: &str) -> Option<bool> {
     if let Some(done) = parity::apply(&mut s.parity, key, value) {
+        return Some(done);
+    }
+    if let Some(done) = display::apply(&mut s.display, key, value) {
         return Some(done);
     }
     if let Some(id) = key.strip_prefix("accent.") {
@@ -478,7 +484,7 @@ pub fn serialize(s: &Settings) -> String {
     format!(
         "look={}\nspan={span}\nplays={}\nweather={}\nlocation={location}\ncity={}\nunit={unit}\n\
          clock24={}\nopen_on={open_on}\nlang={lang}\nhead={head}\nosd={}\nflyout={flyout}\ntheme={}\n{}{}\
-         update_check={}\nupdate_checked={}\nupdate_seen={}\n",
+         update_check={}\nupdate_checked={}\nupdate_seen={}\n{}",
         s.look.key(),
         on_off(s.plays),
         on_off(s.weather),
@@ -491,10 +497,12 @@ pub fn serialize(s: &Settings) -> String {
         on_off(s.update_check),
         s.update_checked,
         s.update_seen,
+        display::lines(&s.display),
     )
 }
 
 pub mod change;
+pub mod display;
 pub mod migrate;
 pub mod parity;
 pub mod wpf;
