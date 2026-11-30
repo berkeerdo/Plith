@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-11-30. Rewritten, not appended; old content goes to `journal/`.
+Updated 2026-12-01. Rewritten, not appended; old content goes to `journal/`.
 
 ## Now
 - R0 to R3, R5, R7 languages, theme switch, settings window, identity r3 and the app icon are
@@ -29,9 +29,14 @@ Updated 2026-11-30. Rewritten, not appended; old content goes to `journal/`.
   open, Kablo collapsed pill with a scrolling title, Firn reopen mid-collapse, his look at the
   openings (nothing tuned). Comps r2 rasters in `docs/design/themes/r2/`; strip art scripts in
   `docs/design/themes/<id>/make-<id>.ps1`.
-- Berke's word on the matte collapsed Halka pill is open; `make-halka.ps1` still writes the
-  dropped pill files.
-- **Next: parity builds** (ADR 0024): endpoint pinning (with the `config.ini` import), the R4b
+- Open: Berke's word on the matte collapsed Halka pill (`make-halka.ps1` writes dropped files).
+- **Şerit tape merged** `41c8426` (2026-12-01): the site's telegraph tape as a 40 DIP edge strip
+  that slides with the floor; console 54 of 54 in the bar inside the lock
+  (`quality/2026-11-30-serit-tape-motion.md`). Demo runs go inside heavy-run from now on.
+- **Order (Berke 2026-11-30):** display and timing (spec
+  `specs/2026-11-30-display-and-timing-design.md`, builder check then plan) -> game mode with the
+  hotkey hint (island-in-context addendum) -> part B picker. 0.4.0 installed here 2026-11-30.
+- **Parity builds** (ADR 0024): endpoint pinning (with the `config.ini` import), the R4b
   output picker, brightness hotkeys with a step, a summon hotkey. Spec approved 2026-11-29:
   `specs/2026-11-29-parity-builds-design.md` (Voicemeeter bus pin dropped). Part A (pin,
   hotkeys, step, Keys section) is **merged as `365ed9c`** and pushed (1992 tests at `a466a7e`). Task 9 console run 2026-11-29 (`quality/2026-11-29-parity-builds-measured.md`):
@@ -49,15 +54,10 @@ Updated 2026-11-30. Rewritten, not appended; old content goes to `journal/`.
 - **Part B (output picker): probe PASS** 2026-11-30 over RDP with sound "On remote PC" (real
   outputs, Set S_OK, read-back matches): branch `worktree-agent-afd1c836624792461` (`9291a35`
   plus the record `7d6e9a7`, `quality/2026-11-30-r4b-probe-pass.md`), based on `86ee610`, two
-  commits behind main and not pushed. Next
-  for it: a plan, then rows, error states, review and a route switch with a real player (0.4.x).
-- **Then: the island in context** (spec `specs/2026-11-29-island-in-context-design.md`,
-  approved 2026-11-29): brief changes in the idle pill, click pass-through without dwell (a new
-  ADR narrowing 0004), film and game modes with a per-game hotkey and list, quiet dot. Part 1
-  (brief changes) gets the first plan. It now also owns two WPF features: show on track change
-  (part 1) and hide during fullscreen video (film mode). Berke may move it ahead of the builds.
-- **New idea (Berke 2026-11-24), not started:** in the Hidden idle look, hover slides down a
-  small strip with info; every idle look gets a choice of what its details show. Brainstorm first.
+  commits behind main, not pushed. Next: plan, rows, error states, review, a real route switch.
+- **Island in context** (`specs/2026-11-29-island-in-context-design.md`): brief changes, click
+  pass-through (new ADR narrowing 0004), film and game modes, quiet dot, the game hotkey hint.
+- **Idea (Berke 2026-11-24), not started:** Hidden idle look, hover slides down an info strip.
 - **Owed on the console, Berke present** (any day): the relayout check (plan
   `display-relayout.md` Task 5: resolution and scale, RDP to console switch, resize over RDP,
   display-off hide); the settings console session (plan `r7-settings.md` Task 12, Task 11
@@ -110,8 +110,7 @@ Updated 2026-11-30. Rewritten, not appended; old content goes to `journal/`.
 - Unverified on hardware: Voicemeeter (not installed here), WMI brightness, a second monitor.
 - R7a unverified: the Windows location path (IP via `ipapi.co` may be the real path), `lang=auto`
   when UI language and region differ, a real weather fetch through the app.
-- Old branches: `feature/notch-in-loft` is merged (worktree `C:\Projects\plith-notch-loft`
-  outside the repo); about 16 more local branches are fully merged and can go on Berke's word.
+- Old branches: about 17 local branches (with `feature/serit-edge`) are merged; go on Berke's word.
 
 ## Recent decisions
 - ADR 0025 0.4.0 ships without the output picker and before the console list is done
