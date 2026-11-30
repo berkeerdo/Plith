@@ -15,13 +15,15 @@ fn defaults_are_primary_and_today_timings() {
 
 #[test]
 fn delays_round_trip_through_the_file() {
-    let mut s = Settings::default();
-    s.display = DisplayPrefs {
-        monitor_path: r"\\?\DISPLAY#GSM5B09#5&2e3c#{e6f07b5f-ee97-4a90-b076-33f57bf4eaa7}"
-            .to_owned(),
-        monitor_name: "LG ULTRAGEAR".to_owned(),
-        collapse: CollapseDelay::S5,
-        osd_hold: OsdHold::S3,
+    let s = Settings {
+        display: DisplayPrefs {
+            monitor_path: r"\\?\DISPLAY#GSM5B09#5&2e3c#{e6f07b5f-ee97-4a90-b076-33f57bf4eaa7}"
+                .to_owned(),
+            monitor_name: "LG ULTRAGEAR".to_owned(),
+            collapse: CollapseDelay::S5,
+            osd_hold: OsdHold::S3,
+        },
+        ..Settings::default()
     };
     let text = serialize(&s);
     assert!(text.contains("display.collapse_ms=5000\n"), "{text}");

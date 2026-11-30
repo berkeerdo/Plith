@@ -1,11 +1,11 @@
 use super::*;
-use crate::monitor::MonitorInfo;
 use crate::window::ShellEvent;
 use crate::window::state::Inner;
 use plith_core::display::Display;
 use plith_core::layout::{RectPx, SurfaceLayout};
 use plith_core::scene::ShapeCell;
 use plith_core::shapes::REST;
+use plith_monitor::MonitorInfo;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;

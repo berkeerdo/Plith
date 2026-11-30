@@ -9,9 +9,9 @@ use super::place;
 use super::state::Inner;
 use crate::handles::hwnd_of;
 use crate::hit::apply::apply_latest;
-use crate::monitor::{MonitorInfo, is_remote_session, primary_monitor};
 use plith_core::display::Display;
 use plith_core::layout::SurfaceLayout;
+use plith_monitor::{MonitorInfo, is_remote_session, primary_monitor};
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_APP};
 

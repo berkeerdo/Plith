@@ -1,9 +1,9 @@
-//! The primary monitor: rectangle, work area, DPI scale and refresh rate.
+//! One monitor: rectangle, work area, DPI scale and refresh rate.
 
 use plith_core::layout::RectPx;
 use windows::Win32::Foundation::POINT;
 use windows::Win32::Graphics::Gdi::{
-    DEVMODEW, ENUM_CURRENT_SETTINGS, EnumDisplaySettingsW, GetMonitorInfoW,
+    DEVMODEW, ENUM_CURRENT_SETTINGS, EnumDisplaySettingsW, GetMonitorInfoW, HMONITOR,
     MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MONITORINFOEXW, MonitorFromPoint,
 };
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
@@ -12,7 +12,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::PCWSTR;
 
-/// What the shell and the renderer need to know about a monitor.
+/// What the shell and the renderers need to know about a monitor.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MonitorInfo {
     /// The `HMONITOR` as an integer, for the render thread.
@@ -51,18 +51,23 @@ fn refresh_rate(device: &[u16; 32]) -> f64 {
     }
 }
 
-/// Describes the primary monitor, falling back to the screen metrics, 96 DPI and 60 Hz when a
-/// query fails.
-#[must_use]
-pub fn primary_monitor() -> MonitorInfo {
-    // SAFETY: the point is passed by value and the flag asks for the primary monitor.
-    let hmon = unsafe { MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY) };
+/// The extended monitor info of `hmon`, or `None` when the query fails.
+pub(crate) fn info_ex(hmon: HMONITOR) -> Option<MONITORINFOEXW> {
     let mut info = MONITORINFOEXW::default();
     info.monitorInfo.cbSize = u32::try_from(size_of::<MONITORINFOEXW>()).unwrap_or(0);
     // SAFETY: `info` is a MONITORINFOEXW whose first member is the MONITORINFO that the call
     // fills; `cbSize` announces the extended size.
     let got = unsafe { GetMonitorInfoW(hmon, (&raw mut info).cast::<MONITORINFO>()) };
-    let (rect, work_top_px) = if got.as_bool() {
+    got.as_bool().then_some(info)
+}
+
+/// Describes the monitor `hmon` (an `HMONITOR` as an integer), falling back to the screen
+/// metrics, 96 DPI and 60 Hz when a query fails.
+#[must_use]
+pub fn monitor_info(hmon: isize) -> MonitorInfo {
+    let hmon = HMONITOR(hmon as *mut core::ffi::c_void);
+    let info = info_ex(hmon);
+    let (rect, work_top_px) = if let Some(info) = &info {
         let m = info.monitorInfo.rcMonitor;
         (
             RectPx {
@@ -94,8 +99,21 @@ pub fn primary_monitor() -> MonitorInfo {
         rect,
         work_top_px,
         scale: f64::from(dpi_x) / 96.0,
-        hz: refresh_rate(&info.szDevice),
+        hz: info.map_or(FALLBACK_HZ, |i| refresh_rate(&i.szDevice)),
     }
+}
+
+/// The primary monitor's `HMONITOR` as an integer.
+pub(crate) fn primary_handle() -> isize {
+    // SAFETY: the point is passed by value and the flag asks for the primary monitor.
+    let hmon = unsafe { MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY) };
+    hmon.0 as isize
+}
+
+/// Describes the primary monitor (see [`monitor_info`]).
+#[must_use]
+pub fn primary_monitor() -> MonitorInfo {
+    monitor_info(primary_handle())
 }
 
 /// True when the process runs in a remote desktop session, where Windows turns animation off.

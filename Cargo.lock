@@ -55,6 +55,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "plith-monitor"
+version = "0.4.0"
+dependencies = [
+ "plith-core",
+ "windows",
+]
+
+[[package]]
 name = "plith-osd"
 version = "0.4.0"
 dependencies = [
@@ -94,6 +102,7 @@ name = "plith-shell"
 version = "0.4.0"
 dependencies = [
  "plith-core",
+ "plith-monitor",
  "windows",
  "windows-core",
 ]

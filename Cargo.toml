@@ -21,6 +21,7 @@ plith-audio = { path = "crates/plith-audio" }
 plith-media = { path = "crates/plith-media" }
 plith-system = { path = "crates/plith-system" }
 plith-ipc = { path = "crates/plith-ipc" }
+plith-monitor = { path = "crates/plith-monitor" }
 plith-weather = { path = "crates/plith-weather" }
 plith-host = { path = "crates/plith-host" }
 

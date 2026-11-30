@@ -1,0 +1,16 @@
+[package]
+name = "plith-monitor"
+description = "Monitors for the island and the OSD: the primary, the connected list by device path and the resolver both exes share."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+plith-core.workspace = true
+windows = { workspace = true, features = ["Win32_Devices_Display", "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_HiDpi", "Win32_UI_WindowsAndMessaging"] }
+
+[lints]
+workspace = true

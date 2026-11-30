@@ -5,7 +5,6 @@ pub mod drag_out;
 mod handles;
 pub mod hit;
 pub mod hotkeys;
-pub mod monitor;
 pub mod poster;
 pub mod process;
 pub mod setup_window;
@@ -17,7 +16,10 @@ mod tray;
 pub mod window;
 
 pub use drag_out::{DragOutReport, start as start_drag_out};
-pub use monitor::{MonitorInfo, is_remote_session, primary_monitor};
+pub use plith_monitor::{
+    Listed, MonitorInfo, Resolved, is_remote_session, list as list_monitors, monitor_for,
+    primary_monitor,
+};
 pub use poster::{QuitHandle, ShapePoster, UiWaker};
 pub use process::{init_process, init_ui_thread, uninit_ui_thread, user_busy};
 pub use timer::{FIRST_APP_TIMER, TimerHandle};
