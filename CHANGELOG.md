@@ -8,6 +8,50 @@ All notable changes to Plith are documented here. Format loosely follows
 > were reconstructed rather than kept as the work happened. The tags are authoritative for what
 > each release actually contains.
 
+## [0.4.0] - 2026-11-30
+
+Plith is rewritten from scratch in Rust. Nothing of the WPF app is left; its code stays at the
+tags `v0.3.1` to `v0.3.3`. Updating from 0.3.x keeps your theme, the weather switch and your city.
+
+### Added
+- **A new engine.** Win32, Direct3D 11, Direct2D and DirectComposition, with a render thread that
+  owns every graphics object. Open and close run at the display's refresh rate (measured at
+  240 fps on a 240 Hz monitor, 0 to 1 hitches).
+- **Theme worlds.** Gece, Halka, Firn, Kablo and Şerit: each theme is a material with its own
+  surface, edge and motion, not a colour swap. Every world can pick its accent and floor.
+- **Eight languages:** Turkish, English, German, French, Spanish, Italian, Portuguese and Polish.
+  Every string is checked to fit its place in each of them.
+- **A settings window**, a tray icon (settings, quit) and start with Windows.
+- **Hotkeys:** summon the island (also from the hidden look), brightness up and down with a step
+  size of your choice (the only brightness control on a desktop with an external monitor). A
+  recorder shows when another app already holds a combination.
+- **Endpoint pinning:** keep the island on one Windows output instead of the default one.
+- **Its own setup**, drawn with the same engine: one UAC prompt, named on screen before it comes.
+  It installs, upgrades (also over WPF 0.3.x), updates and uninstalls. Plith checks GitHub for a
+  new release and offers it in place.
+- The shelf opens when a file is dragged over the island.
+
+### Changed
+- The island opens on click (no hover keep-alive) and has one fixed place at the top.
+- The OSD over exclusive fullscreen games is drawn by a small signed helper,
+  `plith-osd.exe`; Plith itself runs without elevation.
+
+### Removed
+- OSD position, presentation mode, strip height, hold duration, opacity, colour thresholds and
+  compact mode: the island and its OSD have one look and one place.
+- Light and Auto theme modes (theme worlds replace them), the forced audio source mode (a pin
+  covers it), the Voicemeeter bus pin and the diagnostic bundle (the log is at
+  `%LOCALAPPDATA%\Plith\plith.log`).
+- Show on track change and hide during fullscreen video come back with the next island work.
+- The media output picker is not in this release; it follows in a 0.4.x.
+
+### Security
+- The setup and the OSD helper are signed with a **self-signed certificate**. The setup adds it to
+  the machine's trusted roots and trusted publishers, because Windows only grants the helper the
+  UIAccess right it needs to draw over fullscreen games when its signature chains to a trusted
+  root. The certificate is limited to code signing. A real code-signing certificate replaces it
+  in a later release.
+
 ## [0.3.3] - 2026-09-23
 
 ### Fixed

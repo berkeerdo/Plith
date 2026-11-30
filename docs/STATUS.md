@@ -1,12 +1,11 @@
 # Status
 
-Updated 2026-11-29. Rewritten, not appended; old content goes to `journal/`.
+Updated 2026-11-30. Rewritten, not appended; old content goes to `journal/`.
 
 ## Now
 - R0 to R3, R5, R7 languages, theme switch, settings window, identity r3 and the app icon are
   merged; history in `journal/2026-11.md`. R4, R6 and R7a are merged with console runs left.
-- **R7 part 2 merged as `3a9cb89`** (2026-11-26; setup, update check, WPF import; ADR 0021,
-  plan `plans/active/r7-installer.md`). Detail moved to `journal/2026-11.md`.
+  R7 part 2 (setup, update check, WPF import; ADR 0021) merged as `3a9cb89` on 2026-11-26.
 - **Installed on this PC from the setup** (2026-11-26 00:21, build `40A12AC9...`): Plith runs
   from `C:\Program Files\Plith`, the old WPF install is gone. Eight real runs and three bugs
   fixed: `quality/2026-11-25-setup-first-run.md`.
@@ -32,20 +31,25 @@ Updated 2026-11-29. Rewritten, not appended; old content goes to `journal/`.
   `docs/design/themes/<id>/make-<id>.ps1`.
 - Berke's word on the matte collapsed Halka pill is open; `make-halka.ps1` still writes the
   dropped pill files.
-- **Parity signed off, WPF removed** (2026-11-29, ADR 0024, list
-  `quality/2026-11-29-parity-wpf-031.md`): `src/`, `tests/`, `Plith.slnx`, 29 WPF scripts and
-  `tools/` left; `docs/wpf` is `docs/archive/wpf`; WPF code lives at tags `v0.3.1` to `v0.3.3`
-  (last public release 0.3.3, fixes only after 0.3.1). Branch `feature/shelf-one-surface`
-  deleted, its tip kept as tag `archive/shelf-one-surface`.
 - **Next: parity builds** (ADR 0024): endpoint pinning (with the `config.ini` import), the R4b
   output picker, brightness hotkeys with a step, a summon hotkey. Spec approved 2026-11-29:
   `specs/2026-11-29-parity-builds-design.md` (Voicemeeter bus pin dropped). Part A (pin,
   hotkeys, step, Keys section) is **merged as `365ed9c`** and pushed (1992 tests at `a466a7e`). Task 9 console run 2026-11-29 (`quality/2026-11-29-parity-builds-measured.md`):
   hotkeys, taken, summon (also from Hidden, 240 fps, 0 hitches) and brightness measured; owed by
   hand: recorder edge keys (armed own combo, Alt+Space, F10, Esc, Delete; recording, the taken
-  row text and fullscreen suppress measured 2026-11-30), taken row text, pin (Step 5). Part B (output
-  picker) waits on its probe. Then the console gate and public 0.4.0 (0.4.1 tests the update).
+  row text and fullscreen suppress measured 2026-11-30), taken row text, pin (Step 5).
   Follow-up: the settings card hover preview.
+- **0.4.0 release (ADR 0025, Berke 2026-11-30): ships without the picker**, the owed console
+  checks move after it. Gates: 1992 tests and clippy on `86ee610`; signed setup; the update from
+  WPF 0.3.3 in Windows Sandbox (`quality/2026-11-30-sandbox-update-test.md`), which found and
+  fixed two release blockers: every exe imported `VCRUNTIME140.dll` (static CRT now,
+  `.cargo/config.toml`) and the elevated-start hand-over to medium failed on every PC
+  (`IDispatch` first, `medium.rs`). Signing key backed up in 1Password `Projects`. CHANGELOG
+  0.4.0 is the release body. Then 0.4.1 tests the in-app update.
+- **Part B (output picker): probe PASS** 2026-11-30 over RDP with sound "On remote PC" (real
+  outputs, Set S_OK, read-back matches): branch `worktree-agent-afd1c836624792461`, rebased onto
+  main as `9291a35` (+ the uncommitted record `quality/2026-11-30-r4b-probe-pass.md` there). Next
+  for it: a plan, then rows, error states, review and a route switch with a real player (0.4.x).
 - **Then: the island in context** (spec `specs/2026-11-29-island-in-context-design.md`,
   approved 2026-11-29): brief changes in the idle pill, click pass-through without dwell (a new
   ADR narrowing 0004), film and game modes with a per-game hotkey and list, quiet dot. Part 1
@@ -53,10 +57,6 @@ Updated 2026-11-29. Rewritten, not appended; old content goes to `journal/`.
   (part 1) and hide during fullscreen video (film mode). Berke may move it ahead of the builds.
 - **New idea (Berke 2026-11-24), not started:** in the Hidden idle look, hover slides down a
   small strip with info; every idle look gets a choice of what its details show. Brainstorm first.
-- **R4b output picker: parked** on branch `worktree-agent-afd1c836624792461`, commit
-  `b4dca35` (until 2026-11-29 it was uncommitted in that worktree only; based on old main
-  `183590d`, rebase before use): probe Set to `Remote Audio` gave `E_INVALIDARG` over RDP; rerun
-  with real outputs on the console before any UI work.
 - **Owed on the console, Berke present** (any day): the relayout check (plan
   `display-relayout.md` Task 5: resolution and scale, RDP to console switch, resize over RDP,
   display-off hide); the settings console session (plan `r7-settings.md` Task 12, Task 11
@@ -72,9 +72,9 @@ Updated 2026-11-29. Rewritten, not appended; old content goes to `journal/`.
   `Start-Process -Wait`; close it with `WM_CLOSE` to class `Plith.Notch` (clean `exit 0`).
 
 ## Open risks
-- Update from WPF 0.3.1: its updater downloads `Plith-Setup-*` and starts it elevated
-  (`runas`), so every old user enters the setup's unmeasured elevated-start relaunch (C2, N1).
-  Test it once (install 0.3.1, press update) before the first release.
+- Update from WPF: the elevated-start relaunch (C2) is measured (Sandbox and this PC); still
+  unmeasured are N1 (a compatibility "Run as administrator" flag), the UAC owner window, a
+  standard user and the final build over a fresh 0.3.3.
 - Setup links: tests expand 8.3 temp paths; production `register` / `uninstall` link-target
   compares are unchecked for a user with a short profile path.
 - Halka: art decodes on the UI thread at start, on a theme switch and on a scale-class change
@@ -113,8 +113,8 @@ Updated 2026-11-29. Rewritten, not appended; old content goes to `journal/`.
   outside the repo); about 16 more local branches are fully merged and can go on Berke's word.
 
 ## Recent decisions
+- ADR 0025 0.4.0 ships without the output picker and before the console list is done
+- ADR 0024 Parity with WPF is a signed-off list, and WPF leaves before 0.4.0 ships
 - ADR 0022 Themes are material worlds in data packs (supersedes 0007)
 - ADR 0021 Plith installs with its own setup and an elevated worker
 - ADR 0020 The settings window marks the selected section in the theme's flow colour
-- ADR 0019 The app icon is a lime speaker-fabric tile with a black source
-- ADR 0018 A file drag over the island opens the shelf
