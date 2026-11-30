@@ -10,6 +10,8 @@ pub enum DemoStep {
     Expand,
     /// Collapse the island.
     Collapse,
+    /// Act as if the pointer left the open island: the collapse delay runs.
+    Leave,
     /// Switch to the page with this index.
     Page(usize),
     /// Ask the fixture services to switch to this content variant (0 to 3); ignored without one.
@@ -79,9 +81,12 @@ fn parse_step(text: &str) -> Result<Parsed, DemoError> {
         }
     };
     match name {
-        "expand" | "collapse" if arg.is_some() => Err(DemoError::UnknownStep(text.to_string())),
+        "expand" | "collapse" | "leave" if arg.is_some() => {
+            Err(DemoError::UnknownStep(text.to_string()))
+        }
         "expand" => Ok(Parsed::Step(DemoStep::Expand)),
         "collapse" => Ok(Parsed::Step(DemoStep::Collapse)),
+        "leave" => Ok(Parsed::Step(DemoStep::Leave)),
         "page" => {
             let index = usize::try_from(number(arg)?)
                 .map_err(|_| DemoError::PageOutOfRange(text.to_string()))?;

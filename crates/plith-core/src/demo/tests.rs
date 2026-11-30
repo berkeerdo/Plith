@@ -140,3 +140,13 @@ fn content_step_out_of_range_rejected() {
         Err(DemoError::BadNumber(_))
     ));
 }
+
+#[test]
+fn leave_is_a_step_like_the_pointer_leaving() {
+    let script = DemoScript::parse("expand; leave; wait 500").unwrap();
+    assert_eq!(
+        script.steps,
+        vec![DemoStep::Expand, DemoStep::Leave, DemoStep::Wait(500)]
+    );
+    assert!(DemoScript::parse("leave 3").is_err());
+}

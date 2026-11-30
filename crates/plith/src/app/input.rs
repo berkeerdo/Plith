@@ -4,19 +4,19 @@
 use super::feed::{COLLAPSE_TIMER, Feed};
 use super::state::App;
 use plith_core::demo::DemoStep;
-use plith_core::input::{COLLAPSE_DELAY_S, ClickResult, route_click, toggle_pick};
+use plith_core::input::{ClickResult, route_click, toggle_pick};
 use plith_core::page::PageLayers;
 use plith_core::pages::audio::PickMode;
 use plith_core::pages::{Action, HitTarget, PAGE_COUNT, PageId};
 use plith_core::scene::{Scene, SceneMailbox};
 use std::time::Duration;
 
-/// The collapse delay as the UI timer period.
-// Allowed: 0.4 s is 400 ms, exact and far inside u32.
-#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-const COLLAPSE_MS: u32 = (COLLAPSE_DELAY_S * 1000.0) as u32;
-
 impl App {
+    /// The collapse delay from the settings, in milliseconds (the UI timer period).
+    pub(super) fn collapse_ms(&self) -> u32 {
+        self.settings.display.collapse.ms()
+    }
+
     /// A click at `(x, y)` island DIP: expands a collapsed island, runs the action of the page
     /// target under it, or does nothing on empty page space.
     pub(super) fn on_click(&mut self, x: f64, y: f64) {
@@ -93,6 +93,7 @@ impl App {
                     }
                 }
                 DemoStep::Collapse => self.collapse_now(),
+                DemoStep::Leave => self.on_leave(),
                 DemoStep::Wait(_) | DemoStep::Content(_) => {}
             }
         }
@@ -141,8 +142,9 @@ impl App {
             return;
         }
         self.collapse.leave((self.now)());
+        let ms = self.collapse_ms();
         if let Some(feed) = &self.feed {
-            feed.timers().set(COLLAPSE_TIMER, COLLAPSE_MS);
+            feed.timers().set(COLLAPSE_TIMER, ms);
         }
     }
 
@@ -166,21 +168,28 @@ impl App {
     /// too: it then shows collapsed when the suppression ends) and ends a pick.
     pub(super) fn on_collapse_tick(&mut self) {
         let now = (self.now)();
-        let remaining = self.collapse.remaining(now);
+        let delay = self.settings.display.collapse.secs();
+        let remaining = self.collapse.remaining(now, delay);
+        let due = self.collapse.due(now, delay);
         let Some(feed) = self.feed.as_mut() else {
             return;
         };
-        if let (Some(left), false) = (remaining, self.collapse.due(now)) {
-            // Allowed: `left` is below the 0.4 s delay, a few hundred ms.
+        if let (Some(left), false) = (remaining, due) {
+            // Allowed: `left` is below the delay, at most 5 s.
             #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
             let ms = (left * 1000.0).ceil().max(1.0) as u32;
             feed.timers().set(COLLAPSE_TIMER, ms);
             return;
         }
         feed.timers().kill(COLLAPSE_TIMER);
-        if remaining.is_none() {
+        let Some(left_at) = self.collapse.leave_at else {
             return;
-        }
+        };
+        self.log.line(&format!(
+            "collapse: after {:.0} ms (delay {} ms)",
+            (now - left_at) * 1000.0,
+            self.collapse_ms()
+        ));
         self.collapse.enter();
         self.collapse_now();
     }
