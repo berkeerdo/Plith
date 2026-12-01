@@ -22,10 +22,10 @@ impl App {
 
     /// A click at `(x, y)` island DIP: expands a collapsed island, runs the action of the page
     /// target under it, or does nothing on empty page space. A click queued before the window
-    /// went away is dropped: it never opens the island over a game.
+    /// went away, or one that reaches a hint, is dropped: it never opens the island over a game.
     pub(super) fn on_click(&mut self, x: f64, y: f64) {
         self.forget_wagon_press();
-        if self.away {
+        if self.input_blocked() {
             return;
         }
         let expanded = self.mailbox.latest().scene.expanded;
@@ -135,8 +135,11 @@ impl App {
 
     /// The pointer moved inside the island shape. A shown collapsed island restarts a finished
     /// title scroll. An open island showing the welcome view reads the hour under the pointer
-    /// as the probe. No timer, no hover-open.
+    /// as the probe. No timer, no hover-open. Nothing while away or while a hint shows.
     pub(super) fn on_move(&mut self, x: f64, y: f64) {
+        if self.input_blocked() {
+            return;
+        }
         let scene = self.mailbox.latest().scene;
         if !scene.expanded {
             if let (false, Some(feed)) = (scene.suppression.any(), self.feed.as_mut()) {

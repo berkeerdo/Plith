@@ -18,7 +18,7 @@ mod topmost;
 mod tray;
 pub mod window;
 
-pub use away::AwayHandle;
+pub use away::{AwayHandle, CLICK_THROUGH_LAYERED};
 pub use drag_out::{DragOutReport, start as start_drag_out};
 pub use foreground::{ForegroundFacts, ForegroundHandle, exe_name, quns_now};
 pub use known_games::KnownGames;

@@ -9,9 +9,11 @@ use crate::topmost;
 use crate::window::state::Inner;
 use crate::window::{Shell, ShellEvent};
 use std::rc::{Rc, Weak};
+use windows::Win32::Foundation::COLORREF;
 use windows::Win32::UI::WindowsAndMessaging::{
-    GWL_EXSTYLE, GetWindowLongPtrW, KillTimer, SW_HIDE, SW_SHOWNOACTIVATE, SetTimer,
-    SetWindowLongPtrW, ShowWindow, WS_EX_TRANSPARENT,
+    GWL_EXSTYLE, GetWindowLongPtrW, KillTimer, LWA_ALPHA, SW_HIDE, SW_SHOWNOACTIVATE,
+    SetLayeredWindowAttributes, SetTimer, SetWindowLongPtrW, ShowWindow, WS_EX_LAYERED,
+    WS_EX_TRANSPARENT,
 };
 
 #[cfg(test)]
@@ -116,10 +118,22 @@ impl Away {
     }
 }
 
-/// `ex` (an extended window style) with `WS_EX_TRANSPARENT` set or cleared.
-pub(crate) fn with_click_through(ex: isize, on: bool) -> isize {
-    let bit = isize::try_from(WS_EX_TRANSPARENT.0).unwrap_or(0);
-    if on { ex | bit } else { ex & !bit }
+/// Whether the hint's click-through also makes the window layered. A top-level window is
+/// skipped by mouse hit testing only when it is `WS_EX_LAYERED | WS_EX_TRANSPARENT`;
+/// `WS_EX_TRANSPARENT` alone still takes the click. The DirectComposition docs allow a layered
+/// target window but say nothing about one that is also `WS_EX_NOREDIRECTIONBITMAP`: if the
+/// console shows the hint vanishing while it is up, switch this off.
+pub const CLICK_THROUGH_LAYERED: bool = true;
+
+/// `ex` (an extended window style) with the click-through bits set or cleared:
+/// `WS_EX_TRANSPARENT`, plus `WS_EX_LAYERED` when `layered`.
+pub(crate) fn with_click_through(ex: isize, on: bool, layered: bool) -> isize {
+    let mut bits = WS_EX_TRANSPARENT.0;
+    if layered {
+        bits |= WS_EX_LAYERED.0;
+    }
+    let bits = isize::try_from(bits).unwrap_or(0);
+    if on { ex | bits } else { ex & !bits }
 }
 
 /// The painted frame count of the newest posted frame, 0 before the first.
@@ -190,16 +204,24 @@ pub(crate) fn on_timer(inner: &Inner) {
     });
 }
 
-/// Lets clicks pass through the window (`WS_EX_TRANSPARENT`) or takes them again.
+/// Lets clicks pass through the window (`WS_EX_TRANSPARENT`, layered when
+/// [`CLICK_THROUGH_LAYERED`]) or takes them again.
 pub(crate) fn set_click_through(inner: &Inner, on: bool) {
     let hwnd = hwnd_of(inner.visual.get());
     // SAFETY: `hwnd` is the visual window of this thread; reading its style reads no memory of
     // ours.
     let ex = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) };
-    let next = with_click_through(ex, on);
-    if next != ex {
-        // SAFETY: same window; only the transparent bit of its extended style changes.
-        let _ = unsafe { SetWindowLongPtrW(hwnd, GWL_EXSTYLE, next) };
+    let next = with_click_through(ex, on, CLICK_THROUGH_LAYERED);
+    if next == ex {
+        return;
+    }
+    // SAFETY: same window; only the click-through bits of its extended style change.
+    let _ = unsafe { SetWindowLongPtrW(hwnd, GWL_EXSTYLE, next) };
+    if on && CLICK_THROUGH_LAYERED {
+        // A window that just became layered shows nothing until a layered call ran; full
+        // opacity keeps the composition content as it was.
+        // SAFETY: same window, now layered; the call reads only its arguments.
+        let _ = unsafe { SetLayeredWindowAttributes(hwnd, COLORREF(0), 255, LWA_ALPHA) };
     }
 }
 

@@ -52,6 +52,18 @@ fn the_hint_timer_ends_a_hint_in_a_game_and_clears_the_line() {
 }
 
 #[test]
+fn click_on_the_hint_never_expands() {
+    let (mut rig, _) = windowed("hint-click");
+    let island = rig.app.presence.presence.on_toggled("doom.exe", true);
+    rig.app.apply_island(&island);
+    assert!(matches!(rig.app.island_now(), Island::Hint(_)));
+    rig.app.on_event(ShellEvent::Move { x: 5.0, y: 296.0 });
+    rig.app.on_event(ShellEvent::Click { x: 5.0, y: 296.0 });
+    assert!(!rig.app.mailbox.latest().scene.expanded);
+    assert!(matches!(rig.app.island_now(), Island::Hint(_)));
+}
+
+#[test]
 fn the_hint_timer_ends_a_hint_on_the_desktop_and_clears_the_line() {
     let (mut rig, window) = windowed("hint-timer-desktop");
     let island = rig.app.presence.presence.on_toggled("doom.exe", false);

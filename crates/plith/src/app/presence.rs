@@ -7,7 +7,7 @@ use plith_core::hotkey::HotkeyId;
 use plith_core::lang::Lang;
 use plith_core::presence::{Hint, Island, Presence, hint_fits, hint_line};
 use plith_core::situation::Situation;
-use plith_shell::AwayHandle;
+use plith_shell::{AwayHandle, CLICK_THROUGH_LAYERED};
 use plith_shell::hotkeys::{Bound, key_label};
 
 /// Hides and shows the island window. A trait so tests can use a fake.
@@ -154,6 +154,12 @@ impl App {
         }
     }
 
+    /// Clicks and hover do nothing: the window is away, or it shows only a hint, whose clicks
+    /// belong to the window below.
+    pub(super) fn input_blocked(&self) -> bool {
+        self.away || matches!(self.presence.presence.island(), Island::Hint(_))
+    }
+
     /// The island presence last answered.
     #[cfg(test)]
     pub(super) fn island_now(&self) -> &Island {
@@ -188,10 +194,17 @@ impl App {
         self.log
             .line(&format!("presence: {} -> {}", name(&was), name(island)));
         let through = matches!(island, Island::Hint(_));
-        if through != matches!(was, Island::Hint(_))
-            && let Some(window) = &self.presence.window
-        {
-            window.set_click_through(through);
+        if through != matches!(was, Island::Hint(_)) {
+            if through {
+                self.log.line(if CLICK_THROUGH_LAYERED {
+                    "hint: click-through layered"
+                } else {
+                    "hint: click-through transparent"
+                });
+            }
+            if let Some(window) = &self.presence.window {
+                window.set_click_through(through);
+            }
         }
         let away = matches!(island, Island::Away);
         if away == self.away {

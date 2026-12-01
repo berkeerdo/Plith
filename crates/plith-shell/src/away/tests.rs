@@ -81,9 +81,18 @@ fn click_through_sets_and_clears_only_the_transparent_bit() {
     )
     .unwrap();
     let bit = isize::try_from(WS_EX_TRANSPARENT.0).unwrap();
-    let on = with_click_through(base, true);
+    let on = with_click_through(base, true, false);
     assert_eq!(on, base | bit);
-    assert_eq!(with_click_through(on, true), on, "idempotent");
-    assert_eq!(with_click_through(on, false), base);
-    assert_eq!(with_click_through(base, false), base);
+    assert_eq!(with_click_through(on, true, false), on, "idempotent");
+    assert_eq!(with_click_through(on, false, false), base);
+    assert_eq!(with_click_through(base, false, false), base);
+}
+
+#[test]
+fn layered_click_through_sets_and_clears_both_bits() {
+    let base = isize::try_from((WS_EX_TOPMOST | WS_EX_NOREDIRECTIONBITMAP).0).unwrap();
+    let both = isize::try_from((WS_EX_TRANSPARENT | WS_EX_LAYERED).0).unwrap();
+    let on = with_click_through(base, true, true);
+    assert_eq!(on, base | both);
+    assert_eq!(with_click_through(on, false, true), base);
 }
