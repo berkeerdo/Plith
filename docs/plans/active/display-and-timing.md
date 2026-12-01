@@ -76,17 +76,17 @@ carries `Prefs` to the UIAccess helper, which resolves the path itself.
     `fn resolve(stored: &str, entries: &[MonitorEntry]) -> Resolved` (empty -> Primary; match by
     path, case-insensitive ASCII; none -> Gone).
 
-- [ ] **Step 1: Write the failing tests**: `delays_round_trip_through_the_file`,
+- [x] **Step 1: Write the failing tests**: `delays_round_trip_through_the_file`,
   `off_list_values_snap_on_read` (nearest by distance, ties go up: collapse `700 -> S1`,
   `450 -> Ms400`, `-5 -> Ms400`; hold `2400 -> S3`, `99999 -> S5`), `defaults_write_no_display_lines_change`
   (a default `Settings` serializes the four keys with defaults), `a_gone_monitor_keeps_its_path_and_falls_back`
   (`resolve("\\\\?\\DISPLAY#X", &[])` is `Gone`, the path stays in `DisplayPrefs` after a
   round trip), `same_names_are_numbered` (`["DELL", "DELL", ""]` -> `["DELL", "DELL 2", "Ekran 3"]`),
   `each_change_reports_its_effect` (the three `SettingChange` variants give the flags above).
-- [ ] **Step 2:** Run `cargo test -p plith-core display` and `monitor_choice`: FAIL (missing items).
-- [ ] **Step 3:** Implement as in Interfaces.
-- [ ] **Step 4:** Run `cargo test -p plith-core`: PASS.
-- [ ] **Step 5:** `node scripts/structure-check.mjs`: 0 violations. Commit
+- [x] **Step 2:** Run `cargo test -p plith-core display` and `monitor_choice`: FAIL (missing items).
+- [x] **Step 3:** Implement as in Interfaces.
+- [x] **Step 4:** Run `cargo test -p plith-core`: PASS.
+- [x] **Step 5:** `node scripts/structure-check.mjs`: 0 violations. Commit
   `feat(core): display and timing settings`.
 
 ### Task 2: Collapse delay from the setting
@@ -101,15 +101,15 @@ carries `Prefs` to the UIAccess helper, which resolves the path itself.
   `CollapseTimer::due(&self, now_s: f64, delay_s: f64) -> bool`; `COLLAPSE_DELAY_S` stays as the
   default; `App::collapse_ms(&self) -> u32` replaces `COLLAPSE_MS`.
 
-- [ ] **Step 1: Tests:** existing tests pass `COLLAPSE_DELAY_S`; new `a_five_second_delay_waits_five_seconds`
+- [x] **Step 1: Tests:** existing tests pass `COLLAPSE_DELAY_S`; new `a_five_second_delay_waits_five_seconds`
   (`leave(1.0)`, `due(5.9, 5.0)` false, `due(6.0, 5.0)` true, `remaining(3.0, 5.0) == Some(3.0)`)
   and `a_changed_delay_applies_to_the_next_leave` (in `plith/src/app/input` tests if a harness
   exists there, else core: the remaining time is computed from the delay passed at the tick, and
   a tick after `due` returns no second fire).
-- [ ] **Step 2:** FAIL (arity). **Step 3:** Implement; the timer arm and the re-arm both use
+- [x] **Step 2:** FAIL (arity). **Step 3:** Implement; the timer arm and the re-arm both use
   `collapse_ms()`; fix the stale "0.4 s" comment at `:174`. The demo driver gets a verb `leave`
   that runs `on_leave` exactly as a pointer leave does (needed to time each delay without the mouse).
-- [ ] **Step 4:** `cargo test -p plith-core -p plith`: PASS. **Step 5:** Commit
+- [x] **Step 4:** `cargo test -p plith-core -p plith`: PASS. **Step 5:** Commit
   `feat(input): collapse delay from settings`.
 
 ### Task 3: Protocol v3 with `Prefs`
@@ -127,15 +127,15 @@ carries `Prefs` to the UIAccess helper, which resolves the path itself.
   stored in its own cell (not the latest-wins slot), written once now and again after every
   admitted `Hello`.
 
-- [ ] **Step 1: Tests:** `prefs_round_trips` (empty path and a 128-character path),
+- [x] **Step 1: Tests:** `prefs_round_trips` (empty path and a 128-character path),
   `prefs_wire_bytes_are_exact`, `a_version_2_frame_is_rejected` (fatal), `a_256_byte_path_is_refused`
   (encode error), `a_level_after_prefs_does_not_drop_it` and `prefs_survive_a_reconnect`
   (integration, new file: server sees `Hello`, `Prefs`; drop the server, start a new one, it sees
   `Hello`, `Prefs` again). Re-read `tests/pipe.rs:424` for a hard-coded version byte.
-- [ ] **Step 2:** FAIL. **Step 3:** Implement. `describe` in `plith-osd/src/app.rs:192` and
+- [x] **Step 2:** FAIL. **Step 3:** Implement. `describe` in `plith-osd/src/app.rs:192` and
   `OsdModel::apply` stop compiling: add a log-only arm now, behaviour in Task 5.
-- [ ] **Step 4:** `cargo test -p plith-ipc`: PASS; `cargo build --workspace` green.
-- [ ] **Step 5:** ADR `docs/decisions/0026-protocol-v3-and-monitor-identity.md`
+- [x] **Step 4:** `cargo test -p plith-ipc`: PASS; `cargo build --workspace` green.
+- [x] **Step 5:** ADR `docs/decisions/0026-protocol-v3-and-monitor-identity.md`
   (Prefs, the 272 bound, device path as identity, v2 helpers refused, setup ships both).
   Commit `feat(ipc): protocol v3 with prefs`.
 
@@ -156,13 +156,13 @@ carries `Prefs` to the UIAccess helper, which resolves the path itself.
   pair lists the target once); `monitor_for(path: &str) -> (MonitorInfo, Resolved)` (primary on
   `Primary`, `Gone`, any API failure and in an RDP session); `is_remote_session()` moves too.
 
-- [ ] **Step 1: Tests:** pure seams only (the dedupe of cloned targets as a function over plain
+- [x] **Step 1: Tests:** pure seams only (the dedupe of cloned targets as a function over plain
   records; a UTF-16 name to `String` helper with an unterminated buffer). Windows calls are
   covered by the example run.
-- [ ] **Step 2-4:** FAIL, implement, PASS. Then run `cargo run -p plith-monitor --example list_monitors`
+- [x] **Step 2-4:** FAIL, implement, PASS. Then run `cargo run -p plith-monitor --example list_monitors`
   on this PC: expect one entry, primary, GDI `\\.\DISPLAY2`, a `\\?\DISPLAY#...` path, 2560x1440.
   Paste the output into the task notes.
-- [ ] **Step 5:** `cargo clippy --workspace --all-targets -- -D warnings` (heavy-run). Commit
+- [x] **Step 5:** `cargo clippy --workspace --all-targets -- -D warnings` (heavy-run). Commit
   `feat(monitor): monitor list and resolver`.
 
 ### Task 5: The island and the helper follow the choice
@@ -212,12 +212,12 @@ carries `Prefs` to the UIAccess helper, which resolves the path itself.
   number with the language's decimal separator (`0,4` everywhere except en `0.4`) plus the unit.
 - Gone entry: `<name> (<OutputAbsent>)`, as the pin row.
 
-- [ ] **Step 1: Tests:** row tests next to the pin row tests: `display_row_lists_primary_first`,
+- [x] **Step 1: Tests:** row tests next to the pin row tests: `display_row_lists_primary_first`,
   `a_gone_monitor_shows_absent`, `collapse_row_selects_the_saved_delay`, `osd_hold_row_has_three`;
   the existing `every_sheet_text_in_every_language`, `turkish_copy_exact` (add the Turkish lines),
   `captions_are_upper`, and the fit budget cover the copy.
-- [ ] **Step 2-4:** FAIL, implement, PASS.
-- [ ] **Step 5:** Offscreen render of the General and Osd sections at 1x and 2x (the existing
+- [x] **Step 2-4:** FAIL, implement, PASS.
+- [x] **Step 5:** Offscreen render of the General and Osd sections at 1x and 2x (the existing
   sheet render example); inspect: no clipping, the 6-row General ends above `SHEET_H`. Commit
   `feat(settings): display, collapse and hold rows`.
 

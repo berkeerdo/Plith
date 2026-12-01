@@ -31,6 +31,32 @@ fn turkish_copy_exact() {
 }
 
 #[test]
+fn turkish_display_and_timing_copy_exact() {
+    let tr = |t| sheet_text(t, Lang::Tr);
+    assert_eq!(tr(SheetText::RowDisplay), "Ekran");
+    assert_eq!(tr(SheetText::SubDisplay), "Ada ve OSD bu ekranda");
+    assert_eq!(tr(SheetText::WordPrimaryDisplay), "Birincil ekran");
+    assert_eq!(tr(SheetText::WordDisplayN), "Ekran");
+    assert_eq!(tr(SheetText::RowCollapse), "Kapanma");
+    assert_eq!(
+        tr(SheetText::SubCollapse),
+        "\u{130}mle\u{e7} ayr\u{131}l\u{131}nca bekleme"
+    );
+    assert_eq!(tr(SheetText::RowOsdHold), "Ekranda kalma");
+    assert_eq!(tr(SheetText::SubOsdHold), "De\u{11f}i\u{15f}iklikten sonra");
+    assert_eq!(tr(SheetText::UnitSeconds), "SN");
+}
+
+#[test]
+fn seconds_use_the_language_decimal_separator() {
+    assert_eq!(seconds_label(400, Lang::Tr), "0,4 SN");
+    assert_eq!(seconds_label(400, Lang::En), "0.4 S");
+    assert_eq!(seconds_label(1500, Lang::De), "1,5 S");
+    assert_eq!(seconds_label(1000, Lang::Tr), "1 SN");
+    assert_eq!(seconds_label(5000, Lang::Pl), "5 S");
+}
+
+#[test]
 fn captions_are_upper() {
     for lang in Lang::ALL {
         for t in SheetText::ALL {

@@ -49,6 +49,7 @@ pub(super) fn facts_in(lang: Lang) -> SheetFacts {
         update: UpdateRow::Current,
         themes: theme_cards(),
         outputs: Vec::new(),
+        monitors: Vec::new(),
         bound: HotkeyId::ALL.map(|id| (id, BoundRow::Unbound)),
         labels: Default::default(),
     }
@@ -94,6 +95,21 @@ pub(super) fn target_for<'a>(targets: &'a [SheetTarget], action: &SheetAction) -
         .iter()
         .find(|t| &t.action == action)
         .unwrap_or_else(|| panic!("no target for {action:?}"))
+}
+
+/// Whether the choice word `text` is drawn selected: an ink cell under its centre.
+pub(super) fn selected_word(list: &DisplayList, text: &str) -> bool {
+    let Some(word) = list.nodes.iter().find_map(|n| match n {
+        Node::Text { rect, text: t, .. } if &**t == text => Some(*rect),
+        _ => None,
+    }) else {
+        return false;
+    };
+    let (x, y) = (word.x + word.w / 2.0, word.y + word.h / 2.0);
+    list.nodes.iter().any(|n| {
+        matches!(n, Node::Fill { rect, ink: Ink::Ink, .. }
+            if rect.x <= x && x <= rect.x + rect.w && rect.y <= y && y <= rect.y + rect.h)
+    })
 }
 
 fn center(t: &SheetTarget) -> (f64, f64) {

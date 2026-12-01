@@ -3,7 +3,7 @@
 //! Row labels are set in `Name`, sub lines and notes in `Body` (mixed case, never upper-cased),
 //! captions and choice words in `Label`.
 
-use super::{SheetText, fill, sheet_text};
+use super::{SheetText, fill, seconds_label, sheet_text};
 use crate::draw::TextStyle;
 use crate::lang::fit::{Budget, Place};
 use crate::lang::{Lang, Text, text};
@@ -184,6 +184,7 @@ pub fn places(lang: Lang) -> Vec<Place> {
     ] {
         out.push(place(id, lang, TextStyle::Body, LINE_W));
     }
+    out.extend(display_places(lang));
     out.extend(keys_places(lang));
     out.extend(output_places(lang));
     out.extend(look_places(lang));
@@ -211,10 +212,40 @@ pub fn places(lang: Lang) -> Vec<Place> {
 /// longer; the text trims it at the chevron.
 fn output_places(lang: Lang) -> Vec<Place> {
     use SheetText as S;
-    [S::OutputDefault, S::OutputAbsent, S::OutputSaved]
+    [
+        S::OutputDefault,
+        S::OutputAbsent,
+        S::OutputSaved,
+        S::WordPrimaryDisplay,
+        S::WordDisplayN,
+    ]
+    .into_iter()
+    .map(|id| place(id, lang, TextStyle::Name, BOX_NAME_W))
+    .collect()
+}
+
+/// The strings of the Ekran, Kapanma and Ekranda kalma rows: labels, sub lines and the delay
+/// choice words as the code builds them.
+fn display_places(lang: Lang) -> Vec<Place> {
+    use SheetText as S;
+    let mut out: Vec<Place> = [S::RowDisplay, S::RowCollapse, S::RowOsdHold]
         .into_iter()
-        .map(|id| place(id, lang, TextStyle::Name, BOX_NAME_W))
-        .collect()
+        .map(|id| place(id, lang, TextStyle::Name, LABEL_W))
+        .collect();
+    for id in [S::SubDisplay, S::SubCollapse, S::SubOsdHold] {
+        out.push(place(id, lang, TextStyle::Body, LINE_W));
+    }
+    out.extend(
+        [400, 1000, 1500, 2000, 3000, 5000]
+            .into_iter()
+            .map(|ms| Place {
+                name: format!("sheet seconds {ms}"),
+                text: seconds_label(ms, lang),
+                style: TextStyle::Label,
+                budget: Budget::Dip(WORD_W),
+            }),
+    );
+    out
 }
 
 /// The strings of the shortcuts section: the sidebar name and heading, row labels, the line and

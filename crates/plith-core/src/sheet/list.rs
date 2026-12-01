@@ -168,6 +168,9 @@ fn is_pick(facts: &SheetFacts, action: &SheetAction) -> bool {
     match action {
         SheetAction::Change(SettingChange::Lang(l)) => *l == facts.settings.lang,
         SheetAction::Change(c @ SettingChange::Pin { .. }) => super::pin_row::selected(facts, c),
+        SheetAction::Change(c @ SettingChange::Monitor { .. }) => {
+            super::display_row::selected(facts, c)
+        }
         _ => false,
     }
 }

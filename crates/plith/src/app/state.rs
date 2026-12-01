@@ -251,6 +251,8 @@ impl App {
         let crossed = two_x(self.scale) != two_x(display.layout.scale);
         self.scale = display.layout.scale;
         self.sheet_follows(display.monitor);
+        // The display row lists the monitors again (one was plugged in or out).
+        self.refresh_sheet();
         if let Some(relayout) = &self.relayout {
             relayout.relayout(display);
         }

@@ -391,6 +391,10 @@ impl App {
             update: self.update_row(),
             themes: self.theme_cards(lang),
             outputs: self.output_rows(),
+            monitors: plith_shell::list_monitors()
+                .into_iter()
+                .map(|listed| listed.entry)
+                .collect(),
             bound: self.bound().map(|(id, bound)| (id, bound_row(bound))),
             labels: HotkeyId::ALL.map(|id| self.key_label(id)),
         }
