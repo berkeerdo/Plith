@@ -1,10 +1,14 @@
 //! The app side of presence: feeds the situation and the summon hotkey to `Presence` and
 //! applies the island it answers to the window and to `Suppression.away`.
 
+use super::idle_wiring::language_of;
 use super::state::App;
-use plith_core::presence::{Island, Presence};
+use plith_core::hotkey::HotkeyId;
+use plith_core::lang::Lang;
+use plith_core::presence::{Hint, Island, Presence, hint_fits, hint_line};
 use plith_core::situation::Situation;
 use plith_shell::AwayHandle;
+use plith_shell::hotkeys::{Bound, key_label};
 
 /// Hides and shows the island window. A trait so tests can use a fake.
 pub trait IslandWindow {
@@ -30,6 +34,8 @@ pub(super) struct PresenceHost {
     presence: Presence,
     window: Option<Box<dyn IslandWindow>>,
     applied: Island,
+    /// The `hint_serial` of the line on the pill; `None` while no line shows.
+    line_serial: Option<u32>,
 }
 
 impl Default for PresenceHost {
@@ -38,6 +44,7 @@ impl Default for PresenceHost {
             presence: Presence::new(),
             window: None,
             applied: Island::Shown,
+            line_serial: None,
         }
     }
 }
@@ -68,9 +75,71 @@ impl App {
 
     /// The situation was measured again (the same one twice changes nothing).
     pub(super) fn presence_situation(&mut self, situation: &Situation) {
-        // Ruling R3: no hint until the hint UI exists.
-        let island = self.presence.presence.on_situation(situation, false);
+        let can_hint = self.open_hint().is_some_and(|line| hint_fits(&line));
+        let island = self.presence.presence.on_situation(situation, can_hint);
         self.apply_island(&island);
+    }
+
+    /// The interface language the hint lines are written in.
+    fn hint_lang(&self) -> Lang {
+        self.feed
+            .as_ref()
+            .map_or_else(|| language_of(&self.settings), super::feed::Feed::lang)
+    }
+
+    /// The open hint line, only when the summon hotkey is registered: a hint that names a key
+    /// that does nothing would lie.
+    fn open_hint(&self) -> Option<String> {
+        let ok = self
+            .bound()
+            .iter()
+            .any(|&(id, bound)| id == HotkeyId::Summon && bound == Bound::Ok);
+        let key = self
+            .settings
+            .parity
+            .hotkey(HotkeyId::Summon)
+            .filter(|_| ok)?;
+        Some(hint_line(&Hint::Open, &key_label(key), self.hint_lang()))
+    }
+
+    /// The line of `hint` for the pill.
+    fn hint_text(&self, hint: &Hint) -> String {
+        let keys = self
+            .settings
+            .parity
+            .hotkey(HotkeyId::Summon)
+            .map(key_label)
+            .unwrap_or_default();
+        hint_line(hint, &keys, self.hint_lang())
+    }
+
+    /// The hint timer fired: the hint ends and the island settles.
+    pub(super) fn on_hint_tick(&mut self) {
+        let island = self.presence.presence.on_hint_timeout();
+        self.apply_island(&island);
+    }
+
+    /// Puts the hint line on the pill when a hint was entered (a hint replacing a hint, or the
+    /// same one again, counts through the serial) and takes it off when the island left it.
+    fn sync_hint(&mut self, island: &Island) {
+        let serial = self.presence.presence.hint_serial();
+        match island {
+            Island::Hint(hint) if self.presence.line_serial != Some(serial) => {
+                self.presence.line_serial = Some(serial);
+                let line = self.hint_text(hint);
+                self.log.line(&format!("presence: hint {line}"));
+                if let Some(feed) = &mut self.feed {
+                    feed.set_hint(Some(line), &self.mailbox);
+                }
+            }
+            Island::Hint(_) => {}
+            _ if self.presence.line_serial.take().is_some() => {
+                if let Some(feed) = &mut self.feed {
+                    feed.set_hint(None, &self.mailbox);
+                }
+            }
+            _ => {}
+        }
     }
 
     /// The summon hotkey: `false` when the island cannot show (exclusive fullscreen).
@@ -93,6 +162,7 @@ impl App {
     /// click-through only for a hint. The window hears first, so a show waits for a frame drawn
     /// after the scene below is published.
     pub(super) fn apply_island(&mut self, island: &Island) {
+        self.sync_hint(island);
         if *island == self.presence.applied {
             return;
         }

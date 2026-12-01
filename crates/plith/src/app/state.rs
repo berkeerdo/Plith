@@ -1,6 +1,7 @@
 //! The UI-thread state of the app: one [`App`] reached by the shell handler and the panic hook.
 
 use super::feed::drag::DRAG_TIMER;
+use super::feed::hint::HINT_TIMER;
 use super::feed::{COLLAPSE_TIMER, Feed};
 use super::hotkeys::ParityHost;
 use super::input::drag::ActiveDrag;
@@ -321,6 +322,7 @@ impl App {
             ShellEvent::Leave => self.on_leave(),
             ShellEvent::Timer(COLLAPSE_TIMER) => self.on_collapse_tick(),
             ShellEvent::Timer(SHELF_TIMER) => self.on_shelf_tick(),
+            ShellEvent::Timer(HINT_TIMER) => self.on_hint_tick(),
             ShellEvent::DragEnter {
                 x,
                 y,

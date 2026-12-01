@@ -23,6 +23,7 @@ fn facts() -> IdleFacts {
         }),
         lang: Lang::Tr,
         scroll_start: None,
+        hint: None,
     }
 }
 
@@ -416,4 +417,29 @@ fn long_title_without_start_is_plain_text() {
         (t[1].1.as_str(), t[1].4, t[1].5),
         (LONG_TITLE, Align::End, Trim::End)
     );
+}
+
+#[test]
+fn hint_replaces_look_and_uses_rest() {
+    let mut f = facts();
+    f.hint = Some("OPEN WITH CTRL+B".into());
+    for look in IdleLook::ALL {
+        let list = idle_pill(look, &f);
+        assert_eq!(
+            list.size,
+            (shapes::REST.width, shapes::REST.height),
+            "{look:?}"
+        );
+        assert_eq!(list.nodes.len(), 1, "{look:?}");
+        match &list.nodes[0] {
+            Node::Text { text, align, .. } => {
+                assert_eq!(&**text, "OPEN WITH CTRL+B");
+                assert_eq!(*align, Align::Center);
+            }
+            other => panic!("{look:?}: not a text node: {other:?}"),
+        }
+    }
+    assert_eq!(rest_shape_for(IdleLook::Hidden, true), shapes::REST);
+    assert_eq!(rest_shape_for(IdleLook::Hidden, false), shapes::REST_HIDDEN);
+    assert_eq!(rest_shape_for(IdleLook::Karot, true), shapes::REST);
 }

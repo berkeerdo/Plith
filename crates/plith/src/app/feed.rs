@@ -3,6 +3,7 @@
 //! time and the seek are live nodes, so no timer rebuilds the media page.
 
 pub mod drag;
+pub mod hint;
 mod idle;
 mod osd;
 mod settings;
@@ -275,6 +276,10 @@ impl Feed {
     /// collapsed or suppressed it); that tick syncs the timers itself, so a lost wake cannot
     /// leave them running. Open, the tick refreshes the pages; collapsed, it moves the pill.
     pub fn on_timer(&mut self, id: usize, mailbox: &SceneMailbox) {
+        if id == hint::HINT_TIMER {
+            self.on_hint_timer(mailbox);
+            return;
+        }
         let scene = mailbox.latest().scene;
         if !self.want(&scene).clock {
             self.sync_timers(mailbox);

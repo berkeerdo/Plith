@@ -6,7 +6,7 @@
 //! the room the layout leaves, else the width of the Turkish string the R4 renders proved.
 
 use super::{
-    Lang, Text, date_short, device_kind, files, percent, setup, sheet, sky_word, songs, text,
+    Lang, Text, date_short, device_kind, files, fill, percent, setup, sheet, sky_word, songs, text,
 };
 use crate::draw::TextStyle;
 use crate::pages::audio::{
@@ -23,6 +23,8 @@ use crate::weather::Sky;
 /// The OSD value slot (`plith-osd`, `VALUE_LEFT` 236 to the 284 edge). A test in `plith-osd`
 /// (`paint/tests.rs`) asserts its slot equals this.
 pub const OSD_VALUE_W: f64 = 48.0;
+/// The hint line on the pill: the text box of the resting pill, edge to edge of its padding.
+const HINT_W: f64 = 184.0;
 /// The welcome date line box.
 const DATE_W: f64 = 140.0;
 
@@ -269,6 +271,20 @@ fn pill_places(lang: Lang) -> Vec<Place> {
             Budget::Dip(VALUE_BOX_W),
         ),
     ];
+    // The hint line, with a typical key label and a short game name; a longer name is cut by
+    // `presence::hint_line`, a key label that does not fit skips the open hint.
+    for (name, id, key, sample) in [
+        ("pill hint open", Text::OpenWith, "keys", "CTRL+ALT+B"),
+        ("pill hint game on", Text::GameOn, "name", "DOOM"),
+        ("pill hint game off", Text::GameOff, "name", "DOOM"),
+    ] {
+        out.push(place(
+            name,
+            fill(text(id, lang), key, sample),
+            value,
+            Budget::Dip(HINT_W),
+        ));
+    }
     for kind in KINDS {
         let words = device_kind(kind, lang);
         if let Some(s) = sound_words(Some(100), false, words, off, lang) {

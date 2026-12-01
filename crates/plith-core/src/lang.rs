@@ -19,6 +19,7 @@ pub mod sheet;
 mod tr;
 
 pub use count::{files, percent, songs};
+pub use sheet::fill;
 
 #[cfg(test)]
 mod tests;
@@ -170,11 +171,17 @@ pub enum Text {
     ShelfFolder,
     /// The type tag of a file with no extension on a shelf wagon.
     ShelfFile,
+    /// The game hint: how to open the island. `{keys}` is filled by code.
+    OpenWith,
+    /// The game hint: `{name}` joined the game list.
+    GameOn,
+    /// The game hint: `{name}` left the game list.
+    GameOff,
 }
 
 impl Text {
     /// Every variant, for exhaustive checks.
-    pub const ALL: [Text; 47] = [
+    pub const ALL: [Text; 50] = [
         Text::LookKarot,
         Text::LookClock,
         Text::LookPlaying,
@@ -222,6 +229,9 @@ impl Text {
         Text::ShelfFooter,
         Text::ShelfFolder,
         Text::ShelfFile,
+        Text::OpenWith,
+        Text::GameOn,
+        Text::GameOff,
     ];
 }
 

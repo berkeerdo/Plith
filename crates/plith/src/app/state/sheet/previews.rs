@@ -11,6 +11,7 @@ use std::sync::Arc;
 pub(super) fn static_previews(facts: &IdleFacts, weather: bool) -> [Arc<DisplayList>; 6] {
     let still = IdleFacts {
         scroll_start: None,
+        hint: None,
         ..facts.clone()
     };
     IdleLook::ALL.map(|look| Arc::new(preview_pill(look, &still, weather)))

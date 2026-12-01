@@ -172,5 +172,14 @@ pub fn hint_fits(text: &str) -> bool {
     text.chars().count() as f32 * HINT_GLYPH_PX <= HINT_BOX_PX
 }
 
+/// How many characters fit the pill's text box.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // a small positive ratio
+fn hint_max_chars() -> usize {
+    (HINT_BOX_PX / HINT_GLYPH_PX).floor() as usize
+}
+
+mod line;
+pub use line::hint_line;
+
 #[cfg(test)]
 mod tests;

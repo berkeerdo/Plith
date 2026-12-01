@@ -16,6 +16,7 @@ use crate::shapes;
 use std::sync::Arc;
 use std::time::SystemTime;
 
+mod hint;
 mod preview;
 mod weather;
 pub use preview::preview_pill;
@@ -40,6 +41,8 @@ pub struct IdleFacts {
     pub lang: Lang,
     /// When the playing title's one-shot scroll began; `None` while none runs.
     pub scroll_start: Option<SystemTime>,
+    /// The game hint line; while it is `Some` it replaces every look for its few seconds.
+    pub hint: Option<String>,
 }
 
 /// Left padding of the time.
@@ -109,6 +112,9 @@ pub fn sound_words(
 /// The display list of the resting pill for `look`.
 #[must_use]
 pub fn idle_pill(look: IdleLook, f: &IdleFacts) -> DisplayList {
+    if let Some(line) = &f.hint {
+        return hint::hint_pill(line);
+    }
     let (w, h) = (shapes::REST.width, shapes::REST.height);
     let y = h / 2.0 - TEXT_H / 2.0;
     let nodes = match look {
@@ -133,7 +139,13 @@ pub fn idle_pill(look: IdleLook, f: &IdleFacts) -> DisplayList {
 /// The island shape the app rests in for `look`.
 #[must_use]
 pub fn rest_shape(look: IdleLook) -> IslandShape {
-    if look == IdleLook::Hidden {
+    rest_shape_for(look, false)
+}
+
+/// The island shape for `look`, or `REST` while a hint line shows (Hidden has no room for it).
+#[must_use]
+pub fn rest_shape_for(look: IdleLook, hint: bool) -> IslandShape {
+    if look == IdleLook::Hidden && !hint {
         shapes::REST_HIDDEN
     } else {
         shapes::REST

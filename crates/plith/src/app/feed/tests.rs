@@ -41,11 +41,19 @@ impl Services for FakeServices {
     fn seek(&mut self, _position: Duration) {}
 }
 
-struct NoTimers;
+/// What the feed asked of its timers: `Some(ms)` for a set, `None` for a kill, in order.
+pub(super) type TimerLog = Rc<RefCell<Vec<(usize, Option<u32>)>>>;
 
-impl Timers for NoTimers {
-    fn set(&self, _id: usize, _ms: u32) {}
-    fn kill(&self, _id: usize) {}
+struct RecTimers(TimerLog);
+
+impl Timers for RecTimers {
+    fn set(&self, id: usize, ms: u32) {
+        self.0.borrow_mut().push((id, Some(ms)));
+    }
+
+    fn kill(&self, id: usize) {
+        self.0.borrow_mut().push((id, None));
+    }
 }
 
 pub(super) fn stamp() -> Stamp {
@@ -66,6 +74,7 @@ pub(super) struct Rig {
     pub(super) facts: Rc<RefCell<Facts>>,
     pub(super) drained: Rc<Cell<Changes>>,
     pub(super) shown: Rc<RefCell<Vec<OsdLevel>>>,
+    pub(super) timers: TimerLog,
 }
 
 pub(super) fn rig() -> Rig {
@@ -75,12 +84,13 @@ pub(super) fn rig() -> Rig {
     let facts = Rc::new(RefCell::new(base));
     let drained = Rc::new(Cell::new(Changes::AUDIO));
     let mailbox = SceneMailbox::new(Scene::default(), Arc::default());
+    let timers = TimerLog::default();
     let mut feed = Feed::new(
         Box::new(FakeServices {
             facts: Rc::clone(&facts),
             drained: Rc::clone(&drained),
         }),
-        Box::new(NoTimers),
+        Box::new(RecTimers(Rc::clone(&timers))),
         Box::new(stamp),
         Lang::Tr,
         &mailbox,
@@ -94,10 +104,11 @@ pub(super) fn rig() -> Rig {
         facts,
         drained,
         shown,
+        timers,
     }
 }
 
-fn set_volume(rig: &Rig, scalar: f32) {
+pub(super) fn set_volume(rig: &Rig, scalar: f32) {
     rig.facts.borrow_mut().audio.attached = Some((scalar, false));
 }
 
@@ -277,7 +288,7 @@ fn the_feed_builds_pages_in_its_language() {
             facts: Rc::clone(&facts),
             drained: Rc::new(Cell::new(Changes::default())),
         }),
-        Box::new(NoTimers),
+        Box::new(RecTimers(TimerLog::default())),
         Box::new(stamp),
         Lang::De,
         &mailbox,

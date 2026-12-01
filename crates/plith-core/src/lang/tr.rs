@@ -59,5 +59,8 @@ pub fn text(t: Text) -> &'static str {
         Text::ShelfFooter => "SÜRÜKLE, BIRAK",
         Text::ShelfFolder => "KLASÖR",
         Text::ShelfFile => "DOSYA",
+        Text::OpenWith => "AÇMAK İÇİN {keys}",
+        Text::GameOn => "{name} OYUN",
+        Text::GameOff => "{name} OYUN DEĞİL",
     }
 }

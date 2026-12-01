@@ -9,13 +9,18 @@ use crate::settings::IdleLook;
 /// (the Karot falls back to the playing title or the sound).
 #[must_use]
 pub fn preview_pill(look: IdleLook, facts: &IdleFacts, weather: bool) -> DisplayList {
+    // A preview shows the look itself, never the hint line that may cover the island.
+    let facts = IdleFacts {
+        hint: None,
+        ..facts.clone()
+    };
     if weather {
-        return idle_pill(look, facts);
+        return idle_pill(look, &facts);
     }
     let dry = IdleFacts {
         turn: None,
         now_sky: None,
-        ..facts.clone()
+        ..facts
     };
     idle_pill(look, &dry)
 }
@@ -41,6 +46,7 @@ mod tests {
             sound: None,
             lang: Lang::Tr,
             scroll_start: None,
+            hint: None,
         }
     }
 

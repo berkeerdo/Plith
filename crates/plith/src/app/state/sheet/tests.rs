@@ -127,6 +127,7 @@ fn long_title_facts(scroll_start: Option<std::time::SystemTime>) -> IdleFacts {
         sound: None,
         lang: Lang::En,
         scroll_start,
+        hint: None,
     }
 }
 
