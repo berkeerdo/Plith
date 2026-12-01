@@ -15,6 +15,7 @@ mod osd_slot;
 mod saver;
 mod sheet_side;
 mod shelf;
+mod situation;
 mod state;
 mod tray_side;
 mod update_side;
@@ -155,6 +156,7 @@ fn run_shell(launch: &Launch, log: &Arc<LogFile>, monitor: &MonitorInfo, display
         Arc::clone(&closing),
     )));
     app.borrow_mut().set_display_scale(display.layout.scale);
+    app.borrow_mut().load_known_games();
     let handler = {
         let app = Rc::clone(&app);
         Box::new(move |event| app.borrow_mut().on_event(event))

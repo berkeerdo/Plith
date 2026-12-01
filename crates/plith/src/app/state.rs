@@ -7,6 +7,7 @@ use super::input::drag::ActiveDrag;
 use super::material_art::{ArtCache, two_x};
 use super::saver::Saver;
 use super::shelf::{SHELF_TIMER, ShelfHost};
+use super::situation::SituationState;
 use super::weather_link::WeatherWiring;
 use super::wire::raised_line;
 use crate::osd::OsdSink;
@@ -127,6 +128,8 @@ pub struct App {
     pub(super) parity: ParityHost,
     /// Moves the island to another monitor (a device path, empty for the primary).
     display_choice: Option<Box<dyn Fn(String)>>,
+    /// The classifier's last facts and the games Windows knows.
+    pub(super) situation: SituationState,
 }
 
 impl App {
@@ -172,6 +175,7 @@ impl App {
             accent_reader: None,
             parity: ParityHost::default(),
             display_choice: None,
+            situation: SituationState::default(),
         }
     }
 
@@ -335,9 +339,11 @@ impl App {
             ShellEvent::Tray(item) => self.on_tray(item),
             ShellEvent::TrayNotice => self.on_tray_notice(),
             ShellEvent::Suppression(suppression) => self.on_suppression(suppression),
-            ShellEvent::Fullscreen(on) => self.on_fullscreen(on),
-            // Task 3 classifies the foreground; until then only the fullscreen flag counts.
-            ShellEvent::Foreground(_) => {}
+            ShellEvent::Fullscreen(on) => {
+                self.on_fullscreen(on);
+                self.situation_fullscreen(on);
+            }
+            ShellEvent::Foreground(facts) => self.situation_foreground(facts),
             ShellEvent::Wake => {
                 self.apply_demo_steps();
                 self.poll_osd();

@@ -5,6 +5,7 @@ use crate::handles::hwnd_of;
 use crate::window::Shell;
 use crate::window::state::Inner;
 use plith_core::situation::Quns;
+use std::time::Instant;
 use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND};
 use windows::Win32::Graphics::Gdi::{
     MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL, MonitorFromWindow,
@@ -38,6 +39,8 @@ pub struct ForegroundFacts {
     pub same_monitor: bool,
     /// The notification state of the user.
     pub quns: Quns,
+    /// Microseconds the shell spent measuring these facts.
+    pub report_us: u32,
 }
 
 /// The lower-case file name of `path` (either slash), or `None` when there is none.
@@ -120,26 +123,24 @@ fn exe_of_window(hwnd: HWND) -> Option<String> {
 
 /// The facts for `foreground` as seen from the island window.
 pub(crate) fn facts_for(inner: &Inner, foreground: HWND) -> ForegroundFacts {
-    let quns = quns_now();
-    if foreground.0.is_null() {
-        return ForegroundFacts {
-            exe: None,
-            same_monitor: false,
-            quns,
-        };
-    }
-    // SAFETY: both calls accept any handle value; a stale one gives no monitor.
-    let (theirs, ours) = unsafe {
-        (
-            MonitorFromWindow(foreground, MONITOR_DEFAULTTONULL),
-            MonitorFromWindow(hwnd_of(inner.visual.get()), MONITOR_DEFAULTTONEAREST),
-        )
+    let started = Instant::now();
+    let mut facts = ForegroundFacts {
+        quns: quns_now(),
+        ..ForegroundFacts::default()
     };
-    ForegroundFacts {
-        exe: exe_of_window(foreground),
-        same_monitor: !theirs.is_invalid() && theirs == ours,
-        quns,
+    if !foreground.0.is_null() {
+        // SAFETY: both calls accept any handle value; a stale one gives no monitor.
+        let (theirs, ours) = unsafe {
+            (
+                MonitorFromWindow(foreground, MONITOR_DEFAULTTONULL),
+                MonitorFromWindow(hwnd_of(inner.visual.get()), MONITOR_DEFAULTTONEAREST),
+            )
+        };
+        facts.exe = exe_of_window(foreground);
+        facts.same_monitor = !theirs.is_invalid() && theirs == ours;
     }
+    facts.report_us = u32::try_from(started.elapsed().as_micros()).unwrap_or(u32::MAX);
+    facts
 }
 
 /// Measures the foreground now and emits it as [`crate::ShellEvent::Foreground`].
