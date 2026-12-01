@@ -1,5 +1,10 @@
 # Display choice and timing settings Implementation Plan
 
+> **Done, merged as `070601f` on 2026-12-01.** A ticked box means the step was taken, not that
+> nothing deviated. Deviations, rulings and deferred minors are in `journal/2026-12.md`; the
+> console record is `quality/2026-12-01-display-and-timing.md`. Task 7 Step 5 (a second
+> monitor) stays open until one is connected.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** The user picks the monitor for the island and the OSD, the collapse delay and the OSD
@@ -236,4 +241,4 @@ carries `Prefs` to the UIAccess helper, which resolves the path itself.
   `docs/quality/2026-12-xx-display-and-timing.md`.
 - [ ] **Step 5:** Owed until a second monitor is connected: the island and the OSD on it, unplug
   and replug, a move without a hitch. Write it in the record and STATUS.
-- [ ] **Step 6:** Ask Berke: merge, push, then 0.4.1 carries it with the Şerit tape.
+- [x] **Step 6:** Ask Berke: merge, push, then 0.4.1 carries it with the Şerit tape.

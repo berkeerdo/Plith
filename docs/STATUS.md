@@ -23,19 +23,20 @@ Updated 2026-12-01. Rewritten, not appended; old content goes to `journal/`.
   layers, tension, feed; Şerit draws flow as punched holes. Checks at merge: 1906 tests, clippy
   all targets, fmt, structure, deps, release build. Rulings B1 to B16 and the review record in
   `journal/2026-11.md`.
-- **Console 2026-11-29** (`quality/2026-11-29-theme-worlds-motion.md`): every world inside the
-  bar (240 fps, 0 to 1 hitches) except one Şerit collapse with 2 (present stall, not repeated in
-  a rerun); idle 1 wake per 60 s. Not done, Berke moved on: live switch between worlds while
-  open, Kablo collapsed pill with a scrolling title, Firn reopen mid-collapse, his look at the
-  openings (nothing tuned). Comps r2 rasters in `docs/design/themes/r2/`; strip art scripts in
-  `docs/design/themes/<id>/make-<id>.ps1`.
+- Theme worlds console 2026-11-29 and its open checks: `journal/2026-12.md` (moved from here).
 - Open: Berke's word on the matte collapsed Halka pill (`make-halka.ps1` writes dropped files).
-- **Şerit tape merged** `41c8426` (2026-12-01): the site's telegraph tape as a 40 DIP edge strip
-  that slides with the floor; console 54 of 54 in the bar inside the lock
-  (`quality/2026-11-30-serit-tape-motion.md`). Demo runs go inside heavy-run from now on.
-- **Order (Berke 2026-11-30):** display and timing (spec
-  `specs/2026-11-30-display-and-timing-design.md`, builder check then plan) -> game mode with the
-  hotkey hint (island-in-context addendum) -> part B picker. 0.4.0 installed here 2026-11-30.
+- **Şerit tape merged** `41c8426` (2026-12-01), console 54 of 54 in the bar
+  (`quality/2026-11-30-serit-tape-motion.md`).
+- **Display and timing merged** `070601f` (2026-12-01, plan `plans/done/display-and-timing.md`):
+  Ekran puts the island and the OSD on a chosen monitor (device path; primary when gone or over
+  RDP), Kapanma 0.4/1/2/5 s, Ekranda kalma 1.5/3/5 s; protocol v3 `Prefs` (ADR 0026), crate
+  `plith-monitor`. 2044 tests, clippy, opus review (Important fixed). Console: every delay and
+  hold within 13 ms, 240 fps, 0 hitches (`quality/2026-12-01-display-and-timing.md`). Installed
+  here from the branch setup. Owed: a second monitor. Rulings and minors: `journal/2026-12.md`.
+- **Order (Berke 2026-11-30):** game mode with the hotkey hint (island-in-context addendum,
+  next) -> part B picker -> 0.4.1 carries Şerit and display and timing.
+- Builds and runs from the tool shell start under one hidden console (`Start-Process -WindowStyle
+  Hidden`, then `WaitForExit`): the shell has no console, each child opened a window over games.
 - **Parity builds** (ADR 0024): endpoint pinning (with the `config.ini` import), the R4b
   output picker, brightness hotkeys with a step, a summon hotkey. Spec approved 2026-11-29:
   `specs/2026-11-29-parity-builds-design.md` (Voicemeeter bus pin dropped). Part A (pin,
@@ -69,8 +70,7 @@ Updated 2026-12-01. Rewritten, not appended; old content goes to `journal/`.
   hide`); 20 s ambient on the audio and media page (pages Task 18 Step 3) and the square-top look
   (Task 7a Step 5); audio-clarity Task 8 box; an Explorer restart with the tray icon; the tray
   icon look. Later: the guarded route write session.
-- Console how-to: `query session` first; release `plith.exe` is a GUI exe, so start it with
-  `Start-Process -Wait`; close it with `WM_CLOSE` to class `Plith.Notch` (clean `exit 0`).
+- Console how-to: `query session` first; start release `plith.exe`, close it with `WM_CLOSE` to `Plith.Notch`.
 
 ## Open risks
 - Update from WPF: the elevated-start relaunch (C2) is measured (Sandbox and this PC); still
@@ -113,8 +113,8 @@ Updated 2026-12-01. Rewritten, not appended; old content goes to `journal/`.
 - Old branches: about 17 local branches (with `feature/serit-edge`) are merged; go on Berke's word.
 
 ## Recent decisions
+- ADR 0026 Protocol v3 carries `Prefs`; a monitor is known by its device path
 - ADR 0025 0.4.0 ships without the output picker and before the console list is done
 - ADR 0024 Parity with WPF is a signed-off list, and WPF leaves before 0.4.0 ships
 - ADR 0022 Themes are material worlds in data packs (supersedes 0007)
 - ADR 0021 Plith installs with its own setup and an elevated worker
-- ADR 0020 The settings window marks the selected section in the theme's flow colour
