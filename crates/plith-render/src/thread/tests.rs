@@ -75,7 +75,7 @@ fn parks_at_rest_with_no_clock_waits() {
 fn suppressed_scene_parks_even_mid_motion() {
     let suppressed = Scene {
         suppression: Suppression {
-            fullscreen: true,
+            away: true,
             ..Suppression::default()
         },
         ..expanded(0)

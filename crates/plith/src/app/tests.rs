@@ -96,7 +96,7 @@ fn rig(name: &str, look: IdleLook, open_on: OpenOn) -> Rig {
 
 fn fullscreen() -> ShellEvent {
     ShellEvent::Suppression(Suppression {
-        fullscreen: true,
+        away: true,
         ..Suppression::default()
     })
 }

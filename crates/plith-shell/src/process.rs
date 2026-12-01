@@ -1,11 +1,9 @@
 //! Process-wide setup.
 
+use plith_core::situation::Quns;
 use windows::Win32::System::Ole::{OleInitialize, OleUninitialize};
 use windows::Win32::UI::HiDpi::{
     DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetProcessDpiAwarenessContext,
-};
-use windows::Win32::UI::Shell::{
-    QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState,
 };
 
 /// Makes the process per-monitor DPI aware (v2). Call once, before creating any window.
@@ -38,14 +36,11 @@ pub fn uninit_ui_thread() {
 /// when the query itself fails it reports `QUNS_QUERY_FAILED`.
 #[must_use]
 pub fn user_busy() -> Option<&'static str> {
-    // SAFETY: the call has no arguments and returns the state by value.
-    let Ok(state) = (unsafe { SHQueryUserNotificationState() }) else {
-        return Some("QUNS_QUERY_FAILED");
-    };
-    match state {
-        s if s == QUNS_RUNNING_D3D_FULL_SCREEN => Some("QUNS_RUNNING_D3D_FULL_SCREEN"),
-        s if s == QUNS_BUSY => Some("QUNS_BUSY"),
-        s if s == QUNS_PRESENTATION_MODE => Some("QUNS_PRESENTATION_MODE"),
-        _ => None,
+    match crate::foreground::quns_now() {
+        Quns::Failed => Some("QUNS_QUERY_FAILED"),
+        Quns::D3dFullscreen => Some("QUNS_RUNNING_D3D_FULL_SCREEN"),
+        Quns::Busy => Some("QUNS_BUSY"),
+        Quns::Presentation => Some("QUNS_PRESENTATION_MODE"),
+        Quns::Clear => None,
     }
 }

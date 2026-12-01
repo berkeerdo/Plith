@@ -170,7 +170,7 @@ fn ambient_runs_only_when_expanded_with_live_nodes() {
     // Expanded with live nodes: ticks until a suppression parks it, with no motion line.
     let suppressed = Scene {
         suppression: Suppression {
-            fullscreen: true,
+            away: true,
             ..Suppression::default()
         },
         ..expanded(0)

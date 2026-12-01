@@ -104,7 +104,7 @@ fn summon_ignored_while_fullscreen() {
     suppress(
         &app,
         Suppression {
-            fullscreen: true,
+            away: true,
             ..Suppression::default()
         },
     );

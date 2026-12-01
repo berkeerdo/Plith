@@ -16,7 +16,7 @@ use plith_core::display::Display;
 use plith_core::input::CollapseTimer;
 use plith_core::material::art::ThemePaint;
 use plith_core::monitor_choice::resolved_line;
-use plith_core::scene::{Scene, SceneMailbox, ShapeCell};
+use plith_core::scene::{Scene, SceneMailbox, ShapeCell, Suppression};
 use plith_core::settings::{IdleLook, Settings};
 use plith_core::theme::colour::Rgb;
 use plith_core::theme::registry::{AccentPick, Picks, Registry, ResolvedTheme, ThemeId};
@@ -85,6 +85,9 @@ pub struct App {
     pub(super) collapse: CollapseTimer,
     /// Scene steps from the demo thread, applied on the next wake.
     pub(super) demo: Option<Receiver<DemoStep>>,
+    /// A fullscreen app is open (the raw shell signal); the shell cannot carry it in its own
+    /// suppression cell, so every suppression update merges it back in.
+    pub(super) away: bool,
     /// The weather wiring of the run, to start the weather when the user turns it on.
     weather: Option<WeatherWiring>,
     /// The OSD side of a normal run, switched by the settings.
@@ -148,6 +151,7 @@ impl App {
             now: Box::new(move || origin.elapsed().as_secs_f64()),
             collapse: CollapseTimer::default(),
             demo: None,
+            away: false,
             drag: None,
             shelf: ShelfHost::default(),
             weather: None,
@@ -269,6 +273,29 @@ impl App {
         }
     }
 
+    /// Publishes the suppression the shell reported, with the fullscreen flag merged back in
+    /// (the shell no longer carries it).
+    fn on_suppression(&mut self, mut suppression: Suppression) {
+        suppression.away |= self.away;
+        let _ = self.mailbox.update(|scene| Scene {
+            suppression,
+            ..scene
+        });
+        self.scene_changed();
+        self.log.line(&format!(
+            "suppression: display_off={} locked={} away={}",
+            suppression.display_off, suppression.locked, suppression.away
+        ));
+    }
+
+    /// A fullscreen app opened or closed: it sets `away` through the suppression path.
+    fn on_fullscreen(&mut self, on: bool) {
+        self.away = on;
+        let mut current = self.mailbox.latest().scene.suppression;
+        current.away = on;
+        self.on_suppression(current);
+    }
+
     /// Handles one shell event. On `Closing` (`WM_CLOSE`, before the window is destroyed) it sets
     /// `closing`, then stops and joins the render thread, which presents to the window about to
     /// be destroyed.
@@ -307,17 +334,10 @@ impl App {
             ShellEvent::Timer(CARET_TIMER) => self.on_caret_tick(),
             ShellEvent::Tray(item) => self.on_tray(item),
             ShellEvent::TrayNotice => self.on_tray_notice(),
-            ShellEvent::Suppression(suppression) => {
-                let _ = self.mailbox.update(|scene| Scene {
-                    suppression,
-                    ..scene
-                });
-                self.scene_changed();
-                self.log.line(&format!(
-                    "suppression: display_off={} locked={} fullscreen={}",
-                    suppression.display_off, suppression.locked, suppression.fullscreen
-                ));
-            }
+            ShellEvent::Suppression(suppression) => self.on_suppression(suppression),
+            ShellEvent::Fullscreen(on) => self.on_fullscreen(on),
+            // Task 3 classifies the foreground; until then only the fullscreen flag counts.
+            ShellEvent::Foreground(_) => {}
             ShellEvent::Wake => {
                 self.apply_demo_steps();
                 self.poll_osd();

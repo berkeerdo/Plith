@@ -203,7 +203,7 @@ fn playing_pill_texts(mailbox: &SceneMailbox) -> Vec<String> {
 fn set_suppressed(rig: &Rig, fullscreen: bool) {
     let _ = rig.mailbox.update(|scene| Scene {
         suppression: plith_core::scene::Suppression {
-            fullscreen,
+            away: fullscreen,
             ..Default::default()
         },
         ..scene

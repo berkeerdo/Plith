@@ -1,0 +1,147 @@
+//! The raw foreground facts the app classifies: who is in front, on which monitor, and what
+//! `SHQueryUserNotificationState` says. Nothing here decides; `plith_core::situation` does.
+
+use crate::handles::hwnd_of;
+use crate::window::Shell;
+use crate::window::state::Inner;
+use plith_core::situation::Quns;
+use windows::Win32::Foundation::{CloseHandle, HWND};
+use windows::Win32::Graphics::Gdi::{
+    MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL, MonitorFromWindow,
+};
+use windows::Win32::System::Threading::{
+    GetCurrentProcessId, OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+    QueryFullProcessImageNameW,
+};
+use windows::Win32::UI::Shell::{
+    QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState,
+};
+use windows::Win32::UI::WindowsAndMessaging::{
+    GetClassNameW, GetForegroundWindow, GetWindowThreadProcessId,
+};
+use windows::core::PWSTR;
+
+/// Classes of the desktop windows `explorer.exe` owns; the desktop in front is no game.
+const DESKTOP_CLASSES: [&str; 2] = ["Progman", "WorkerW"];
+/// Longest image path read.
+const PATH_MAX: usize = 32_768;
+
+/// What the shell measured about the foreground window.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ForegroundFacts {
+    /// The process image base name, lower case; `None` for Plith itself, the desktop or an
+    /// unreadable process.
+    pub exe: Option<String>,
+    /// The foreground window is on the island's monitor.
+    pub same_monitor: bool,
+    /// The notification state of the user.
+    pub quns: Quns,
+}
+
+/// The lower-case file name of `path` (either slash), or `None` when there is none.
+pub(crate) fn base_name_from_full_path(path: &str) -> Option<String> {
+    let name = path.rsplit(['\\', '/']).next()?.trim();
+    (!name.is_empty()).then(|| name.to_lowercase())
+}
+
+/// The image base name (lower case) of process `pid`, or `None` when it cannot be opened.
+#[must_use]
+pub fn exe_name(pid: u32) -> Option<String> {
+    // SAFETY: a plain id and access mask; the handle is closed below.
+    let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }.ok()?;
+    let mut buffer = vec![0_u16; PATH_MAX];
+    let mut len = u32::try_from(buffer.len()).unwrap_or(0);
+    // SAFETY: the buffer and `len` match; the handle is live until closed.
+    let queried = unsafe {
+        QueryFullProcessImageNameW(
+            process,
+            PROCESS_NAME_WIN32,
+            PWSTR(buffer.as_mut_ptr()),
+            &raw mut len,
+        )
+    };
+    // SAFETY: the handle came from OpenProcess above and is closed once.
+    let _ = unsafe { CloseHandle(process) };
+    queried.ok()?;
+    let path = String::from_utf16_lossy(&buffer[..usize::try_from(len).unwrap_or(0)]);
+    base_name_from_full_path(&path)
+}
+
+/// The notification state of the user right now. A failed query is [`Quns::Failed`].
+#[must_use]
+pub fn quns_now() -> Quns {
+    // SAFETY: the call has no arguments and returns the state by value.
+    let Ok(state) = (unsafe { SHQueryUserNotificationState() }) else {
+        return Quns::Failed;
+    };
+    match state {
+        s if s == QUNS_RUNNING_D3D_FULL_SCREEN => Quns::D3dFullscreen,
+        s if s == QUNS_BUSY => Quns::Busy,
+        s if s == QUNS_PRESENTATION_MODE => Quns::Presentation,
+        _ => Quns::Clear,
+    }
+}
+
+fn class_of(hwnd: HWND) -> String {
+    let mut buffer = [0_u16; 256];
+    // SAFETY: the buffer is writable and its length comes from the slice.
+    let len = unsafe { GetClassNameW(hwnd, &mut buffer) };
+    String::from_utf16_lossy(&buffer[..usize::try_from(len).unwrap_or(0)])
+}
+
+/// The exe of the process owning `hwnd`; `None` for our own process, the desktop or a failure.
+fn exe_of_window(hwnd: HWND) -> Option<String> {
+    let mut pid = 0_u32;
+    // SAFETY: `pid` is writable; a stale handle only leaves it 0.
+    unsafe { GetWindowThreadProcessId(hwnd, Some(&raw mut pid)) };
+    // SAFETY: the call has no arguments.
+    if pid == 0 || pid == unsafe { GetCurrentProcessId() } {
+        return None;
+    }
+    let exe = exe_name(pid)?;
+    if exe == "explorer.exe" && DESKTOP_CLASSES.contains(&class_of(hwnd).as_str()) {
+        return None;
+    }
+    Some(exe)
+}
+
+/// The facts for `foreground` as seen from the island window.
+pub(crate) fn facts_for(inner: &Inner, foreground: HWND) -> ForegroundFacts {
+    let quns = quns_now();
+    if foreground.0.is_null() {
+        return ForegroundFacts {
+            exe: None,
+            same_monitor: false,
+            quns,
+        };
+    }
+    // SAFETY: both calls accept any handle value; a stale one gives no monitor.
+    let (theirs, ours) = unsafe {
+        (
+            MonitorFromWindow(foreground, MONITOR_DEFAULTTONULL),
+            MonitorFromWindow(hwnd_of(inner.visual.get()), MONITOR_DEFAULTTONEAREST),
+        )
+    };
+    ForegroundFacts {
+        exe: exe_of_window(foreground),
+        same_monitor: !theirs.is_invalid() && theirs == ours,
+        quns,
+    }
+}
+
+/// Measures the foreground now and emits it as [`crate::ShellEvent::Foreground`].
+pub(crate) fn report(inner: &Inner, foreground: HWND) {
+    inner.emit(crate::ShellEvent::Foreground(facts_for(inner, foreground)));
+}
+
+impl Shell {
+    /// Measures the foreground window now (for the hotkey handler).
+    #[must_use]
+    pub fn foreground_now(&self) -> ForegroundFacts {
+        // SAFETY: the call has no arguments.
+        facts_for(&self.inner, unsafe { GetForegroundWindow() })
+    }
+}
+
+#[cfg(test)]
+mod tests;

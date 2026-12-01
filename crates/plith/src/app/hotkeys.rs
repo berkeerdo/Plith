@@ -126,7 +126,7 @@ impl App {
     fn summon(&mut self) {
         let scene = self.mailbox.latest().scene;
         let s = scene.suppression;
-        if s.display_off || s.locked || s.fullscreen {
+        if s.display_off || s.locked || s.away {
             self.log.line("hotkey: summon (suppressed)");
             return;
         }

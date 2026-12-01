@@ -2,9 +2,11 @@
 
 mod drag_in;
 pub mod drag_out;
+mod foreground;
 mod handles;
 pub mod hit;
 pub mod hotkeys;
+pub mod known_games;
 pub mod poster;
 pub mod process;
 pub mod setup_window;
@@ -16,6 +18,8 @@ mod tray;
 pub mod window;
 
 pub use drag_out::{DragOutReport, start as start_drag_out};
+pub use foreground::{ForegroundFacts, exe_name, quns_now};
+pub use known_games::KnownGames;
 pub use plith_monitor::{
     Listed, MonitorInfo, Resolved, is_remote_session, list as list_monitors, monitor_for,
     primary_monitor,

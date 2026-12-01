@@ -15,15 +15,15 @@ pub struct Suppression {
     pub display_off: bool,
     /// The session is locked.
     pub locked: bool,
-    /// Another window is fullscreen.
-    pub fullscreen: bool,
+    /// The user is away from the desktop: a game or other fullscreen window owns the screen.
+    pub away: bool,
 }
 
 impl Suppression {
     /// True when any reason applies.
     #[must_use]
     pub fn any(&self) -> bool {
-        self.display_off || self.locked || self.fullscreen
+        self.display_off || self.locked || self.away
     }
 }
 
