@@ -156,7 +156,7 @@ pub struct ForegroundHandle {
 }
 
 impl ForegroundHandle {
-    /// See [`Shell::foreground_now`]; the default facts (no app) once the window is gone.
+    /// Measures the foreground window now; the default facts (no app) once the window is gone.
     #[must_use]
     pub fn now(&self) -> ForegroundFacts {
         self.inner
@@ -166,24 +166,27 @@ impl ForegroundHandle {
                 facts_for(&inner, unsafe { GetForegroundWindow() })
             })
     }
+
+    /// Whether the foreground window covers its whole monitor now (not the desktop, the
+    /// taskbar or Plith): the fullscreen flag at start. `false` when unsure.
+    #[must_use]
+    pub fn covers_its_monitor(&self) -> bool {
+        // SAFETY: the call has no arguments.
+        self.inner.upgrade().is_some() && cover::covers_now(unsafe { GetForegroundWindow() })
+    }
 }
 
 impl Shell {
-    /// A handle the app keeps to measure the foreground when a hotkey fires.
+    /// A handle the app keeps to measure the foreground at start and when a hotkey fires.
     #[must_use]
     pub fn foreground_handle(&self) -> ForegroundHandle {
         ForegroundHandle {
             inner: Rc::downgrade(&self.inner),
         }
     }
-
-    /// Measures the foreground window now (for the hotkey handler).
-    #[must_use]
-    pub fn foreground_now(&self) -> ForegroundFacts {
-        // SAFETY: the call has no arguments.
-        facts_for(&self.inner, unsafe { GetForegroundWindow() })
-    }
 }
+
+mod cover;
 
 #[cfg(test)]
 mod tests;

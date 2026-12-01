@@ -500,14 +500,34 @@ fn summon_after_away_with_an_open_island_opens() {
 #[test]
 fn a_start_with_a_game_in_front_ends_away() {
     let (mut rig, window) = windowed("away-start");
-    rig.app.start_situation(plith_shell::ForegroundFacts {
-        exe: Some(String::from("game.exe")),
-        same_monitor: true,
-        quns: plith_core::situation::Quns::D3dFullscreen,
-        report_us: 1,
-    });
+    rig.app.start_situation(
+        plith_shell::ForegroundFacts {
+            exe: Some(String::from("game.exe")),
+            same_monitor: true,
+            quns: plith_core::situation::Quns::D3dFullscreen,
+            report_us: 1,
+        },
+        false,
+    );
     assert!(rig.app.mailbox.latest().scene.suppression.away);
     assert_eq!(calls(&window), vec!["away true"]);
+}
+
+#[test]
+fn a_start_over_a_covering_window_is_away_on_its_monitor_only() {
+    let unknown = |same_monitor| plith_shell::ForegroundFacts {
+        exe: Some(String::from("borderless.exe")),
+        same_monitor,
+        ..plith_shell::ForegroundFacts::default()
+    };
+    let (mut rig, window) = windowed("start-covers");
+    rig.app.start_situation(unknown(true), true);
+    assert_eq!(*rig.app.island_now(), plith_core::presence::Island::Away);
+    assert_eq!(calls(&window), vec!["away true"]);
+    let (mut rig, window) = windowed("start-covers-other");
+    rig.app.start_situation(unknown(false), true);
+    assert!(!rig.app.mailbox.latest().scene.suppression.away);
+    assert!(calls(&window).is_empty());
 }
 
 #[test]

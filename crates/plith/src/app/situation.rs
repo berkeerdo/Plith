@@ -212,10 +212,12 @@ impl App {
         self.situation.on_fullscreen(on);
     }
 
-    /// The foreground measured at start: a run started over a game starts away. The fullscreen
-    /// flag cannot be seeded (`ABN_FULLSCREENAPP` only reports changes), so a start over a
-    /// fullscreen window that is not a game waits for the next flip.
-    pub fn start_situation(&mut self, facts: ForegroundFacts) {
+    /// The foreground measured at start: a run started over a game starts away.
+    /// `ABN_FULLSCREENAPP` reports only changes, so the fullscreen flag is seeded from
+    /// `covers` (the foreground window covers its monitor), counted only on the island's
+    /// monitor. A covering window that is no known or listed game is other fullscreen.
+    pub fn start_situation(&mut self, facts: ForegroundFacts, covers: bool) {
+        self.situation.fullscreen = covers && facts.same_monitor;
         self.situation_foreground(facts);
     }
 
