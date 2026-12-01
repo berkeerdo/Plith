@@ -131,7 +131,12 @@ fn arm_timer(inner: &Inner, ms: u32) {
 /// A foreground change: raise now (unless one just happened), restart the retry timer and tell
 /// the app who is in the foreground and who sat above us.
 pub(crate) fn on_foreground(inner: &Inner, foreground: HWND) {
+    raise_for(inner, foreground);
+    // Measured last: the process queries must not delay the raise or the retry timer.
     crate::foreground::report(inner, foreground);
+}
+
+fn raise_for(inner: &Inner, foreground: HWND) {
     kill_timer(inner);
     let now_ms = u64::try_from(inner.origin.elapsed().as_millis()).unwrap_or(u64::MAX);
     let mut fight = inner.fight.get();

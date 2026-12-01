@@ -5,7 +5,7 @@ use crate::handles::hwnd_of;
 use crate::window::Shell;
 use crate::window::state::Inner;
 use plith_core::situation::Quns;
-use windows::Win32::Foundation::{CloseHandle, HWND};
+use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND};
 use windows::Win32::Graphics::Gdi::{
     MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL, MonitorFromWindow,
 };
@@ -25,6 +25,8 @@ use windows::core::PWSTR;
 const DESKTOP_CLASSES: [&str; 2] = ["Progman", "WorkerW"];
 /// Longest image path read.
 const PATH_MAX: usize = 32_768;
+/// Stack buffer tried first; almost every image path fits.
+const SMALL_PATH: usize = 1024;
 
 /// What the shell measured about the foreground window.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -44,27 +46,38 @@ pub(crate) fn base_name_from_full_path(path: &str) -> Option<String> {
     (!name.is_empty()).then(|| name.to_lowercase())
 }
 
-/// The image base name (lower case) of process `pid`, or `None` when it cannot be opened.
-#[must_use]
-pub fn exe_name(pid: u32) -> Option<String> {
-    // SAFETY: a plain id and access mask; the handle is closed below.
-    let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }.ok()?;
-    let mut buffer = vec![0_u16; PATH_MAX];
+/// The full image path of `process` written into `buffer`, or `None` when it does not fit.
+fn query_image(process: HANDLE, buffer: &mut [u16]) -> Option<String> {
     let mut len = u32::try_from(buffer.len()).unwrap_or(0);
-    // SAFETY: the buffer and `len` match; the handle is live until closed.
-    let queried = unsafe {
+    // SAFETY: the buffer and `len` match; the handle is live for the call.
+    unsafe {
         QueryFullProcessImageNameW(
             process,
             PROCESS_NAME_WIN32,
             PWSTR(buffer.as_mut_ptr()),
             &raw mut len,
         )
-    };
+    }
+    .ok()?;
+    Some(String::from_utf16_lossy(
+        &buffer[..usize::try_from(len).unwrap_or(0)],
+    ))
+}
+
+/// The image base name (lower case) of process `pid`, or `None` when it cannot be opened.
+#[must_use]
+pub fn exe_name(pid: u32) -> Option<String> {
+    // SAFETY: a plain id and access mask; the handle is closed below.
+    let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }.ok()?;
+    let mut small = [0_u16; SMALL_PATH];
+    // A long path (insufficient buffer) is retried once with the large heap buffer.
+    let path = query_image(process, &mut small).or_else(|| {
+        let mut large = vec![0_u16; PATH_MAX];
+        query_image(process, &mut large)
+    });
     // SAFETY: the handle came from OpenProcess above and is closed once.
     let _ = unsafe { CloseHandle(process) };
-    queried.ok()?;
-    let path = String::from_utf16_lossy(&buffer[..usize::try_from(len).unwrap_or(0)]);
-    base_name_from_full_path(&path)
+    base_name_from_full_path(&path?)
 }
 
 /// The notification state of the user right now. A failed query is [`Quns::Failed`].
