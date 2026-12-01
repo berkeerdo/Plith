@@ -20,9 +20,13 @@ impl App {
     }
 
     /// A click at `(x, y)` island DIP: expands a collapsed island, runs the action of the page
-    /// target under it, or does nothing on empty page space.
+    /// target under it, or does nothing on empty page space. A click queued before the window
+    /// went away is dropped: it never opens the island over a game.
     pub(super) fn on_click(&mut self, x: f64, y: f64) {
         self.forget_wagon_press();
+        if self.away {
+            return;
+        }
         let expanded = self.mailbox.latest().scene.expanded;
         let layers = self
             .shapes
@@ -200,7 +204,7 @@ impl App {
         self.collapse_now();
     }
 
-    /// Collapses an expanded island now and ends a pick.
+    /// Collapses an expanded island now and ends a pick; a summoned island then goes away.
     pub(super) fn collapse_now(&mut self) {
         if !self.mailbox.latest().scene.expanded {
             return;
@@ -214,6 +218,7 @@ impl App {
             ..scene
         });
         self.scene_changed();
+        self.presence_collapsed();
     }
 }
 

@@ -104,7 +104,8 @@ fn find_culprit(inner: &Inner) -> Option<String> {
     None
 }
 
-fn raise(inner: &Inner) {
+/// Raises the window to the top of the topmost band, without activating it.
+pub(crate) fn raise(inner: &Inner) {
     for hwnd in inner.windows() {
         // SAFETY: the handles are windows of this thread; the flags make the call a pure
         // z-order change that neither moves, resizes nor activates.
@@ -128,8 +129,9 @@ fn arm_timer(inner: &Inner, ms: u32) {
     let _ = unsafe { SetTimer(Some(hwnd_of(inner.visual.get())), RETRY_TIMER_ID, ms, None) };
 }
 
-/// A foreground change: raise now (unless one just happened), restart the retry timer and tell
-/// the app who is in the foreground and who sat above us.
+/// A foreground change: raise now (unless one just happened or the window is hidden for a
+/// fullscreen app), restart the retry timer and tell the app who is in the foreground and who
+/// sat above us. The foreground report runs either way.
 pub(crate) fn on_foreground(inner: &Inner, foreground: HWND) {
     raise_for(inner, foreground);
     // Measured last: the process queries must not delay the raise or the retry timer.
@@ -138,6 +140,9 @@ pub(crate) fn on_foreground(inner: &Inner, foreground: HWND) {
 
 fn raise_for(inner: &Inner, foreground: HWND) {
     kill_timer(inner);
+    if !inner.away.get().raises() {
+        return;
+    }
     let now_ms = u64::try_from(inner.origin.elapsed().as_millis()).unwrap_or(u64::MAX);
     let mut fight = inner.fight.get();
     let action = fight.on_foreground(now_ms);
@@ -170,6 +175,9 @@ fn raise_for(inner: &Inner, foreground: HWND) {
 /// The retry timer fired.
 pub(crate) fn on_timer(inner: &Inner) {
     kill_timer(inner);
+    if !inner.away.get().raises() {
+        return;
+    }
     let mut fight = inner.fight.get();
     let action = fight.on_timer();
     inner.fight.set(fight);

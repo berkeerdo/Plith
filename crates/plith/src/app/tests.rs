@@ -354,3 +354,97 @@ fn display_change_logs_and_forwards() {
     assert!(text.contains(&display.log_line()), "{text}");
     assert!(!text.contains("restart needed"), "{text}");
 }
+
+/// Records what presence asks of the window.
+#[derive(Clone, Default)]
+struct FakeWindow(Rc<RefCell<Vec<String>>>);
+
+impl super::presence::IslandWindow for FakeWindow {
+    fn set_away(&self, away: bool) {
+        self.0.borrow_mut().push(format!("away {away}"));
+    }
+
+    fn set_click_through(&self, on: bool) {
+        self.0.borrow_mut().push(format!("through {on}"));
+    }
+}
+
+/// A karot rig with a fake window attached.
+fn windowed(name: &str) -> (Rig, FakeWindow) {
+    let mut rig = rig(name, IdleLook::Karot, OpenOn::Welcome);
+    let window = FakeWindow::default();
+    rig.app.attach_window(window.clone());
+    (rig, window)
+}
+
+fn calls(window: &FakeWindow) -> Vec<String> {
+    window.0.borrow().clone()
+}
+
+const SUMMON: ShellEvent = ShellEvent::Hotkey(plith_core::hotkey::HotkeyId::Summon);
+
+#[test]
+fn away_hides_and_stops_feed() {
+    let (mut rig, window) = windowed("away-hides");
+    rig.app.on_event(ShellEvent::Fullscreen(true));
+    assert_eq!(calls(&window), vec!["away true"]);
+    assert!(rig.app.mailbox.latest().scene.suppression.away);
+    assert!(running(&rig.timers).is_empty(), "the feed rests");
+    rig.app.on_event(ShellEvent::Fullscreen(false));
+    assert_eq!(calls(&window), vec!["away true", "away false"]);
+    assert!(!rig.app.mailbox.latest().scene.suppression.away);
+}
+
+#[test]
+fn summon_while_away_shows_open() {
+    let (mut rig, window) = windowed("away-summon");
+    rig.app.on_event(ShellEvent::Fullscreen(true));
+    rig.app.on_event(SUMMON);
+    assert_eq!(calls(&window), vec!["away true", "away false"]);
+    let scene = rig.app.mailbox.latest().scene;
+    assert!(scene.expanded && !scene.suppression.away);
+}
+
+#[test]
+fn collapse_after_summon_goes_away() {
+    let (mut rig, window) = windowed("away-collapse");
+    rig.app.on_event(ShellEvent::Fullscreen(true));
+    rig.app.on_event(SUMMON);
+    rig.app.on_event(SUMMON);
+    assert_eq!(calls(&window), vec!["away true", "away false", "away true"]);
+    let scene = rig.app.mailbox.latest().scene;
+    assert!(!scene.expanded && scene.suppression.away);
+}
+
+/// Records the published `away` at each window call.
+struct OrderWindow(Arc<SceneMailbox>, Rc<RefCell<Vec<(bool, bool)>>>);
+
+impl super::presence::IslandWindow for OrderWindow {
+    fn set_away(&self, away: bool) {
+        let published = self.0.latest().scene.suppression.away;
+        self.1.borrow_mut().push((away, published));
+    }
+
+    fn set_click_through(&self, _on: bool) {}
+}
+
+#[test]
+fn the_window_hears_back_before_the_scene_is_published() {
+    let mut rig = rig("away-order", IdleLook::Karot, OpenOn::Welcome);
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let mailbox = Arc::clone(&rig.app.mailbox);
+    rig.app
+        .attach_window(OrderWindow(mailbox, Rc::clone(&seen)));
+    rig.app.on_event(ShellEvent::Fullscreen(true));
+    rig.app.on_event(ShellEvent::Fullscreen(false));
+    // The show waits for a frame newer than the call, so the scene it shows comes after it.
+    assert_eq!(*seen.borrow(), vec![(true, false), (false, true)]);
+}
+
+#[test]
+fn click_while_away_never_expands() {
+    let (mut rig, _) = windowed("away-click");
+    rig.app.on_event(ShellEvent::Fullscreen(true));
+    rig.app.on_event(CLICK);
+    assert!(!rig.app.mailbox.latest().scene.expanded);
+}

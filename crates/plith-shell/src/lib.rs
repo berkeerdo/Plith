@@ -1,5 +1,6 @@
 //! The notch window: hit testing, input, hover, topmost handling, fullscreen detection, OLE drag and drop and the tray.
 
+mod away;
 mod drag_in;
 pub mod drag_out;
 mod foreground;
@@ -17,6 +18,7 @@ mod topmost;
 mod tray;
 pub mod window;
 
+pub use away::AwayHandle;
 pub use drag_out::{DragOutReport, start as start_drag_out};
 pub use foreground::{ForegroundFacts, exe_name, quns_now};
 pub use known_games::KnownGames;

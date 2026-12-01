@@ -5,6 +5,7 @@ use super::feed::{COLLAPSE_TIMER, Feed};
 use super::hotkeys::ParityHost;
 use super::input::drag::ActiveDrag;
 use super::material_art::{ArtCache, two_x};
+use super::presence::PresenceHost;
 use super::saver::Saver;
 use super::shelf::{SHELF_TIMER, ShelfHost};
 use super::situation::SituationState;
@@ -86,8 +87,8 @@ pub struct App {
     pub(super) collapse: CollapseTimer,
     /// Scene steps from the demo thread, applied on the next wake.
     pub(super) demo: Option<Receiver<DemoStep>>,
-    /// A fullscreen app is open (the raw shell signal); the shell cannot carry it in its own
-    /// suppression cell, so every suppression update merges it back in.
+    /// The island is away (`Island::Away`, set by `apply_island`); the shell cannot carry it in
+    /// its own suppression cell, so every suppression update merges it back in.
     pub(super) away: bool,
     /// The weather wiring of the run, to start the weather when the user turns it on.
     weather: Option<WeatherWiring>,
@@ -130,6 +131,8 @@ pub struct App {
     display_choice: Option<Box<dyn Fn(String)>>,
     /// The classifier's last facts and the games Windows knows.
     pub(super) situation: SituationState,
+    /// Whether the island is on screen, and the window it hides.
+    pub(super) presence: PresenceHost,
 }
 
 impl App {
@@ -176,6 +179,7 @@ impl App {
             parity: ParityHost::default(),
             display_choice: None,
             situation: SituationState::default(),
+            presence: PresenceHost::default(),
         }
     }
 
@@ -277,9 +281,9 @@ impl App {
         }
     }
 
-    /// Publishes the suppression the shell reported, with the fullscreen flag merged back in
-    /// (the shell no longer carries it).
-    fn on_suppression(&mut self, mut suppression: Suppression) {
+    /// Publishes the suppression the shell reported, with the presence's `away` merged back in
+    /// (the shell does not carry it).
+    pub(super) fn on_suppression(&mut self, mut suppression: Suppression) {
         suppression.away |= self.away;
         let _ = self.mailbox.update(|scene| Scene {
             suppression,
@@ -290,14 +294,6 @@ impl App {
             "suppression: display_off={} locked={} away={}",
             suppression.display_off, suppression.locked, suppression.away
         ));
-    }
-
-    /// A fullscreen app opened or closed: it sets `away` through the suppression path.
-    fn on_fullscreen(&mut self, on: bool) {
-        self.away = on;
-        let mut current = self.mailbox.latest().scene.suppression;
-        current.away = on;
-        self.on_suppression(current);
     }
 
     /// Handles one shell event. On `Closing` (`WM_CLOSE`, before the window is destroyed) it sets
@@ -339,10 +335,7 @@ impl App {
             ShellEvent::Tray(item) => self.on_tray(item),
             ShellEvent::TrayNotice => self.on_tray_notice(),
             ShellEvent::Suppression(suppression) => self.on_suppression(suppression),
-            ShellEvent::Fullscreen(on) => {
-                self.on_fullscreen(on);
-                self.situation_fullscreen(on);
-            }
+            ShellEvent::Fullscreen(on) => self.situation_fullscreen(on),
             ShellEvent::Foreground(facts) => self.situation_foreground(facts),
             ShellEvent::Wake => {
                 self.apply_demo_steps();

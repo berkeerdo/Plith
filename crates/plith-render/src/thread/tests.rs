@@ -454,3 +454,33 @@ fn stop_and_join_is_idempotent() {
     other.stop_and_join();
     handle.shutdown();
 }
+
+/// The shell shows a window hidden for a fullscreen app on the first shape posted after it was
+/// asked back (`plith-shell/src/away.rs`): that post must come even when the shape equals the
+/// last one posted before the hide.
+#[test]
+fn the_first_frame_after_away_posts_its_shape_even_when_unchanged() {
+    let away = Scene {
+        suppression: Suppression {
+            away: true,
+            ..Suppression::default()
+        },
+        ..Scene::default()
+    };
+    let run = start(Setup::default());
+    run.wait_frames(1);
+    run.mailbox.publish(away);
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while run.wakes() < 1 {
+        assert!(Instant::now() < deadline, "the loop takes the away scene");
+        thread::sleep(Duration::from_millis(1));
+    }
+    run.mailbox.publish(Scene::default());
+    run.wait_frames(2);
+    run.assert_parked();
+    let shapes = lock(&run.shapes).clone();
+    assert_eq!(shapes.len(), 2, "the unchanged rest frame is posted again");
+    assert_eq!((shapes[0].shape, shapes[1].shape), (REST, REST));
+    assert!(shapes[1].generation > shapes[0].generation);
+    let _ = run.stop();
+}

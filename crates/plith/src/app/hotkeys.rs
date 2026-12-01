@@ -122,16 +122,21 @@ impl App {
         }
     }
 
-    /// Opens the island, or collapses it when open; nothing while it is suppressed.
+    /// Opens the island, or collapses it when open; nothing while the screen is locked or off.
+    /// Away (a game or another fullscreen window) asks presence, which brings the island back
+    /// unless the game has exclusive fullscreen.
     fn summon(&mut self) {
-        let scene = self.mailbox.latest().scene;
-        let s = scene.suppression;
-        if s.display_off || s.locked || s.away {
+        let s = self.mailbox.latest().scene.suppression;
+        if s.display_off || s.locked {
             self.log.line("hotkey: summon (suppressed)");
             return;
         }
+        if !self.presence_summon() {
+            self.log.line("hotkey: summon (exclusive game)");
+            return;
+        }
         self.log.line("hotkey: summon");
-        if scene.expanded {
+        if self.mailbox.latest().scene.expanded {
             self.collapse_now();
         } else {
             self.expand();

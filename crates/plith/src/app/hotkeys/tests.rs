@@ -99,17 +99,22 @@ fn summon_collapses_when_open() {
 }
 
 #[test]
-fn summon_ignored_while_fullscreen() {
-    let (mut app, _) = app(Some(50));
-    suppress(
-        &app,
-        Suppression {
-            away: true,
-            ..Suppression::default()
-        },
-    );
+fn summon_refused_in_an_exclusive_game() {
+    let (mut app, _, log) = app_with(Some(51), BrightnessStep::Ten);
+    app.on_event(ShellEvent::Foreground(plith_shell::ForegroundFacts {
+        exe: Some(String::from("game.exe")),
+        same_monitor: true,
+        quns: plith_core::situation::Quns::D3dFullscreen,
+        report_us: 1,
+    }));
+    assert!(app.mailbox.latest().scene.suppression.away);
     app.on_event(ShellEvent::Hotkey(HotkeyId::Summon));
-    assert!(!app.mailbox.latest().scene.expanded);
+    let scene = app.mailbox.latest().scene;
+    assert!(!scene.expanded && scene.suppression.away);
+    // The log writes on its own thread: closing it flushes every line.
+    drop(app);
+    let text = std::fs::read_to_string(log).unwrap();
+    assert_eq!(text.matches("hotkey: summon (exclusive game)").count(), 1);
 }
 
 #[test]

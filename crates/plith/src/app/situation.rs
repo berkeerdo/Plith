@@ -1,6 +1,6 @@
-//! The app side of game detection: keeps the last measured facts, classifies them and logs a
-//! `situation:` line when anything changes. It decides nothing yet; `away` still follows the raw
-//! fullscreen flag.
+//! The app side of game detection: keeps the last measured facts, classifies them, logs a
+//! `situation:` line when anything changes and hands the situation to presence (`presence.rs`),
+//! which decides whether the island is on screen.
 
 use super::state::App;
 use plith_core::settings::games::Games;
@@ -14,6 +14,8 @@ pub(super) struct SituationState {
     facts: ForegroundFacts,
     fullscreen: bool,
     logged: Option<Signals>,
+    /// The exe the Windows game list was last reloaded for: one reload per new exe.
+    reloaded_for: Option<String>,
 }
 
 /// The signals for the last facts, the fullscreen flag and the two game lists.
@@ -91,10 +93,27 @@ impl SituationState {
         Some(line)
     }
 
-    /// Whether the foreground exe is not in the Windows game list yet.
-    fn wants_reload(&self) -> bool {
-        let exe = self.facts.exe.as_deref();
-        exe.is_some_and(|exe| !self.known.contains(exe))
+    /// Whether to reload the Windows game list: the foreground exe is not in it and it was not
+    /// reloaded for this exe yet. A true answer records the exe.
+    pub(super) fn take_reload(&mut self) -> bool {
+        let Some(exe) = self.facts.exe.as_deref() else {
+            return false;
+        };
+        if self.known.contains(exe) || self.reloaded_for.as_deref() == Some(exe) {
+            return false;
+        }
+        self.reloaded_for = Some(exe.to_owned());
+        true
+    }
+
+    /// What the last facts and the fullscreen flag say.
+    pub(super) fn current(&self, listed: &Games) -> Situation {
+        classify(&build_signals(
+            &self.facts,
+            self.fullscreen,
+            &self.known,
+            listed,
+        ))
     }
 
     /// Replaces the games Windows knows.
@@ -111,12 +130,13 @@ impl App {
 
     /// A fullscreen window opened or closed; Windows may have just learned a new game.
     pub(super) fn situation_fullscreen(&mut self, on: bool) {
-        if on && self.situation.wants_reload() {
+        if on && self.situation.take_reload() {
             self.load_known_games();
         }
         if let Some(line) = self.situation.on_fullscreen(on, &self.settings.games) {
             self.log.line(&line);
         }
+        self.situation_to_presence();
     }
 
     /// The foreground changed.
@@ -124,6 +144,12 @@ impl App {
         if let Some(line) = self.situation.on_facts(facts, &self.settings.games) {
             self.log.line(&line);
         }
+        self.situation_to_presence();
+    }
+
+    fn situation_to_presence(&mut self) {
+        let situation = self.situation.current(&self.settings.games);
+        self.presence_situation(&situation);
     }
 }
 

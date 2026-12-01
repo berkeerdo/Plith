@@ -359,6 +359,16 @@ unsafe extern "system" fn window_proc(
     handled.unwrap_or_else(|| default_proc(hwnd, msg, wparam, lparam))
 }
 
+/// Runs the shell's own timer `id`; `false` for an id the shell does not own.
+fn shell_timer(inner: &Inner, id: usize) -> bool {
+    match id {
+        topmost::RETRY_TIMER_ID => topmost::on_timer(inner),
+        crate::away::SHOW_TIMER_ID => crate::away::on_timer(inner),
+        _ => return false,
+    }
+    true
+}
+
 /// Handles one message; `None` means the default procedure should see it too.
 fn dispatch(
     inner: &Inner,
@@ -415,6 +425,7 @@ fn dispatch(
         WM_APP_SHAPE if is_visual => {
             inner.pending.clear();
             apply_latest(inner);
+            crate::away::on_shape(inner);
             return Some(LRESULT(0));
         }
         WM_APP_WAKE if is_visual => {
@@ -422,9 +433,10 @@ fn dispatch(
             inner.emit(ShellEvent::Wake);
             return Some(LRESULT(0));
         }
-        WM_TIMER if is_visual && wparam.0 == topmost::RETRY_TIMER_ID => {
-            topmost::on_timer(inner);
-            return Some(LRESULT(0));
+        WM_TIMER if is_visual && !is_app_timer(wparam.0) => {
+            if shell_timer(inner, wparam.0) {
+                return Some(LRESULT(0));
+            }
         }
         WM_TIMER if is_visual && is_app_timer(wparam.0) => {
             inner.emit(ShellEvent::Timer(wparam.0));

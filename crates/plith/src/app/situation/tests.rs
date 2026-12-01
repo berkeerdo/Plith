@@ -77,11 +77,16 @@ fn a_listed_game_line_names_game_and_monitor() {
 }
 
 #[test]
-fn reload_is_wanted_only_for_an_unknown_exe() {
+fn the_game_list_is_reloaded_once_per_unknown_exe() {
     let mut state = SituationState::default();
-    assert!(!state.wants_reload());
-    state.on_facts(facts(Some("a.exe"), Quns::Clear), &Games::default());
-    assert!(state.wants_reload());
-    state.set_known(known(&["a.exe"]));
-    assert!(!state.wants_reload());
+    let games = Games::default();
+    assert!(!state.take_reload(), "no exe, no reload");
+    state.on_facts(facts(Some("a.exe"), Quns::Clear), &games);
+    assert!(state.take_reload());
+    assert!(!state.take_reload(), "the same exe is not reloaded again");
+    state.on_facts(facts(Some("b.exe"), Quns::Clear), &games);
+    assert!(state.take_reload());
+    state.set_known(known(&["C:\\g\\c.exe"]));
+    state.on_facts(facts(Some("c.exe"), Quns::Clear), &games);
+    assert!(!state.take_reload(), "a known exe needs no reload");
 }

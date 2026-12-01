@@ -12,6 +12,7 @@ mod idle_wiring;
 mod input;
 mod material_art;
 mod osd_slot;
+mod presence;
 mod saver;
 mod sheet_side;
 mod shelf;
@@ -170,6 +171,7 @@ fn run_shell(launch: &Launch, log: &Arc<LogFile>, monitor: &MonitorInfo, display
         }
     };
     shell.show();
+    app.borrow_mut().attach_window(shell.away_handle());
     log_drop_target(&shell, log);
     let quit = shell.quit_handle();
     let Attached {
