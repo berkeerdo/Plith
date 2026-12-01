@@ -14,15 +14,8 @@ Updated 2026-12-01. Rewritten, not appended; old content goes to `journal/`.
 - Label rule (Berke 2026-11-16): Turkish UI strings upper-case with Turkish rules; names from
   Windows or Voicemeeter with invariant rules ("DISPLAY", never "DİSPLAY").
 - Engine: frame latency 2 (ADR 0008), tune `brisk`. R3 direction Ray Paneli (ADR 0007).
-- **Theme worlds done** (spec `specs/2026-11-26-theme-worlds-design.md`, ADR 0022, ADR 0023):
-  Gece, Halka, Firn, Kablo, Şerit ship as data packs; text contrast per pixel (ink 7, muted
-  4.5, faint and flow 3); 1 MB embedded, 9 MB decoded at 2x per pack. Plan 3 (`plans/done/
-  theme-worlds-r3.md`): part A merged `c03d77d`, **part B merged `a1621ad`** and pushed
-  (2026-11-29). New pack keys: `floor.anchor`, `edge.height`, `overlay.<name>`,
-  `floor.reserve_bottom` (Firn and Kablo 40: text stays clear of the bottom strip). Signatures
-  layers, tension, feed; Şerit draws flow as punched holes. Checks at merge: 1906 tests, clippy
-  all targets, fmt, structure, deps, release build. Rulings B1 to B16 and the review record in
-  `journal/2026-11.md`.
+- **Theme worlds done** (ADR 0022, 0023; Gece, Halka, Firn, Kablo, Şerit as data packs),
+  merged `a1621ad` 2026-11-29; details moved to `journal/2026-12.md`.
 - Theme worlds console 2026-11-29 and its open checks: `journal/2026-12.md` (moved from here).
 - Open: Berke's word on the matte collapsed Halka pill (`make-halka.ps1` writes dropped files).
 - **Şerit tape merged** `41c8426` (2026-12-01), console 54 of 54 in the bar
@@ -33,8 +26,16 @@ Updated 2026-12-01. Rewritten, not appended; old content goes to `journal/`.
   `plith-monitor`. 2044 tests, clippy, opus review (Important fixed). Console: every delay and
   hold within 13 ms, 240 fps, 0 hitches (`quality/2026-12-01-display-and-timing.md`). Installed
   here from the branch setup. Owed: a second monitor. Rulings and minors: `journal/2026-12.md`.
-- **Order (Berke 2026-11-30):** game mode with the hotkey hint (island-in-context addendum,
-  next) -> part B picker -> 0.4.1 carries Şerit and display and timing.
+- **0.4.1 published** 2026-12-01 (`a10ddee`, tag `v0.4.1`, GitHub release Latest, signed
+  setup): Şerit tape plus display and timing. Owed: Berke runs the in-app update from 0.4.0 to
+  0.4.1 on this PC (the reason 0.4.1 exists).
+- **Game mode in progress** (plan `plans/active/game-mode.md`, ADR 0027, worktree
+  `.claude/worktrees/game-mode`, branch `feature/game-mode`, not pushed): Tasks 1-8 code done
+  and reviewed, final opus review fix wave (hint click-through, fresh QUNS before acting,
+  fullscreen seed at start). Owed with Berke at the console: Task 3 detection measurement
+  (borderless, exclusive, windowed, F11, fullscreen video) and Task 8 `--demo game` plus hand
+  checks (a click on the hint reaches the game). Then merge.
+- **Order (Berke 2026-11-30):** game mode (console, merge) -> part B picker.
 - Builds and runs from the tool shell start under one hidden console (`Start-Process -WindowStyle
   Hidden`, then `WaitForExit`): the shell has no console, each child opened a window over games.
 - **Parity builds** (ADR 0024): endpoint pinning (with the `config.ini` import), the R4b
