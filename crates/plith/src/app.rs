@@ -183,6 +183,7 @@ fn run_shell(launch: &Launch, log: &Arc<LogFile>, monitor: &MonitorInfo, display
     app.borrow_mut().start_parity(shell.hwnd());
     let foreground = shell.foreground_handle();
     app.borrow_mut().attach_foreground(move || foreground.now());
+    app.borrow_mut().attach_quns(plith_shell::quns_now);
     // After the settings (the game list), before the render thread draws its first frame.
     app.borrow_mut().start_situation(shell.foreground_now());
     start_sides(launch, log, &shell, &app, &settings, monitor);

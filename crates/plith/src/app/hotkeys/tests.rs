@@ -121,6 +121,27 @@ fn summon_refused_in_an_exclusive_game() {
 }
 
 #[test]
+fn summon_rereads_exclusive_state() {
+    let (mut app, _, log) = app_with(Some(52), BrightnessStep::Ten);
+    app.settings.games.toggle("game.exe");
+    // The last report saw the listed game in a window; it went exclusive since.
+    app.on_event(ShellEvent::Foreground(plith_shell::ForegroundFacts {
+        exe: Some(String::from("game.exe")),
+        same_monitor: true,
+        quns: plith_core::situation::Quns::Clear,
+        report_us: 1,
+    }));
+    app.attach_quns(|| plith_core::situation::Quns::D3dFullscreen);
+    app.on_event(ShellEvent::Hotkey(HotkeyId::Summon));
+    let scene = app.mailbox.latest().scene;
+    assert!(!scene.expanded && scene.suppression.away);
+    drop(app);
+    let text = std::fs::read_to_string(log).unwrap();
+    assert!(text.contains("quns=d3d"), "{text}");
+    assert_eq!(text.matches("hotkey: summon (exclusive game)").count(), 1);
+}
+
+#[test]
 fn a_suppressed_summon_leaves_a_log_line() {
     let (mut app, _, log) = app_with(Some(77), BrightnessStep::Ten);
     suppress(

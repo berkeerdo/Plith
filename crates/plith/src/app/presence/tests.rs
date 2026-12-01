@@ -1,8 +1,8 @@
 use super::super::tests::{calls, pill_texts, running, windowed};
 use crate::app::feed::hint::HINT_TIMER;
-use plith_core::presence::Island;
-use plith_core::situation::Situation;
-use plith_shell::ShellEvent;
+use plith_core::presence::{Hint, Island};
+use plith_core::situation::{Quns, Situation};
+use plith_shell::{ForegroundFacts, ShellEvent};
 
 fn in_a_game() -> Situation {
     Situation::Game {
@@ -49,6 +49,32 @@ fn the_hint_timer_ends_a_hint_in_a_game_and_clears_the_line() {
             .is_none()
     );
     assert!(!running(&rig.timers).contains(&HINT_TIMER));
+}
+
+fn report(exe: Option<&str>, quns: Quns) -> ShellEvent {
+    ShellEvent::Foreground(ForegroundFacts {
+        exe: exe.map(String::from),
+        same_monitor: true,
+        quns,
+        report_us: 1,
+    })
+}
+
+#[test]
+fn hint_uses_a_fresh_exclusive_reading() {
+    let (mut rig, _) = windowed("hint-fresh");
+    rig.app.bind_summon_for_test();
+    rig.app.settings.games.toggle("doom.exe");
+    // The report says windowed; a fresh reading says exclusive: no hint, and none used up.
+    rig.app.attach_quns(|| Quns::D3dFullscreen);
+    rig.app.on_event(report(Some("doom.exe"), Quns::Clear));
+    assert_eq!(*rig.app.island_now(), Island::Away);
+    rig.app.on_event(report(None, Quns::Clear));
+    assert_eq!(*rig.app.island_now(), Island::Shown);
+    // Back in a window for real: the once-per-game hint is still there.
+    rig.app.attach_quns(|| Quns::Clear);
+    rig.app.on_event(report(Some("doom.exe"), Quns::Clear));
+    assert_eq!(*rig.app.island_now(), Island::Hint(Hint::Open));
 }
 
 #[test]

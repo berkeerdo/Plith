@@ -110,6 +110,17 @@ impl App {
         self.log.line(&format!("hotkeys: {}", parts.join(" ")));
     }
 
+    /// Tests: a summon key bound and registered, so the open hint is truthful.
+    #[cfg(test)]
+    pub(super) fn bind_summon_for_test(&mut self) {
+        let key = Hotkey::new(plith_core::hotkey::Mods::CTRL, 0x42);
+        self.settings.parity.summon = key;
+        self.parity.bound = HotkeyId::ALL.map(|id| {
+            let ok = id == HotkeyId::Summon;
+            (id, if ok { Bound::Ok } else { Bound::Unbound })
+        });
+    }
+
     /// Sends the pinned output to the services; an empty id unpins.
     pub fn apply_pin(&mut self) {
         let id = Some(self.settings.parity.pin_id.clone()).filter(|id| !id.is_empty());

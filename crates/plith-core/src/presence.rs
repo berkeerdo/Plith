@@ -70,15 +70,26 @@ impl Presence {
         if *s == self.situation {
             return self.island.clone();
         }
+        let hint = self.would_hint(s, can_hint);
         self.situation = s.clone();
         match s {
-            Situation::Game {
-                exe,
-                exclusive: false,
-            } if can_hint && self.hinted.insert(exe.clone()) => self.enter_hint(Hint::Open),
+            Situation::Game { exe, .. } if hint => {
+                self.hinted.insert(exe.clone());
+                self.enter_hint(Hint::Open);
+            }
             _ => self.island = self.settled(),
         }
         self.island.clone()
+    }
+
+    /// Whether `on_situation(s, can_hint)` would enter the open hint: a new situation that is a
+    /// game in a window or borderless, not hinted yet. The app measures again before it lets
+    /// that happen, so a stale reading never puts the hint over an exclusive game.
+    #[must_use]
+    pub fn would_hint(&self, s: &Situation, can_hint: bool) -> bool {
+        can_hint
+            && *s != self.situation
+            && matches!(s, Situation::Game { exe, exclusive: false } if !self.hinted.contains(exe))
     }
 
     /// The user asked for the island. `false` means refused (exclusive fullscreen cannot show it).

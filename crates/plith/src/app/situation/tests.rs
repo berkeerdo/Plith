@@ -52,14 +52,32 @@ fn two_identical_events_log_one_line_and_a_new_exe_logs_another() {
 }
 
 #[test]
-fn fullscreen_change_logs_with_a_dash_for_report_us() {
+fn the_fullscreen_flag_is_logged_by_the_next_report() {
     let mut state = SituationState::default();
     let games = Games::default();
     state.on_facts(facts(Some("a.exe"), Quns::Clear), &games);
-    let line = state.on_fullscreen(true, &games).unwrap();
+    state.on_fullscreen(true);
+    let line = state
+        .on_facts(facts(Some("a.exe"), Quns::Clear), &games)
+        .unwrap();
     assert!(line.starts_with("situation: other "), "{line}");
-    assert!(line.contains("fullscreen=true") && line.ends_with("report_us=-"));
-    assert!(state.on_fullscreen(true, &games).is_none());
+    assert!(line.contains("fullscreen=true") && line.ends_with("report_us=42"));
+    let relisted = state.on_list(&listed(&["a.exe"])).unwrap();
+    assert!(relisted.ends_with("report_us=-"), "{relisted}");
+}
+
+#[test]
+fn a_reread_takes_the_probe_or_the_demo_state() {
+    let mut state = SituationState::default();
+    let games = Games::default();
+    state.on_facts(facts(Some("a.exe"), Quns::Clear), &games);
+    assert!(state.reread_quns(&games).is_none(), "no probe, no reading");
+    state.probe = QunsProbe(Some(Box::new(|| Quns::D3dFullscreen)));
+    let line = state.reread_quns(&games).unwrap();
+    assert!(line.contains("quns=d3d"), "{line}");
+    state.demo_quns(Quns::Busy);
+    let line = state.reread_quns(&games).unwrap();
+    assert!(line.contains("quns=busy"), "the demo wins: {line}");
 }
 
 #[test]
@@ -102,7 +120,7 @@ fn the_demo_exe_is_a_known_game_and_survives_a_reload() {
         "{line}"
     );
     state.set_known(known(&[]));
-    state.on_fullscreen(true, &games);
+    state.on_fullscreen(true);
     assert!(matches!(state.current(&games), Situation::Game { .. }));
     let other = state.demo_foreground(Some("other.exe".to_string()));
     let line = state.on_facts(other, &games).unwrap();

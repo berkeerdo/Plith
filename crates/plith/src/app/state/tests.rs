@@ -1,5 +1,6 @@
 use super::*;
 use crate::app::feed::{CLOCK_TIMER, COLLAPSE_TIMER, Feed, Timers, clock_ms};
+use crate::app::tests::flip;
 use crate::services::fixture::FixtureServices;
 use plith_core::lang::Lang;
 use plith_core::launch::Fixture;
@@ -65,7 +66,7 @@ fn click_expands_and_empty_space_keeps_it_open() {
 #[test]
 fn fullscreen_event_sets_and_clears_away_and_survives_shell_suppression() {
     let mut app = app("fullscreen-away");
-    app.on_event(ShellEvent::Fullscreen(true));
+    flip(&mut app, true);
     assert!(app.mailbox.latest().scene.suppression.away);
     // The shell's own cell never carries `away`; a lock must not clear it.
     app.on_event(ShellEvent::Suppression(Suppression {
@@ -74,7 +75,7 @@ fn fullscreen_event_sets_and_clears_away_and_survives_shell_suppression() {
     }));
     let held = app.mailbox.latest().scene.suppression;
     assert!(held.away && held.locked);
-    app.on_event(ShellEvent::Fullscreen(false));
+    flip(&mut app, false);
     let cleared = app.mailbox.latest().scene.suppression;
     assert!(!cleared.away && cleared.locked);
 }

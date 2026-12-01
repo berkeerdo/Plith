@@ -74,8 +74,16 @@ impl App {
     }
 
     /// The situation was measured again (the same one twice changes nothing).
+    /// The open hint is entered only on a fresh notification state.
     pub(super) fn presence_situation(&mut self, situation: &Situation) {
         let can_hint = self.open_hint().is_some_and(|line| hint_fits(&line));
+        let fresh;
+        let situation = if self.presence.presence.would_hint(situation, can_hint) {
+            fresh = self.fresh_situation();
+            &fresh
+        } else {
+            situation
+        };
         let island = self.presence.presence.on_situation(situation, can_hint);
         self.apply_island(&island);
     }
@@ -166,8 +174,13 @@ impl App {
         self.presence.presence.island()
     }
 
-    /// The summon hotkey: `false` when the island cannot show (exclusive fullscreen).
+    /// The summon hotkey: `false` when the island cannot show (exclusive fullscreen). The
+    /// notification state is read again first, so a game that went exclusive after its last
+    /// report is never drawn over.
     pub(super) fn presence_summon(&mut self) -> bool {
+        let situation = self.fresh_situation();
+        let island = self.presence.presence.on_situation(&situation, false);
+        self.apply_island(&island);
         if !self.presence.presence.on_summon() {
             return false;
         }

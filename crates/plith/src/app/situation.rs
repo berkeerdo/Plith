@@ -22,6 +22,24 @@ pub(super) struct SituationState {
     demo_quns: Quns,
     /// A demo foreground named `demo.exe`: it counts as a game Windows knows, in this run only.
     demo_known: bool,
+    /// A demo step fed the facts: a fresh reading is the demo's notification state.
+    demo_driven: bool,
+    /// Reads the notification state now; absent in tests until one is attached.
+    probe: QunsProbe,
+}
+
+/// The source of a fresh notification state (`SHQueryUserNotificationState` in a run).
+#[derive(Default)]
+pub(super) struct QunsProbe(Option<Box<dyn Fn() -> Quns>>);
+
+impl std::fmt::Debug for QunsProbe {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(if self.0.is_some() {
+            "QunsProbe(attached)"
+        } else {
+            "QunsProbe(none)"
+        })
+    }
 }
 
 /// The one exe a demo script may fake as a known game.
@@ -91,9 +109,20 @@ impl SituationState {
         self.changed(listed, None)
     }
 
-    /// Records the fullscreen flag and returns the line to log, if the signals changed.
-    pub(super) fn on_fullscreen(&mut self, on: bool, listed: &Games) -> Option<String> {
+    /// Records the fullscreen flag. Nothing is classified or logged: the foreground report the
+    /// shell sends right after carries the notification state measured after the flip.
+    pub(super) fn on_fullscreen(&mut self, on: bool) {
         self.fullscreen = on;
+    }
+
+    /// Reads the notification state again (the demo's in a demo) into the last facts and
+    /// returns the line to log, if the signals changed. Nothing happens without a probe.
+    pub(super) fn reread_quns(&mut self, listed: &Games) -> Option<String> {
+        self.facts.quns = if self.demo_driven {
+            self.demo_quns
+        } else {
+            (self.probe.0.as_ref()?)()
+        };
         self.changed(listed, None)
     }
 
@@ -141,6 +170,7 @@ impl SituationState {
     /// The facts a demo `foreground` step feeds: this exe on the island's monitor with the
     /// demo's notification state. Only `demo.exe` becomes a known game.
     pub(super) fn demo_foreground(&mut self, exe: Option<String>) -> ForegroundFacts {
+        self.demo_driven = true;
         if exe.as_deref() == Some(DEMO_EXE) {
             self.demo_known = true;
             self.known.insert(DEMO_EXE);
@@ -155,6 +185,7 @@ impl SituationState {
 
     /// The facts a demo `quns` step feeds: the last facts with the new notification state.
     pub(super) fn demo_quns(&mut self, quns: Quns) -> ForegroundFacts {
+        self.demo_driven = true;
         self.demo_quns = quns;
         ForegroundFacts {
             quns,
@@ -170,15 +201,15 @@ impl App {
         self.situation.set_known(KnownGames::load());
     }
 
-    /// A fullscreen window opened or closed; Windows may have just learned a new game.
+    /// Keeps the source of fresh notification states (summon and the open hint read it).
+    pub fn attach_quns(&mut self, probe: impl Fn() -> Quns + 'static) {
+        self.situation.probe = QunsProbe(Some(Box::new(probe)));
+    }
+
+    /// A fullscreen window opened or closed. Only the flag is kept: the foreground report that
+    /// follows classifies with a notification state measured after the flip.
     pub(super) fn situation_fullscreen(&mut self, on: bool) {
-        if on && self.situation.take_reload() {
-            self.load_known_games();
-        }
-        if let Some(line) = self.situation.on_fullscreen(on, &self.settings.games) {
-            self.log.line(&line);
-        }
-        self.situation_to_presence();
+        self.situation.on_fullscreen(on);
     }
 
     /// The foreground measured at start: a run started over a game starts away. The fullscreen
@@ -188,22 +219,46 @@ impl App {
         self.situation_foreground(facts);
     }
 
-    /// The foreground changed.
+    /// The foreground changed. Over a fullscreen window, Windows may have just learned a new
+    /// game: its list is read again once per new exe.
     pub(super) fn situation_foreground(&mut self, facts: ForegroundFacts) {
         if let Some(line) = self.situation.on_facts(facts, &self.settings.games) {
             self.log.line(&line);
+        }
+        if self.situation.fullscreen && self.situation.take_reload() {
+            self.load_known_games();
+            if let Some(line) = self.situation.on_list(&self.settings.games) {
+                self.log.line(&line);
+            }
         }
         self.situation_to_presence();
     }
 
     /// The games list changed: the same facts are classified against the new list.
     pub(super) fn situation_relisted(&mut self) {
+        if !self.situation.hold {
+            self.situation_reclassify();
+        } else if let Some(line) = self.situation.on_list(&self.settings.games) {
+            self.log.line(&line);
+        }
+    }
+
+    /// Classifies the kept facts again and hands the answer to presence (a demo fullscreen
+    /// step, a list change).
+    pub(super) fn situation_reclassify(&mut self) {
         if let Some(line) = self.situation.on_list(&self.settings.games) {
             self.log.line(&line);
         }
-        if !self.situation.hold {
-            self.situation_to_presence();
+        self.situation_to_presence();
+    }
+
+    /// Reads the notification state again and classifies: the moments that put the island over
+    /// a game (the open hint, a summon) never trust an older reading.
+    pub(super) fn fresh_situation(&mut self) -> Situation {
+        if let Some(line) = self.situation.reread_quns(&self.settings.games) {
+            self.log.line(&line);
         }
+        self.situation.current(&self.settings.games)
     }
 
     fn situation_to_presence(&mut self) {

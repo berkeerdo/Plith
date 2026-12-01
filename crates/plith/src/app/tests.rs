@@ -383,14 +383,32 @@ pub(super) fn calls(window: &FakeWindow) -> Vec<String> {
 
 const SUMMON: ShellEvent = ShellEvent::Hotkey(plith_core::hotkey::HotkeyId::Summon);
 
+/// A fullscreen flip as the shell sends it: the flag, then the foreground measured after it
+/// (no app in front here).
+pub(super) fn flip(app: &mut App, on: bool) {
+    app.on_event(ShellEvent::Fullscreen(on));
+    app.on_event(ShellEvent::Foreground(plith_shell::ForegroundFacts::default()));
+}
+
+#[test]
+fn fullscreen_flag_alone_does_not_classify() {
+    let (mut rig, window) = windowed("flag-alone");
+    rig.app.on_event(ShellEvent::Fullscreen(true));
+    assert!(!rig.app.mailbox.latest().scene.suppression.away);
+    assert!(calls(&window).is_empty());
+    rig.app
+        .on_event(ShellEvent::Foreground(plith_shell::ForegroundFacts::default()));
+    assert!(rig.app.mailbox.latest().scene.suppression.away);
+}
+
 #[test]
 fn away_hides_and_stops_feed() {
     let (mut rig, window) = windowed("away-hides");
-    rig.app.on_event(ShellEvent::Fullscreen(true));
+    flip(&mut rig.app, true);
     assert_eq!(calls(&window), vec!["away true"]);
     assert!(rig.app.mailbox.latest().scene.suppression.away);
     assert!(running(&rig.timers).is_empty(), "the feed rests");
-    rig.app.on_event(ShellEvent::Fullscreen(false));
+    flip(&mut rig.app, false);
     assert_eq!(calls(&window), vec!["away true", "away false"]);
     assert!(!rig.app.mailbox.latest().scene.suppression.away);
 }
@@ -398,7 +416,7 @@ fn away_hides_and_stops_feed() {
 #[test]
 fn summon_while_away_shows_open() {
     let (mut rig, window) = windowed("away-summon");
-    rig.app.on_event(ShellEvent::Fullscreen(true));
+    flip(&mut rig.app, true);
     rig.app.on_event(SUMMON);
     assert_eq!(calls(&window), vec!["away true", "away false"]);
     let scene = rig.app.mailbox.latest().scene;
@@ -408,7 +426,7 @@ fn summon_while_away_shows_open() {
 #[test]
 fn collapse_after_summon_goes_away() {
     let (mut rig, window) = windowed("away-collapse");
-    rig.app.on_event(ShellEvent::Fullscreen(true));
+    flip(&mut rig.app, true);
     rig.app.on_event(SUMMON);
     rig.app.on_event(SUMMON);
     assert_eq!(calls(&window), vec!["away true", "away false", "away true"]);
@@ -435,8 +453,8 @@ fn the_window_hears_back_before_the_scene_is_published() {
     let mailbox = Arc::clone(&rig.app.mailbox);
     rig.app
         .attach_window(OrderWindow(mailbox, Rc::clone(&seen)));
-    rig.app.on_event(ShellEvent::Fullscreen(true));
-    rig.app.on_event(ShellEvent::Fullscreen(false));
+    flip(&mut rig.app, true);
+    flip(&mut rig.app, false);
     // The show waits for a frame newer than the call, so the scene it shows comes after it.
     assert_eq!(*seen.borrow(), vec![(true, false), (false, true)]);
 }
@@ -444,7 +462,7 @@ fn the_window_hears_back_before_the_scene_is_published() {
 #[test]
 fn click_while_away_never_expands() {
     let (mut rig, _) = windowed("away-click");
-    rig.app.on_event(ShellEvent::Fullscreen(true));
+    flip(&mut rig.app, true);
     rig.app.on_event(CLICK);
     assert!(!rig.app.mailbox.latest().scene.expanded);
 }
@@ -457,10 +475,10 @@ fn entering_away_collapses_the_scene() {
         rig.app.mailbox.latest().scene.expanded,
         "opened on the desktop"
     );
-    rig.app.on_event(ShellEvent::Fullscreen(true));
+    flip(&mut rig.app, true);
     let scene = rig.app.mailbox.latest().scene;
     assert!(scene.suppression.away && !scene.expanded);
-    rig.app.on_event(ShellEvent::Fullscreen(false));
+    flip(&mut rig.app, false);
     let scene = rig.app.mailbox.latest().scene;
     assert!(
         !scene.suppression.away && !scene.expanded,
@@ -472,7 +490,7 @@ fn entering_away_collapses_the_scene() {
 fn summon_after_away_with_an_open_island_opens() {
     let (mut rig, window) = windowed("away-open-summon");
     rig.app.on_event(SUMMON);
-    rig.app.on_event(ShellEvent::Fullscreen(true));
+    flip(&mut rig.app, true);
     rig.app.on_event(SUMMON);
     let scene = rig.app.mailbox.latest().scene;
     assert!(scene.expanded && !scene.suppression.away);

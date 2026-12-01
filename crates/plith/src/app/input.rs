@@ -106,7 +106,11 @@ impl App {
                     CollapseDelay::nearest(i64::from(ms)),
                 )),
                 // The game steps feed the same handlers a shell event reaches.
-                DemoStep::Fullscreen(on) => self.situation_fullscreen(on),
+                // The shell's foreground report after a flip is not scripted: classify here.
+                DemoStep::Fullscreen(on) => {
+                    self.situation_fullscreen(on);
+                    self.situation_reclassify();
+                }
                 DemoStep::Foreground(exe) => {
                     let facts = self.situation.demo_foreground(exe);
                     self.situation_foreground(facts);

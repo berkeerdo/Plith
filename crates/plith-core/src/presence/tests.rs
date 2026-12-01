@@ -222,6 +222,19 @@ fn collapse_when_not_summoned_is_noop() {
 }
 
 #[test]
+fn would_hint_answers_without_using_up_the_hint() {
+    let mut p = Presence::new();
+    assert!(p.would_hint(&game("a.exe", false), true));
+    assert!(!p.would_hint(&game("a.exe", false), false));
+    assert!(!p.would_hint(&game("a.exe", true), true));
+    assert!(!p.would_hint(&Situation::Desktop, true));
+    assert!(p.would_hint(&game("a.exe", false), true), "asking changed nothing");
+    p.on_situation(&game("a.exe", false), true);
+    p.on_situation(&Situation::Desktop, true);
+    assert!(!p.would_hint(&game("a.exe", false), true), "hinted once");
+}
+
+#[test]
 fn toggle_does_not_use_up_the_hint() {
     let mut p = Presence::new();
     p.on_toggled("a.exe", true);
