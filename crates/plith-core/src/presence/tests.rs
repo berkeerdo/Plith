@@ -171,3 +171,63 @@ fn hint_fits_ctrl_alt_n_turkish() {
 fn hint_too_long_is_refused() {
     assert!(!hint_fits("AÇMAK İÇİN CTRL+ALT+SHIFT+PAGE DOWN"));
 }
+
+#[test]
+fn toggle_while_summoned_keeps_summoned() {
+    let mut p = Presence::new();
+    p.on_situation(&game("a.exe", false), false);
+    p.on_summon();
+    assert_eq!(p.on_toggled("a.exe", true), Island::Summoned);
+    assert!(!p.wants_hint_timer());
+}
+
+#[test]
+fn hint_replacing_hint_bumps_serial() {
+    let mut p = Presence::new();
+    p.on_toggled("a.exe", true);
+    let first = p.hint_serial();
+    p.on_toggled("a.exe", false);
+    assert_ne!(p.hint_serial(), first);
+    assert!(p.wants_hint_timer());
+}
+
+#[test]
+fn unchanged_situation_keeps_summoned() {
+    let mut p = Presence::new();
+    p.on_situation(&game("a.exe", false), false);
+    p.on_summon();
+    assert_eq!(
+        p.on_situation(&game("a.exe", false), true),
+        Island::Summoned
+    );
+}
+
+#[test]
+fn summoned_in_a_then_game_b_hints() {
+    let mut p = Presence::new();
+    p.on_situation(&game("a.exe", false), false);
+    p.on_summon();
+    assert_eq!(
+        p.on_situation(&game("b.exe", false), true),
+        Island::Hint(Hint::Open)
+    );
+}
+
+#[test]
+fn collapse_when_not_summoned_is_noop() {
+    let mut p = Presence::new();
+    assert_eq!(p.on_collapsed(), Island::Shown);
+    p.on_situation(&game("a.exe", false), true);
+    assert_eq!(p.on_collapsed(), Island::Hint(Hint::Open));
+}
+
+#[test]
+fn toggle_does_not_use_up_the_hint() {
+    let mut p = Presence::new();
+    p.on_toggled("a.exe", true);
+    p.on_hint_timeout();
+    assert_eq!(
+        p.on_situation(&game("a.exe", false), true),
+        Island::Hint(Hint::Open)
+    );
+}

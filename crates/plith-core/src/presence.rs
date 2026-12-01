@@ -38,11 +38,12 @@ pub enum Island {
 }
 
 /// The presence state machine.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Presence {
     situation: Situation,
     island: Island,
     hinted: BTreeSet<String>,
+    hint_serial: u32,
 }
 
 impl Default for Presence {
@@ -59,23 +60,24 @@ impl Presence {
             situation: Situation::Desktop,
             island: Island::Shown,
             hinted: BTreeSet::new(),
+            hint_serial: 0,
         }
     }
 
     /// The situation changed (or was re-measured). `can_hint` says the summon hotkey works, so
-    /// the hint is true. The same situation twice changes nothing.
+    /// the open hint is truthful. The same situation twice changes nothing.
     pub fn on_situation(&mut self, s: &Situation, can_hint: bool) -> Island {
         if *s == self.situation {
             return self.island.clone();
         }
         self.situation = s.clone();
-        self.island = match s {
+        match s {
             Situation::Game {
                 exe,
                 exclusive: false,
-            } if can_hint && self.hinted.insert(exe.clone()) => Island::Hint(Hint::Open),
-            _ => self.settled(),
-        };
+            } if can_hint && self.hinted.insert(exe.clone()) => self.enter_hint(Hint::Open),
+            _ => self.island = self.settled(),
+        }
         self.island.clone()
     }
 
@@ -103,22 +105,28 @@ impl Presence {
 
     /// The game-list hotkey toggled `exe`; `listed` is its new state.
     pub fn on_toggled(&mut self, exe: &str, listed: bool) -> Island {
-        if matches!(
+        let exclusive = matches!(
             self.situation,
             Situation::Game {
                 exclusive: true,
                 ..
             }
-        ) {
+        );
+        if exclusive || self.island == Island::Summoned {
             return self.island.clone();
         }
         let exe = exe.to_owned();
-        self.island = Island::Hint(if listed {
+        self.enter_hint(if listed {
             Hint::Added(exe)
         } else {
             Hint::Removed(exe)
         });
         self.island.clone()
+    }
+
+    fn enter_hint(&mut self, hint: Hint) {
+        self.hint_serial = self.hint_serial.wrapping_add(1);
+        self.island = Island::Hint(hint);
     }
 
     /// The hint timer fired.
@@ -135,10 +143,17 @@ impl Presence {
         &self.island
     }
 
-    /// The app arms a `HINT_MS` timer when this turns true and kills it when it turns false.
+    /// The app arms a `HINT_MS` timer when this turns true and kills it when it turns false;
+    /// it also re-arms the timer whenever `hint_serial` changes (a hint replaced another).
     #[must_use]
     pub fn wants_hint_timer(&self) -> bool {
         matches!(self.island, Island::Hint(_))
+    }
+
+    /// Counts every entry into a `Hint(_)` island, a hint replacing a hint included.
+    #[must_use]
+    pub fn hint_serial(&self) -> u32 {
+        self.hint_serial
     }
 
     /// What the situation alone says.
