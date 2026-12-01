@@ -128,7 +128,7 @@ fn unbound_and_bound_captions() {
         .iter()
         .filter(|t| *t == "Atanmad\u{131}")
         .count();
-    assert_eq!(unbound, 3);
+    assert_eq!(unbound, HotkeyId::COUNT);
     f.settings.parity.summon = Some(bound(Mods::CTRL | Mods::ALT, 0x42));
     f.labels[0] = "Ctrl + Alt + B".into();
     let (list, _) = sheet_build(&f, &view(Section::Keys));

@@ -35,7 +35,10 @@ fn stamp() -> Stamp {
 }
 
 /// An app on the banana fixture with `level` brightness and a step; the calls the fixture saw.
-fn app_with(level: Option<u8>, step: BrightnessStep) -> (App, Rc<RefCell<Calls>>, String) {
+pub(super) fn app_with(
+    level: Option<u8>,
+    step: BrightnessStep,
+) -> (App, Rc<RefCell<Calls>>, String) {
     let dir = std::env::temp_dir().join(format!(
         "plith-hotkeys-{}-{}",
         std::process::id(),

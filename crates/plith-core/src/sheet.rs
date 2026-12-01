@@ -19,6 +19,7 @@ mod colour_row;
 mod controls;
 mod display_row;
 mod field;
+mod games_rows;
 mod general;
 mod idle;
 mod keys;
@@ -46,6 +47,8 @@ pub use look::cards::{CARD_CORNER, CARD_THUMB_H, CARD_THUMB_W, blurb_lines as ca
 pub use pin_row::OutputRow;
 pub use recorder::{BoundRow, arm, disarm};
 
+#[cfg(test)]
+mod games_tests;
 #[cfg(test)]
 mod idle_tests;
 #[cfg(test)]
@@ -143,9 +146,9 @@ pub struct SheetFacts {
     /// The connected monitors the display row lists, in Windows' order.
     pub monitors: Vec<MonitorEntry>,
     /// How the last registration of each hotkey went.
-    pub bound: [(HotkeyId, BoundRow); 3],
+    pub bound: [(HotkeyId, BoundRow); HotkeyId::COUNT],
     /// The label of each hotkey's combination, in `HotkeyId::ALL` order.
-    pub labels: [String; 3],
+    pub labels: [String; HotkeyId::COUNT],
 }
 
 /// Where keyboard focus or the pointer is.

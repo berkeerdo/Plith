@@ -13,6 +13,7 @@ mod field;
 #[doc(hidden)]
 pub mod fit;
 mod fr;
+mod games;
 mod it;
 mod keys;
 mod pl;
@@ -233,11 +234,23 @@ pub enum SheetText {
     SubOsdHold,
     /// The seconds unit after a delay choice (`0,4 SN`).
     UnitSeconds,
+    /// Label of the games list row.
+    RowGames,
+    /// Sub line of the games list row.
+    SubGames,
+    /// The button that takes a game off the list.
+    WordRemove,
+    /// The games list when it is empty.
+    LineNoGames,
+    /// Label of the game key row.
+    RowGameKey,
+    /// Sub line of the game key row.
+    SubGameKey,
 }
 
 impl SheetText {
     /// Every variant, for exhaustive checks.
-    pub const ALL: [SheetText; 104] = [
+    pub const ALL: [SheetText; 110] = [
         SheetText::WindowTitle,
         SheetText::SectionGeneral,
         SheetText::SectionLook,
@@ -342,6 +355,12 @@ impl SheetText {
         SheetText::RowOsdHold,
         SheetText::SubOsdHold,
         SheetText::UnitSeconds,
+        SheetText::RowGames,
+        SheetText::SubGames,
+        SheetText::WordRemove,
+        SheetText::LineNoGames,
+        SheetText::RowGameKey,
+        SheetText::SubGameKey,
     ];
 
     /// Whether the string is drawn in the upper-cased caption style (`Label`), so its copy is
@@ -380,6 +399,7 @@ impl SheetText {
                 | SheetText::WordReset
                 | SheetText::FieldKeys
                 | SheetText::UnitSeconds
+                | SheetText::WordRemove
         )
     }
 }

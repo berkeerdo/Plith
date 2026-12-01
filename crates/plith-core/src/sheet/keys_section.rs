@@ -1,4 +1,4 @@
-//! The shortcuts section: three recorder rows and the brightness step.
+//! The shortcuts section: four recorder rows and the brightness step.
 //!
 //! A recorder row looks like a button row: the combination (or `Atanmadi`, or the prompt while
 //! armed) in a box at the right edge, a status line under the label when the last registration
@@ -14,13 +14,15 @@ use crate::lang::sheet::SheetText as S;
 use crate::settings::change::SettingChange;
 use crate::settings::parity::BrightnessStep;
 
-/// The row index of the step choice; rows 0 to 2 are the recorders.
-const STEP_ROW: u8 = 3;
+/// The row index of the step choice; the rows before it are the recorders.
+#[allow(clippy::cast_possible_truncation)] // four ids
+const STEP_ROW: u8 = HotkeyId::COUNT as u8;
 
-const ROWS: [(HotkeyId, S); 3] = [
+const ROWS: [(HotkeyId, S); HotkeyId::COUNT] = [
     (HotkeyId::Summon, S::RowSummon),
     (HotkeyId::Brighter, S::RowBrighter),
     (HotkeyId::Dimmer, S::RowDimmer),
+    (HotkeyId::Game, S::RowGameKey),
 ];
 
 const STEPS: [(BrightnessStep, &str); 3] = [
@@ -75,6 +77,7 @@ fn recorder_row(
     let note = match status(facts, id) {
         BoundRow::Taken => Some(p.word(S::KeyTaken)),
         BoundRow::Failed => Some(p.word(S::KeyFailed)),
+        BoundRow::Ok | BoundRow::Unbound if id == HotkeyId::Game => Some(p.word(S::SubGameKey)),
         BoundRow::Ok | BoundRow::Unbound => None,
     };
     let width = button_w(caption);

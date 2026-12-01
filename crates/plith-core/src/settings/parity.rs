@@ -49,6 +49,8 @@ pub struct Parity {
     pub brighter: Option<Hotkey>,
     /// The dimmer hotkey.
     pub dimmer: Option<Hotkey>,
+    /// The game list hotkey.
+    pub game: Option<Hotkey>,
     /// The brightness step.
     pub step: BrightnessStep,
 }
@@ -61,6 +63,7 @@ impl Parity {
             HotkeyId::Summon => self.summon,
             HotkeyId::Brighter => self.brighter,
             HotkeyId::Dimmer => self.dimmer,
+            HotkeyId::Game => self.game,
         }
     }
 
@@ -69,6 +72,7 @@ impl Parity {
             HotkeyId::Summon => &mut self.summon,
             HotkeyId::Brighter => &mut self.brighter,
             HotkeyId::Dimmer => &mut self.dimmer,
+            HotkeyId::Game => &mut self.game,
         }
     }
 
@@ -118,6 +122,7 @@ pub(super) fn apply(p: &mut Parity, key: &str, value: &str) -> Option<bool> {
         "hotkey_summon" => HotkeyId::Summon,
         "hotkey_brighter" => HotkeyId::Brighter,
         "hotkey_dimmer" => HotkeyId::Dimmer,
+        "hotkey_game" => HotkeyId::Game,
         _ => return None,
     };
     // An empty value unbinds; anything else must be a full combination.
@@ -136,16 +141,17 @@ fn hotkey_text(key: Option<Hotkey>) -> String {
     key.map(Hotkey::to_text).unwrap_or_default()
 }
 
-/// The six parity lines in a fixed order, each ending with a newline.
+/// The seven parity lines in a fixed order, each ending with a newline.
 pub(super) fn lines(p: &Parity) -> String {
     format!(
         "output_pin={}\noutput_pin_name={}\nhotkey_summon={}\nhotkey_brighter={}\n\
-         hotkey_dimmer={}\nbrightness_step={}\n",
+         hotkey_dimmer={}\nhotkey_game={}\nbrightness_step={}\n",
         p.pin_id,
         p.pin_name,
         hotkey_text(p.summon),
         hotkey_text(p.brighter),
         hotkey_text(p.dimmer),
+        hotkey_text(p.game),
         p.step.percent(),
     )
 }

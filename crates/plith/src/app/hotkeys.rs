@@ -1,7 +1,8 @@
-//! The summon, brighter and dimmer hotkeys and the output pin, wired to the app.
+//! The summon, brighter, dimmer and game hotkeys and the output pin, wired to the app.
 
 use super::state::App;
 use plith_core::hotkey::{Hotkey, HotkeyId};
+use plith_shell::ForegroundFacts;
 use plith_shell::hotkeys::{Bound, Hotkeys};
 use plith_system::brightness::step::step_level;
 
@@ -9,7 +10,9 @@ use plith_system::brightness::step::step_level;
 /// and before the window exists), how the last registration went and one log flag.
 pub(super) struct ParityHost {
     hotkeys: Option<Hotkeys>,
-    bound: [(HotkeyId, Bound); 3],
+    bound: [(HotkeyId, Bound); HotkeyId::COUNT],
+    /// Measures the foreground when the game key fires; absent in tests until one is attached.
+    foreground: Option<Box<dyn Fn() -> ForegroundFacts>>,
     no_device_logged: bool,
     /// The last level written and when: a held key steps from it until the readback catches up.
     pending: Option<(u8, f64)>,
@@ -19,6 +22,7 @@ impl Default for ParityHost {
     fn default() -> Self {
         Self {
             hotkeys: None,
+            foreground: None,
             bound: HotkeyId::ALL.map(|id| (id, Bound::Unbound)),
             no_device_logged: false,
             pending: None,
@@ -35,6 +39,7 @@ fn name(id: HotkeyId) -> &'static str {
         HotkeyId::Summon => "summon",
         HotkeyId::Brighter => "brighter",
         HotkeyId::Dimmer => "dimmer",
+        HotkeyId::Game => "game",
     }
 }
 
@@ -57,7 +62,7 @@ impl App {
 
     /// How each hotkey registration went last.
     #[must_use]
-    pub fn bound(&self) -> [(HotkeyId, Bound); 3] {
+    pub fn bound(&self) -> [(HotkeyId, Bound); HotkeyId::COUNT] {
         self.parity.bound
     }
 
@@ -119,6 +124,7 @@ impl App {
             HotkeyId::Summon => self.summon(),
             HotkeyId::Brighter => self.step_brightness(true),
             HotkeyId::Dimmer => self.step_brightness(false),
+            HotkeyId::Game => self.game_key(),
         }
     }
 
@@ -174,6 +180,8 @@ impl App {
         self.parity.pending = Some((next, now));
     }
 }
+
+mod game;
 
 #[cfg(test)]
 mod tests;

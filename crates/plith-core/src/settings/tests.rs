@@ -91,6 +91,7 @@ fn serialize_writes_every_key_in_order() {
             "hotkey_summon",
             "hotkey_brighter",
             "hotkey_dimmer",
+            "hotkey_game",
             "brightness_step",
             "update_check",
             "update_checked",

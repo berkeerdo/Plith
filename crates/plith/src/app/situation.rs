@@ -14,6 +14,8 @@ pub(super) struct SituationState {
     facts: ForegroundFacts,
     fullscreen: bool,
     logged: Option<Signals>,
+    /// A game key press is changing the list and will hand presence the new situation itself.
+    pub(super) hold: bool,
     /// The exe the Windows game list was last reloaded for: one reload per new exe.
     reloaded_for: Option<String>,
 }
@@ -75,6 +77,11 @@ impl SituationState {
         let report_us = facts.report_us;
         self.facts = facts;
         self.changed(listed, Some(report_us))
+    }
+
+    /// The list changed: returns the line to log, if the signals changed.
+    pub(super) fn on_list(&mut self, listed: &Games) -> Option<String> {
+        self.changed(listed, None)
     }
 
     /// Records the fullscreen flag and returns the line to log, if the signals changed.
@@ -152,6 +159,16 @@ impl App {
             self.log.line(&line);
         }
         self.situation_to_presence();
+    }
+
+    /// The games list changed: the same facts are classified against the new list.
+    pub(super) fn situation_relisted(&mut self) {
+        if let Some(line) = self.situation.on_list(&self.settings.games) {
+            self.log.line(&line);
+        }
+        if !self.situation.hold {
+            self.situation_to_presence();
+        }
     }
 
     fn situation_to_presence(&mut self) {

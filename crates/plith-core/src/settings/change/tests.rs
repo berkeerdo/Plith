@@ -207,3 +207,22 @@ fn unchanged_value_sets_nothing() {
     };
     assert_eq!(apply_change(&mut s, pin), Effects::default());
 }
+
+#[test]
+fn game_toggle_and_remove() {
+    let mut s = Settings::default();
+    let on = apply_change(&mut s, SettingChange::GameToggle("Game.exe".into()));
+    assert_eq!(on, only(|e| e.games = true));
+    assert!(s.games.contains("game.exe"));
+    let off = apply_change(&mut s, SettingChange::GameToggle("game.exe".into()));
+    assert_eq!(off, only(|e| e.games = true));
+    assert!(!s.games.contains("game.exe"));
+    apply_change(&mut s, SettingChange::GameToggle("a.exe".into()));
+    let gone = apply_change(&mut s, SettingChange::GameRemove("A.EXE".into()));
+    assert_eq!(gone, only(|e| e.games = true));
+    assert_eq!(s.games.iter().count(), 0);
+    let nothing = apply_change(&mut s, SettingChange::GameRemove("a.exe".into()));
+    assert_eq!(nothing, Effects::default());
+    let unstorable = apply_change(&mut s, SettingChange::GameToggle("a|b".into()));
+    assert_eq!(unstorable, Effects::default());
+}

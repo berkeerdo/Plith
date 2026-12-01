@@ -186,6 +186,7 @@ pub fn places(lang: Lang) -> Vec<Place> {
     }
     out.extend(display_places(lang));
     out.extend(keys_places(lang));
+    out.extend(games_places(lang));
     out.extend(output_places(lang));
     out.extend(look_places(lang));
     out.extend(colour_places(lang));
@@ -266,4 +267,18 @@ fn keys_places(lang: Lang) -> Vec<Place> {
         out.push(place(id, lang, TextStyle::Name, KEY_W));
     }
     out
+}
+
+/// The strings of the games list and the game key row: labels, sub lines, the empty line and the
+/// remove button as the code builds them.
+fn games_places(lang: Lang) -> Vec<Place> {
+    use SheetText as S;
+    vec![
+        place(S::RowGames, lang, TextStyle::Name, LABEL_W),
+        place(S::RowGameKey, lang, TextStyle::Name, LABEL_W),
+        place(S::SubGames, lang, TextStyle::Body, LINE_W),
+        place(S::SubGameKey, lang, TextStyle::Body, LINE_W),
+        place(S::LineNoGames, lang, TextStyle::Body, WIDE_W),
+        place(S::WordRemove, lang, TextStyle::Label, BUTTON_W),
+    ]
 }

@@ -20,7 +20,7 @@ pub mod window;
 
 pub use away::AwayHandle;
 pub use drag_out::{DragOutReport, start as start_drag_out};
-pub use foreground::{ForegroundFacts, exe_name, quns_now};
+pub use foreground::{ForegroundFacts, ForegroundHandle, exe_name, quns_now};
 pub use known_games::KnownGames;
 pub use plith_monitor::{
     Listed, MonitorInfo, Resolved, is_remote_session, list as list_monitors, monitor_for,

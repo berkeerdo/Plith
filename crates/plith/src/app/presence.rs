@@ -113,6 +113,18 @@ impl App {
         hint_line(hint, &keys, self.hint_lang())
     }
 
+    /// The game key toggled `exe`. The new list is classified first but not applied (a game
+    /// that goes away would hide the island for a moment), then presence answers the toggle
+    /// with the line for the new state and that island is applied once.
+    pub(super) fn presence_toggled(&mut self, exe: &str, listed: bool) {
+        self.situation.hold = false;
+        let situation = self.situation.current(&self.settings.games);
+        let can_hint = self.open_hint().is_some_and(|line| hint_fits(&line));
+        self.presence.presence.on_situation(&situation, can_hint);
+        let island = self.presence.presence.on_toggled(exe, listed);
+        self.apply_island(&island);
+    }
+
     /// The hint timer fired: the hint ends and the island settles.
     pub(super) fn on_hint_tick(&mut self) {
         let island = self.presence.presence.on_hint_timeout();
@@ -140,6 +152,12 @@ impl App {
             }
             _ => {}
         }
+    }
+
+    /// The island presence last answered.
+    #[cfg(test)]
+    pub(super) fn island_now(&self) -> &Island {
+        self.presence.presence.island()
     }
 
     /// The summon hotkey: `false` when the island cannot show (exclusive fullscreen).

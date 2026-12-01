@@ -21,14 +21,14 @@ pub enum Bound {
     Failed(u32),
 }
 
-/// The three registrations of the notch window.
+/// The registrations of the notch window.
 ///
 /// `RegisterHotKey` binds to the thread that created the window and `WM_HOTKEY` arrives in that
 /// thread's queue, so this value belongs to the UI thread only; it is neither `Send` nor `Sync`
 /// because it holds an `HWND`.
 pub struct Hotkeys {
     hwnd: HWND,
-    last: [Option<Hotkey>; 3],
+    last: [Option<Hotkey>; HotkeyId::COUNT],
     suspended: bool,
 }
 
@@ -38,14 +38,17 @@ impl Hotkeys {
     pub fn new(hwnd: isize) -> Self {
         Self {
             hwnd: hwnd_of(hwnd),
-            last: [None; 3],
+            last: [None; HotkeyId::COUNT],
             suspended: false,
         }
     }
 
-    /// Replaces all three bindings: each id is unregistered, then registered again when set.
+    /// Replaces every binding: each id is unregistered, then registered again when set.
     /// While suspended the choice is only remembered and set ids report `Ok`.
-    pub fn apply(&mut self, set: [(HotkeyId, Option<Hotkey>); 3]) -> [(HotkeyId, Bound); 3] {
+    pub fn apply(
+        &mut self,
+        set: [(HotkeyId, Option<Hotkey>); HotkeyId::COUNT],
+    ) -> [(HotkeyId, Bound); HotkeyId::COUNT] {
         for (id, key) in set {
             self.last[slot(id)] = key;
         }
@@ -61,12 +64,12 @@ impl Hotkeys {
     }
 
     /// Registers the remembered choice again and reports how each one went.
-    pub fn resume(&mut self) -> [(HotkeyId, Bound); 3] {
+    pub fn resume(&mut self) -> [(HotkeyId, Bound); HotkeyId::COUNT] {
         self.suspended = false;
         self.register_all()
     }
 
-    fn register_all(&mut self) -> [(HotkeyId, Bound); 3] {
+    fn register_all(&mut self) -> [(HotkeyId, Bound); HotkeyId::COUNT] {
         // Release everything first: a combination may move between ids or swap.
         for id in HotkeyId::ALL {
             self.unregister(id);
@@ -83,7 +86,7 @@ impl Hotkeys {
 
     fn register(&self, id: HotkeyId, key: Hotkey) -> Bound {
         let mut mods = HOT_KEY_MODIFIERS(key.mods.bits());
-        if id == HotkeyId::Summon {
+        if matches!(id, HotkeyId::Summon | HotkeyId::Game) {
             mods |= MOD_NOREPEAT;
         }
         // SAFETY: `hwnd` is the notch window of this thread; the call only reads its arguments.

@@ -5,6 +5,7 @@ use crate::handles::hwnd_of;
 use crate::window::Shell;
 use crate::window::state::Inner;
 use plith_core::situation::Quns;
+use std::rc::{Rc, Weak};
 use std::time::Instant;
 use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND};
 use windows::Win32::Graphics::Gdi::{
@@ -148,7 +149,34 @@ pub(crate) fn report(inner: &Inner, foreground: HWND) {
     inner.emit(crate::ShellEvent::Foreground(facts_for(inner, foreground)));
 }
 
+/// Measures the foreground from the app; reads nothing once the window is gone.
+#[derive(Clone)]
+pub struct ForegroundHandle {
+    inner: Weak<Inner>,
+}
+
+impl ForegroundHandle {
+    /// See [`Shell::foreground_now`]; the default facts (no app) once the window is gone.
+    #[must_use]
+    pub fn now(&self) -> ForegroundFacts {
+        self.inner
+            .upgrade()
+            .map_or_else(ForegroundFacts::default, |inner| {
+                // SAFETY: the call has no arguments.
+                facts_for(&inner, unsafe { GetForegroundWindow() })
+            })
+    }
+}
+
 impl Shell {
+    /// A handle the app keeps to measure the foreground when a hotkey fires.
+    #[must_use]
+    pub fn foreground_handle(&self) -> ForegroundHandle {
+        ForegroundHandle {
+            inner: Rc::downgrade(&self.inner),
+        }
+    }
+
     /// Measures the foreground window now (for the hotkey handler).
     #[must_use]
     pub fn foreground_now(&self) -> ForegroundFacts {
