@@ -22,7 +22,7 @@ use std::sync::atomic::AtomicBool;
 const CLICK: ShellEvent = ShellEvent::Click { x: 5.0, y: 296.0 };
 
 #[derive(Clone, Default)]
-struct FakeTimers(Rc<RefCell<BTreeSet<usize>>>);
+pub(super) struct FakeTimers(Rc<RefCell<BTreeSet<usize>>>);
 
 impl Timers for FakeTimers {
     fn set(&self, id: usize, _ms: u32) {
@@ -34,7 +34,7 @@ impl Timers for FakeTimers {
     }
 }
 
-fn running(timers: &FakeTimers) -> Vec<usize> {
+pub(super) fn running(timers: &FakeTimers) -> Vec<usize> {
     timers.0.borrow().iter().copied().collect()
 }
 
@@ -50,14 +50,14 @@ fn stamp(minute: u16) -> Stamp {
     }
 }
 
-struct Rig {
-    app: App,
-    timers: FakeTimers,
+pub(super) struct Rig {
+    pub(super) app: App,
+    pub(super) timers: FakeTimers,
     minute: Rc<Cell<u16>>,
 }
 
 /// A fed app resting in `look`, opening on `open_on`.
-fn rig(name: &str, look: IdleLook, open_on: OpenOn) -> Rig {
+pub(super) fn rig(name: &str, look: IdleLook, open_on: OpenOn) -> Rig {
     let dir = std::env::temp_dir().join(format!("plith-wiring-{name}-{}", std::process::id()));
     let log = LogFile::open_at(&dir.join("plith.log")).unwrap();
     let mailbox = Arc::new(SceneMailbox::new(Scene::default(), Arc::default()));
@@ -101,7 +101,7 @@ fn fullscreen() -> ShellEvent {
     })
 }
 
-fn pill_texts(app: &App) -> Vec<String> {
+pub(super) fn pill_texts(app: &App) -> Vec<String> {
     app.mailbox
         .latest()
         .content
@@ -357,7 +357,7 @@ fn display_change_logs_and_forwards() {
 
 /// Records what presence asks of the window.
 #[derive(Clone, Default)]
-struct FakeWindow(Rc<RefCell<Vec<String>>>);
+pub(super) struct FakeWindow(Rc<RefCell<Vec<String>>>);
 
 impl super::presence::IslandWindow for FakeWindow {
     fn set_away(&self, away: bool) {
@@ -370,14 +370,14 @@ impl super::presence::IslandWindow for FakeWindow {
 }
 
 /// A karot rig with a fake window attached.
-fn windowed(name: &str) -> (Rig, FakeWindow) {
+pub(super) fn windowed(name: &str) -> (Rig, FakeWindow) {
     let mut rig = rig(name, IdleLook::Karot, OpenOn::Welcome);
     let window = FakeWindow::default();
     rig.app.attach_window(window.clone());
     (rig, window)
 }
 
-fn calls(window: &FakeWindow) -> Vec<String> {
+pub(super) fn calls(window: &FakeWindow) -> Vec<String> {
     window.0.borrow().clone()
 }
 

@@ -37,10 +37,49 @@ fn hint_timer_clears_line() {
     assert_eq!(rig.mailbox.latest().scene.rest, shapes::REST);
     assert_eq!(hint_calls(&rig), vec![Some(HINT_MS)]);
 
-    rig.feed.on_timer(HINT_TIMER, &rig.mailbox);
+    // The app's presence ends a hint (the production route is tested in `app::presence`).
+    rig.feed.set_hint(None, &rig.mailbox);
     assert_eq!(rig.feed.idle_facts().expect("idle facts").hint, None);
     assert_eq!(rig.mailbox.latest().scene.rest, shapes::REST_HIDDEN);
     assert_eq!(hint_calls(&rig), vec![Some(HINT_MS), None]);
+}
+
+fn pill_texts(rig: &super::super::tests::Rig) -> Vec<String> {
+    rig.mailbox
+        .latest()
+        .content
+        .pill
+        .nodes
+        .iter()
+        .filter_map(|n| match n {
+            plith_core::draw::Node::Text { text, .. } => Some(text.to_string()),
+            _ => None,
+        })
+        .collect()
+}
+
+fn set_away(rig: &super::super::tests::Rig, away: bool) {
+    let _ = rig.mailbox.update(|scene| Scene {
+        suppression: Suppression {
+            away,
+            ..scene.suppression
+        },
+        ..scene
+    });
+}
+
+#[test]
+fn a_hint_set_while_away_is_on_the_pill_when_away_clears() {
+    let mut rig = rig();
+    rig.feed.set_idle(hidden(), &rig.mailbox);
+    set_away(&rig, true);
+    rig.feed
+        .set_hint(Some("OPEN WITH CTRL+B".into()), &rig.mailbox);
+    // Un-suppress as `apply_island` does, then the feed hears the scene change.
+    set_away(&rig, false);
+    rig.feed.on_scene(&rig.mailbox);
+    assert_eq!(pill_texts(&rig), vec!["OPEN WITH CTRL+B"]);
+    assert_eq!(rig.mailbox.latest().scene.rest, shapes::REST);
 }
 
 #[test]

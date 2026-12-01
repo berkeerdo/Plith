@@ -1,4 +1,5 @@
-//! The hint line on the resting pill: set for `HINT_MS`, then cleared by its own timer.
+//! The hint line on the resting pill: set for `HINT_MS`. The app's presence owns the timeout
+//! (`ShellEvent::Timer(HINT_TIMER)`) and clears the line; the feed has no second route.
 
 use super::{Dirty, Feed};
 use plith_core::presence::HINT_MS;
@@ -30,11 +31,6 @@ impl Feed {
         }
         .union(self.refresh_idle());
         self.apply(dirty, mailbox);
-    }
-
-    /// The hint timer fired without the app clearing the line first: clears it.
-    pub(super) fn on_hint_timer(&mut self, mailbox: &SceneMailbox) {
-        self.set_hint(None, mailbox);
     }
 }
 
