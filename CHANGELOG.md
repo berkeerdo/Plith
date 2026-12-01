@@ -8,6 +8,19 @@ All notable changes to Plith are documented here. Format loosely follows
 > were reconstructed rather than kept as the work happened. The tags are authoritative for what
 > each release actually contains.
 
+## [0.4.1] - 2026-12-01
+
+### Added
+- **Pick the screen.** Settings > Ekran puts the island and the OSD on the monitor you choose.
+  When that monitor is unplugged, or the PC is used over Remote Desktop, both go to the primary
+  monitor and come back when it returns.
+- **Timing.** How long the island waits before it closes after the pointer leaves (0.4, 1, 2 or
+  5 seconds) and how long the OSD stays on screen after a change (1.5, 3 or 5 seconds).
+
+### Changed
+- **Şerit** draws its tape along the bottom edge: the band with its feed and data holes slides
+  with the floor, and text stays clear of it.
+
 ## [0.4.0] - 2026-11-30
 
 Plith is rewritten from scratch in Rust. Nothing of the WPF app is left; its code stays at the
