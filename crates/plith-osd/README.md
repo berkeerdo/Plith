@@ -18,7 +18,8 @@ trusted folder such as Program Files.
 ## Run
 
 - `plith-osd [--pipe NAME]`: the OSD. Serves `NAME` (default: this session's pipe), draws the
-  300 x 40 DIP seal at the top centre of the primary monitor. It exits (code 0) after `Bye`
+  300 x 40 DIP seal at the top centre of the monitor the notch chose (the primary until its
+  `Prefs` arrive, or when the chosen one is gone). It exits (code 0) after `Bye`
   once the fade-out ends (at most 0.5 s), 2 s after the client disconnects or its process ends
   with no new `Hello`, 10 s after start when no `Hello` came, or at once when another helper
   already serves the pipe. A lost GPU device (driver reset) is rebuilt on hardware, then WARP.
@@ -34,15 +35,18 @@ Threads: the UI thread owns the window and draws nothing; the server thread hand
 to the render thread over a bounded channel with a blocking send (the render thread drains it
 quickly, so no message is ever dropped); the render thread owns the device, the swap chain,
 the text formats and the model (`src/model.rs`, pure and unit tested). It sleeps until a message
-or the next deadline (hide 1.5 s after the last level, exit) and paces motion on the compositor
+or the next deadline (the hide, 1.5 s after the last level unless `Prefs` set 3 or 5 s; the
+exit) and paces motion on the compositor
 clock. The log is `%LOCALAPPDATA%\Plith\plith-osd.log`: one `osd msg:` line per message and one
 `motion osd-show` / `motion osd-hide` line per motion.
 
-Display changes: the window procedure handles `WM_DISPLAYCHANGE` and `WM_DPICHANGED`. The UI
-thread re-reads the primary monitor's rectangle and DPI, moves the window to the new top centre
-(`SetWindowPos`, no activation, no z-order change) and sends the render thread a relayout; the
-render thread rebuilds its graphics objects at the new size and scale (the device-loss path)
-and repaints if the OSD is showing. The log gets one `osd relayout: rect=.. scale=..` line.
+Display changes: the window procedure handles `WM_DISPLAYCHANGE` and `WM_DPICHANGED`, and the
+server thread asks for the same relayout when `Prefs` name another monitor. The UI thread
+resolves the chosen monitor through `plith-monitor`, moves the window to its top centre
+(`SetWindowPos`, no activation, no z-order change) and sends the render thread a relayout with
+the monitor's refresh rate; the render thread rebuilds its graphics objects at the new size and
+scale (the device-loss path), reopens its clock when the rate changed, and repaints if the OSD
+is showing. The log gets one `osd relayout: rect=.. scale=.. hz=.. monitor=..` line.
 
 ## Fonts
 

@@ -172,6 +172,21 @@ impl Shell {
         self.inner.visual.get()
     }
 
+    /// Moves the notch to the monitor with device path `path` (empty for the primary): stores
+    /// the choice and queues one relayout, which reports `DisplayResolved` and, when the
+    /// display differs, `DisplayChanged`.
+    pub fn set_monitor_choice(&self, path: String) {
+        display::choose(&self.inner, path);
+    }
+
+    /// A handle that changes the monitor choice later; see [`Shell::set_monitor_choice`].
+    #[must_use]
+    pub fn display_chooser(&self) -> display::DisplayChooser {
+        display::DisplayChooser {
+            inner: Rc::downgrade(&self.inner),
+        }
+    }
+
     /// Shows the shell window without activating it.
     pub fn show(&self) {
         for hwnd in self.inner.windows() {

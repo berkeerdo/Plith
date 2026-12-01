@@ -8,7 +8,8 @@ use crate::layout::SurfaceLayout;
 pub struct Display {
     /// The surface rectangle and DPI scale.
     pub layout: SurfaceLayout,
-    /// The primary monitor's `HMONITOR` as an integer.
+    /// The `HMONITOR` of the monitor the island is on (the chosen one, or the primary), as an
+    /// integer.
     pub monitor: isize,
     /// Nominal refresh rate in hertz.
     pub hz: f64,

@@ -38,6 +38,18 @@ pub fn resolve(stored: &str, entries: &[MonitorEntry]) -> Resolved {
         .map_or(Resolved::Gone, Resolved::Chosen)
 }
 
+/// The log line for a resolve: `display: <name> (chosen|primary|gone, on primary)`. `name` is
+/// the stored name of the choice (`?` when none was stored).
+#[must_use]
+pub fn resolved_line(name: &str, resolved: Resolved) -> String {
+    let name = if name.is_empty() { "?" } else { name };
+    match resolved {
+        Resolved::Primary => "display: primary (primary)".to_owned(),
+        Resolved::Chosen(_) => format!("display: {name} (chosen)"),
+        Resolved::Gone => format!("display: {name} (gone, on primary)"),
+    }
+}
+
 /// The name shown for each entry: Windows' own name, `<fallback> n` when it has none (n counts
 /// from 1 in list order), and ` 2`, ` 3` after a name an earlier entry already shows.
 #[must_use]

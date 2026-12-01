@@ -15,6 +15,7 @@ use plith_core::demo::DemoStep;
 use plith_core::display::Display;
 use plith_core::input::CollapseTimer;
 use plith_core::material::art::ThemePaint;
+use plith_core::monitor_choice::resolved_line;
 use plith_core::scene::{Scene, SceneMailbox, ShapeCell};
 use plith_core::settings::{IdleLook, Settings};
 use plith_core::theme::colour::Rgb;
@@ -121,6 +122,8 @@ pub struct App {
     accent_reader: Option<AccentReader>,
     /// The global hotkeys and what the pin and brightness hotkeys remember.
     pub(super) parity: ParityHost,
+    /// Moves the island to another monitor (a device path, empty for the primary).
+    display_choice: Option<Box<dyn Fn(String)>>,
 }
 
 impl App {
@@ -164,6 +167,7 @@ impl App {
             windows_accent: None,
             accent_reader: None,
             parity: ParityHost::default(),
+            display_choice: None,
         }
     }
 
@@ -235,12 +239,18 @@ impl App {
         self.relayout = Some(Box::new(relayout));
     }
 
+    /// Records how to move the island to another monitor; a monitor change calls it.
+    pub fn attach_display_choice(&mut self, choose: Box<dyn Fn(String)>) {
+        self.display_choice = Some(choose);
+    }
+
     /// The window already moved to `display` (the shell did it); log it and let the render
     /// thread follow.
     fn on_display_changed(&mut self, display: Display) {
         self.log.line(&display.log_line());
         let crossed = two_x(self.scale) != two_x(display.layout.scale);
         self.scale = display.layout.scale;
+        self.sheet_follows(display.monitor);
         if let Some(relayout) = &self.relayout {
             relayout.relayout(display);
         }
@@ -325,6 +335,10 @@ impl App {
                 self.refresh_sheet();
             }
             ShellEvent::DisplayChanged(display) => self.on_display_changed(display),
+            ShellEvent::DisplayResolved(resolved) => self.log.line(&resolved_line(
+                &self.settings.display.monitor_name,
+                resolved,
+            )),
             ShellEvent::Raised {
                 foreground,
                 above,

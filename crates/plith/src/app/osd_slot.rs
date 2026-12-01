@@ -21,6 +21,18 @@ pub trait OsdStart: 'static {
     fn sink(side: &Self::Side) -> OsdSink;
     /// Runs on the stopping thread after the side dropped, before a new side may start.
     fn after_stop() {}
+    /// Hands `prefs` to a running side.
+    fn send_prefs(side: &Self::Side, prefs: &OsdPrefs);
+}
+
+/// What the helper is told besides the levels: the monitor (a device path, empty for the
+/// primary) and how long the OSD stays up.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OsdPrefs {
+    /// The chosen monitor's device path; empty for the primary.
+    pub display: String,
+    /// The hold in milliseconds.
+    pub hold_ms: u16,
 }
 
 /// How long a stop waits for the old helper's pipe to go away.
@@ -62,6 +74,10 @@ impl OsdStart for RealOsd {
         side.sink()
     }
 
+    fn send_prefs(side: &OsdSide, prefs: &OsdPrefs) {
+        side.set_prefs(prefs.display.clone(), prefs.hold_ms);
+    }
+
     /// The old helper fades out after `Bye` and still serves the pipe meanwhile; a new helper
     /// started then finds the name taken and exits. Waits (bounded) until no instance exists.
     fn after_stop() {
@@ -92,6 +108,8 @@ pub struct OsdSlot<S: OsdStart> {
     wake: Wake,
     /// The sink of the side started last, until the app hands it to the feed.
     sink: Option<OsdSink>,
+    /// The prefs every side gets, at its start and on each change.
+    prefs: Option<OsdPrefs>,
 }
 
 impl<S: OsdStart> OsdSlot<S> {
@@ -104,7 +122,21 @@ impl<S: OsdStart> OsdSlot<S> {
             mode: FlyoutMode::Off,
             wake,
             sink: None,
+            prefs: None,
         }
+    }
+
+    /// Keeps the monitor and the hold for every side and hands them to a running one when they
+    /// changed.
+    pub fn set_prefs(&mut self, display: String, hold_ms: u16) {
+        let prefs = OsdPrefs { display, hold_ms };
+        if self.prefs.as_ref() == Some(&prefs) {
+            return;
+        }
+        if let State::Running(side) = &self.state {
+            S::send_prefs(side, &prefs);
+        }
+        self.prefs = Some(prefs);
     }
 
     /// True when a side runs or starts once the old one stopped.
@@ -189,6 +221,9 @@ impl<S: OsdStart> OsdSlot<S> {
 
     fn start(&mut self) {
         if let Some(side) = self.starter.start(self.mode) {
+            if let Some(prefs) = &self.prefs {
+                S::send_prefs(&side, prefs);
+            }
             self.sink = Some(S::sink(&side));
             self.state = State::Running(side);
         }

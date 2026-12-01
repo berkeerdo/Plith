@@ -1,8 +1,9 @@
 //! The OSD helper: binds the pipe, creates the band window and runs three threads.
 //!
 //! - UI thread (this one): owns the window, pumps its messages, draws nothing. After a display
-//!   or DPI change it re-places the window at the primary monitor's top centre and sends the
-//!   render thread [`Event::Relayout`].
+//!   or DPI change, or a new monitor in `Prefs`, it re-places the window at the chosen
+//!   monitor's top centre (the primary when none is chosen or it is gone) and sends the render
+//!   thread [`Event::Relayout`].
 //! - Server thread: `OsdServer::serve`; every decoded message goes to the render thread over a
 //!   bounded channel with a blocking send. The render thread drains it quickly, so a final
 //!   `Level`, `Hide` or `Bye` is never the one dropped.
@@ -16,10 +17,12 @@ use crate::paint::{HEIGHT, WIDTH};
 use crate::render::{self, Event, Job, WM_APP_EXIT};
 use crate::watch;
 use plith_core::layout::{RectPx, SurfaceLayout};
+use plith_core::monitor_choice::Resolved;
 use plith_ipc::{BindError, DecodeError, Flow, Message, Meter, OsdServer, ServerEvent};
+use plith_monitor::monitor_for;
 use std::mem::{Discriminant, discriminant};
-use std::sync::Arc;
 use std::sync::mpsc::{SyncSender, sync_channel};
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Instant;
 use windows::Win32::Foundation::HWND;
@@ -45,15 +48,15 @@ pub fn run(pipe: &str, log: &Arc<Log>) -> Result<(), String> {
         }
         Err(error) => return Err(format!("bind {pipe:?}: {error}")),
     };
-    let (monitor, scale) = band::primary_monitor()?;
-    let layout = placement(monitor, scale);
+    // Empty until the notch's `Prefs` arrive: the primary.
+    let choice = Choice::default();
+    let (layout, hz, _) = place_on(&choice);
     let surface = layout.surface;
     let window = create_window(surface, log)?;
     // The window stays hidden until the first frame is drawn.
     band::set_visible(window.hwnd, false);
-    let hz = band::refresh_hz();
     log.line(&format!(
-        "osd start: {} band={} uiaccess={} rect={},{} {}x{} scale={scale} hz={hz} pipe={pipe:?}",
+        "osd start: {} band={} uiaccess={} rect={},{} {}x{} scale={} hz={hz} pipe={pipe:?}",
         window.creation.as_str(),
         window
             .band
@@ -63,6 +66,7 @@ pub fn run(pipe: &str, log: &Arc<Log>) -> Result<(), String> {
         surface.y,
         surface.width,
         surface.height,
+        layout.scale,
     ));
     let (events, inbox) = sync_channel(CHANNEL);
     let job = Job {
@@ -77,8 +81,13 @@ pub fn run(pipe: &str, log: &Arc<Log>) -> Result<(), String> {
     let stopper = server.stopper();
     let server_log = Arc::clone(log);
     let server_events = events.clone();
+    let memory = Served {
+        hwnd: window.hwnd.0 as isize,
+        choice: Arc::clone(&choice),
+        ..Served::default()
+    };
     let server = match spawn("plith-osd-server", move || {
-        serve(&server, &server_events, &server_log)
+        serve(&server, memory, &server_events, &server_log)
     }) {
         Ok(handle) => handle,
         Err(error) => {
@@ -89,7 +98,7 @@ pub fn run(pipe: &str, log: &Arc<Log>) -> Result<(), String> {
             return Err(error);
         }
     };
-    pump(|| relayout(window.hwnd, &events, log));
+    pump(|| relayout(window.hwnd, &events, log, &choice));
     stopper.stop();
     // Blocks only while the render thread still runs and drains; fails at once once it ended.
     let _ = events.send(Event::Quit);
@@ -128,31 +137,35 @@ pub fn placement(monitor: RectPx, scale: f64) -> SurfaceLayout {
     }
 }
 
-/// Re-reads the primary monitor after a display or DPI change, moves the window there and
-/// asks the render thread to rebuild at the new size and scale. A failed read keeps the old
-/// place (logged).
-fn relayout(hwnd: HWND, events: &SyncSender<Event>, log: &Log) {
+/// The monitor the OSD goes on, as the device path the notch chose (empty for the primary):
+/// the server thread stores it from `Prefs`, the UI thread places the window by it.
+type Choice = Arc<Mutex<String>>;
+
+/// The OSD's place on the chosen monitor (the primary when none is chosen or it is gone), that
+/// monitor's refresh rate and what the choice resolved to.
+fn place_on(choice: &Choice) -> (SurfaceLayout, f64, Resolved) {
+    let path = choice.lock().map(|p| p.clone()).unwrap_or_default();
+    let (monitor, resolved) = monitor_for(&path);
+    (placement(monitor.rect, monitor.scale), monitor.hz, resolved)
+}
+
+/// Re-reads the chosen monitor after a display or DPI change or new prefs, moves the window
+/// there and asks the render thread to rebuild at the new size, scale and refresh rate.
+fn relayout(hwnd: HWND, events: &SyncSender<Event>, log: &Log, choice: &Choice) {
     if !band::take_relayout_request() {
         return;
     }
-    let (monitor, scale) = match band::primary_monitor() {
-        Ok(found) => found,
-        Err(error) => {
-            log.line(&format!("osd relayout: {error}, keeping the old place"));
-            return;
-        }
-    };
-    let layout = placement(monitor, scale);
+    let (layout, hz, resolved) = place_on(choice);
     let r = layout.surface;
     log.line(&format!(
-        "osd relayout: rect={},{} {}x{} scale={scale}",
-        r.x, r.y, r.width, r.height
+        "osd relayout: rect={},{} {}x{} scale={} hz={hz} monitor={resolved:?}",
+        r.x, r.y, r.width, r.height, layout.scale
     ));
     if let Err(error) = band::move_window(hwnd, r) {
         log.line(&format!("osd relayout: {error}"));
     }
     // Blocking like every other event; the render thread never waits on this thread.
-    let _ = events.send(Event::Relayout(layout));
+    let _ = events.send(Event::Relayout(layout, hz));
 }
 
 /// The UIAccess band when Windows allows it (signed, installed), else a plain topmost window.
@@ -226,6 +239,28 @@ struct Served {
     errors: Vec<Discriminant<DecodeError>>,
     /// The watcher of the connected client (kernel pid), dropped when it disconnects.
     watcher: Option<watch::Watcher>,
+    /// The OSD window, as an integer: new prefs post it a relayout.
+    hwnd: isize,
+    /// The chosen monitor, shared with the UI thread.
+    choice: Choice,
+}
+
+impl Served {
+    /// Stores a new monitor choice from `Prefs` and asks the UI thread to re-place the window.
+    /// The same choice again does nothing.
+    fn choose(&self, display: &str) {
+        let Ok(mut stored) = self.choice.lock() else {
+            return;
+        };
+        if *stored == display {
+            return;
+        }
+        display.clone_into(&mut stored);
+        drop(stored);
+        if self.hwnd != 0 {
+            band::request_relayout(HWND(self.hwnd as *mut core::ffi::c_void));
+        }
+    }
 }
 
 impl Served {
@@ -274,6 +309,15 @@ impl Served {
             }
         };
         log.line(&format!("osd msg: {}", describe(&message)));
+        if let Message::Prefs { display, hold_ms } = &message {
+            let shown = if display.is_empty() {
+                "primary"
+            } else {
+                display
+            };
+            log.line(&format!("osd prefs: display {shown}, hold {hold_ms}"));
+            self.choose(display);
+        }
         forward(events, Event::Message(message))
     }
 }
@@ -304,9 +348,13 @@ impl Drop for QuitOnPanic<'_> {
 
 /// The server thread: serves clients until stopped. A server failure asks the render thread
 /// to quit (waiting for room in the channel), which ends the app.
-fn serve(server: &OsdServer, events: &SyncSender<Event>, log: &Arc<Log>) -> Result<(), String> {
+fn serve(
+    server: &OsdServer,
+    mut state: Served,
+    events: &SyncSender<Event>,
+    log: &Arc<Log>,
+) -> Result<(), String> {
     let _quit_on_panic = QuitOnPanic(events);
-    let mut state = Served::default();
     let result = server.serve(|event| state.on(event, events, log));
     if result.is_err() {
         let _ = events.send(Event::Quit);

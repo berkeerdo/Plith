@@ -120,6 +120,11 @@ impl App {
         self.sheet.attached = true;
     }
 
+    /// The island moved to `monitor` (`HMONITOR` value): the settings window opens there next.
+    pub(super) fn sheet_follows(&mut self, monitor: isize) {
+        self.sheet.monitor = monitor;
+    }
+
     /// Gives the Genel row its start with Windows switch (a normal run only).
     pub fn attach_autostart(&mut self, autostart: Box<dyn Autostart>) {
         self.sheet.autostart = Some(autostart);

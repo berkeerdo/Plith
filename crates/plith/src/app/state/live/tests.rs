@@ -465,3 +465,22 @@ fn halka_starts_on_its_collapsed_floor_not_the_lime_one() {
     assert_ne!(bits(start.floor), bits(resolved.open.floor), "not lime");
     clean(app, "halka-start");
 }
+
+#[test]
+fn a_monitor_change_moves_the_island_once() {
+    let mut app = fed("monitor");
+    let chosen = Rc::new(RefCell::new(Vec::new()));
+    let sink = Rc::clone(&chosen);
+    app.attach_display_choice(Box::new(move |path| sink.borrow_mut().push(path)));
+    let monitor = SettingChange::Monitor {
+        path: r"\?\DISPLAY#B".to_owned(),
+        name: "DELL".to_owned(),
+    };
+    app.change(monitor.clone());
+    app.change(monitor);
+    app.change(SettingChange::OsdHold(
+        plith_core::settings::display::OsdHold::S3,
+    ));
+    assert_eq!(*chosen.borrow(), [r"\?\DISPLAY#B"]);
+    clean(app, "monitor");
+}

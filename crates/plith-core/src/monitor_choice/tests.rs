@@ -45,3 +45,23 @@ fn unique_names_stay_as_windows_gives_them() {
     let list = [entry("1", "LG ULTRAGEAR", true), entry("2", "DELL", false)];
     assert_eq!(shown_names(&list, "Ekran"), ["LG ULTRAGEAR", "DELL"]);
 }
+
+#[test]
+fn the_resolve_line_names_the_choice_and_the_outcome() {
+    assert_eq!(
+        resolved_line("", Resolved::Primary),
+        "display: primary (primary)"
+    );
+    assert_eq!(
+        resolved_line("LG ULTRAGEAR", Resolved::Chosen(1)),
+        "display: LG ULTRAGEAR (chosen)"
+    );
+    assert_eq!(
+        resolved_line("DELL", Resolved::Gone),
+        "display: DELL (gone, on primary)"
+    );
+    assert_eq!(
+        resolved_line("", Resolved::Gone),
+        "display: ? (gone, on primary)"
+    );
+}

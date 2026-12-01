@@ -24,4 +24,5 @@ pub use poster::{QuitHandle, ShapePoster, UiWaker};
 pub use process::{init_process, init_ui_thread, uninit_ui_thread, user_busy};
 pub use timer::{FIRST_APP_TIMER, TimerHandle};
 pub use tray::TrayHandle;
+pub use window::display::DisplayChooser;
 pub use window::{Shell, ShellEvent, guard, run_message_loop};

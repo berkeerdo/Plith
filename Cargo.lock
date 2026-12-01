@@ -68,6 +68,7 @@ version = "0.4.0"
 dependencies = [
  "plith-core",
  "plith-ipc",
+ "plith-monitor",
  "plith-render",
  "windows",
  "windows-numerics",

@@ -1,6 +1,7 @@
 //! What the notch window reports to the app.
 
 use plith_core::display::Display;
+use plith_core::monitor_choice::Resolved;
 use plith_core::scene::Suppression;
 use plith_core::tray::menu::TrayItem;
 use std::path::PathBuf;
@@ -87,6 +88,9 @@ pub enum ShellEvent {
     /// The DPI or the display configuration changed and the window was moved to this display;
     /// the render thread must follow it.
     DisplayChanged(Display),
+    /// The monitor choice resolved differently from the last time (at start, after
+    /// [`crate::Shell::set_monitor_choice`] or a display change): for the log.
+    DisplayResolved(Resolved),
     /// The window is about to be destroyed (`WM_CLOSE`): stop anything that presents to it.
     Closing,
     /// The suppression state changed; republish the scene with it.

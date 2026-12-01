@@ -4,6 +4,7 @@
 mod accent_side;
 mod backstop;
 mod card_art;
+mod display_side;
 mod feed;
 mod hotkeys;
 mod idle_facts;
@@ -44,7 +45,7 @@ use plith_host::log::{self, LogFile};
 use plith_render::{RenderConfig, RenderHandle, spawn};
 use plith_shell::{
     MonitorInfo, QuitHandle, Shell, UiWaker, init_process, init_ui_thread, is_remote_session,
-    primary_monitor, run_message_loop, uninit_ui_thread, user_busy,
+    monitor_for, run_message_loop, uninit_ui_thread, user_busy,
 };
 use saver::Saver;
 use state::App;
@@ -105,7 +106,7 @@ fn run_logged(launch: &Launch, log: &Arc<LogFile>) -> i32 {
         }
         return wire::EXIT_USER_BUSY;
     }
-    let monitor = primary_monitor();
+    let (monitor, _) = monitor_for(&display_side::start_path(launch));
     let layout = SurfaceLayout::new(monitor.rect, monitor.work_top_px, monitor.scale);
     log.line(&wire::start_line(launch, &monitor, &layout));
     let display = Display {
@@ -381,6 +382,7 @@ fn start_sides(
     settings: &Settings,
     monitor: &MonitorInfo,
 ) {
+    display_side::attach(shell, app, settings);
     start_osd(launch, log, shell, app, settings);
     tray_side::start(launch, log, shell, app, settings);
     update_side::start(launch, log, shell, app, settings);

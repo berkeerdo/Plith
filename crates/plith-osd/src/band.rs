@@ -8,16 +8,11 @@ use plith_core::layout::RectPx;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 use windows::Win32::Foundation::{
-    CloseHandle, FARPROC, HANDLE, HINSTANCE, HWND, LPARAM, LRESULT, POINT, WPARAM,
-};
-use windows::Win32::Graphics::Gdi::{
-    DEVMODEW, ENUM_CURRENT_SETTINGS, EnumDisplaySettingsW, GetMonitorInfoW,
-    MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromPoint,
+    CloseHandle, FARPROC, HANDLE, HINSTANCE, HWND, LPARAM, LRESULT, WPARAM,
 };
 use windows::Win32::Security::{GetTokenInformation, TOKEN_QUERY, TokenUIAccess};
 use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
 use windows::Win32::System::Threading::{GetCurrentProcess, IsImmersiveProcess, OpenProcessToken};
-use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, PostMessageW, RegisterClassExW, SW_HIDE,
     SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos, ShowWindow, ShowWindowAsync,
@@ -43,6 +38,18 @@ static RELAYOUT_PENDING: AtomicBool = AtomicBool::new(false);
 /// calls it when it sees [`WM_APP_RELAYOUT`], before it reads the monitor again.
 pub fn take_relayout_request() -> bool {
     RELAYOUT_PENDING.swap(false, Ordering::SeqCst)
+}
+
+/// Posts one [`WM_APP_RELAYOUT`] to `hwnd` unless one is pending; callable from any thread (a
+/// display change on the window's own, new prefs on the server thread).
+pub fn request_relayout(hwnd: HWND) {
+    if !RELAYOUT_PENDING.swap(true, Ordering::SeqCst) {
+        // SAFETY: posting to a window handle never dereferences it; a dead window just fails.
+        let posted = unsafe { PostMessageW(Some(hwnd), WM_APP_RELAYOUT, WPARAM(0), LPARAM(0)) };
+        if posted.is_err() {
+            RELAYOUT_PENDING.store(false, Ordering::SeqCst);
+        }
+    }
 }
 
 type CreateWindowInBandFn = unsafe extern "system" fn(
@@ -116,13 +123,7 @@ fn user32_proc(name: PCSTR) -> FARPROC {
 unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     if msg == WM_DISPLAYCHANGE || msg == WM_DPICHANGED {
         // The work is done from the message loop, outside this (possibly sent) message.
-        if !RELAYOUT_PENDING.swap(true, Ordering::SeqCst) {
-            // SAFETY: posting to this live window never dereferences anything.
-            let posted = unsafe { PostMessageW(Some(hwnd), WM_APP_RELAYOUT, WPARAM(0), LPARAM(0)) };
-            if posted.is_err() {
-                RELAYOUT_PENDING.store(false, Ordering::SeqCst);
-            }
-        }
+        request_relayout(hwnd);
         // Both messages want 0 when handled; the window is placed by the loop, not by the
         // rectangle WM_DPICHANGED suggests.
         return LRESULT(0);
@@ -303,53 +304,6 @@ pub fn move_window(hwnd: HWND, rect: RectPx) -> Result<(), String> {
         )
     }
     .map_err(|e| format!("SetWindowPos: {e}"))
-}
-
-/// The primary monitor's rectangle and its scale (pixels per DIP).
-///
-/// # Errors
-/// Returns the failing call.
-pub fn primary_monitor() -> Result<(RectPx, f64), String> {
-    // SAFETY: plain queries; `info` and the DPI outputs are live locals.
-    unsafe {
-        let monitor = MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY);
-        let mut info = MONITORINFO {
-            cbSize: u32::try_from(size_of::<MONITORINFO>()).unwrap_or(0),
-            ..Default::default()
-        };
-        if !GetMonitorInfoW(monitor, &raw mut info).as_bool() {
-            return Err(String::from("GetMonitorInfoW failed"));
-        }
-        let (mut dpi_x, mut dpi_y) = (96u32, 96u32);
-        GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &raw mut dpi_x, &raw mut dpi_y)
-            .map_err(|e| format!("GetDpiForMonitor: {e}"))?;
-        let r = info.rcMonitor;
-        let rect = RectPx {
-            x: r.left,
-            y: r.top,
-            width: r.right - r.left,
-            height: r.bottom - r.top,
-        };
-        Ok((rect, f64::from(dpi_x) / 96.0))
-    }
-}
-
-/// Refresh rate of the primary display in hertz, 60 when the query fails.
-#[must_use]
-pub fn refresh_hz() -> f64 {
-    let mut mode = DEVMODEW {
-        dmSize: u16::try_from(size_of::<DEVMODEW>()).unwrap_or(0),
-        ..DEVMODEW::default()
-    };
-    // SAFETY: a null device name means the primary display; `mode` is a live DEVMODEW with
-    // `dmSize` set.
-    let ok = unsafe { EnumDisplaySettingsW(PCWSTR::null(), ENUM_CURRENT_SETTINGS, &raw mut mode) };
-    // 0 and 1 mean "hardware default" rather than a rate.
-    if ok.as_bool() && mode.dmDisplayFrequency > 1 {
-        f64::from(mode.dmDisplayFrequency)
-    } else {
-        60.0
-    }
 }
 
 /// Shows (without activating) or hides `hwnd` from any thread: the window's own thread does

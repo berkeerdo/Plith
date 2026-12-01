@@ -186,12 +186,12 @@ carries `Prefs` to the UIAccess helper, which resolves the path itself.
 - Log lines: island `display: <name> (chosen|primary|gone, on primary)` on start and every
   resolve; helper `osd prefs: display <name or primary>, hold <ms>` and `osd hide after <ms> ms`.
 
-- [ ] **Step 1: Tests:** `set_hold_snaps_and_keeps_a_pending_hide` (model);
+- [x] **Step 1: Tests:** `set_hold_snaps_and_keeps_a_pending_hide` (model);
   `hold_three_seconds_hides_at_three` (model, `show` at 10.0 then `tick(12.9)` visible, `13.0`
   hidden); `start_reads_the_display_key_before_the_shell` (pure pre-read of a settings text).
-- [ ] **Step 2-4:** FAIL, implement, PASS (`cargo test --workspace` via heavy-run).
+- [x] **Step 2-4:** FAIL, implement, PASS (`cargo test --workspace` via heavy-run).
   `plith-osd/src/app.rs::run` stays under 80 lines (measure).
-- [ ] **Step 5:** Commit `feat(display): island and osd follow the choice`.
+- [x] **Step 5:** Commit `feat(display): island and osd follow the choice`.
 
 ### Task 6: Settings rows and copy
 
