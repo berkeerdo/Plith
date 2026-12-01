@@ -3,6 +3,7 @@
 
 use plith_core::hotkey::HotkeyId;
 use plith_core::lang::Lang;
+use plith_core::monitor_choice::MonitorEntry;
 use plith_core::settings::Settings;
 use plith_core::sheet::{BoundRow, OutputRow, SheetFacts};
 use plith_core::theme::solve::Shift;
@@ -22,6 +23,7 @@ pub(super) struct Shown {
     floor_refused: bool,
     flow: [f32; 4],
     outputs: Vec<OutputRow>,
+    monitors: Vec<MonitorEntry>,
     bound: [(HotkeyId, BoundRow); 3],
     labels: [String; 3],
 }
@@ -37,6 +39,7 @@ pub(super) fn shown(facts: &SheetFacts) -> Shown {
         floor_refused: facts.resolved.floor_refused,
         flow: facts.resolved.open.flow,
         outputs: facts.outputs.clone(),
+        monitors: facts.monitors.clone(),
         bound: facts.bound,
         labels: facts.labels.clone(),
     }

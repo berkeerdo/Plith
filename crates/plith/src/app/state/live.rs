@@ -162,8 +162,13 @@ impl App {
         if effects.lang {
             self.sync_tray(language_of(settings));
         }
-        if effects.osd {
+        if effects.osd || effects.osd_prefs {
             self.apply_osd(settings);
+        }
+        if effects.display
+            && let Some(choose) = &self.display_choice
+        {
+            choose(settings.display.monitor_path.clone());
         }
         if effects.hotkeys {
             self.apply_hotkeys();
@@ -187,9 +192,13 @@ impl App {
         }
     }
 
-    /// Switches the OSD side to `settings` and hands a new side's sink to the feed.
+    /// Switches the OSD side to `settings` (on or off, the flyout mode, the monitor and the hold)
+    /// and hands a new side's sink to the feed.
     fn apply_osd(&mut self, settings: &Settings) {
         if let Some(osd) = &mut self.osd {
+            let display = &settings.display;
+            osd.slot
+                .set_prefs(display.monitor_path.clone(), display.osd_hold.ms());
             let mode = flyout_mode(osd.cli, settings.flyout);
             osd.slot.apply(settings.osd, mode);
         }

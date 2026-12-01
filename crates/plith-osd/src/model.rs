@@ -4,12 +4,11 @@
 //! render thread uses seconds since its origin, the same base the compositor clock reports).
 
 use plith_core::lang::{Lang, Text, text};
+use plith_core::settings::display::OsdHold;
 use plith_core::spring::Spring;
 use plith_core::tuning::{OPACITY, Tuning};
 use plith_ipc::{Message, Meter};
 
-/// How long the OSD stays after the last `Level`, in seconds.
-pub const HOLD_S: f64 = 1.5;
 /// How long the helper waits for a new client after the last one went away, in seconds.
 pub const EXIT_GRACE_S: f64 = 2.0;
 /// How long a new helper waits for its first `Hello`, in seconds from time zero.
@@ -65,6 +64,8 @@ pub struct OsdModel {
     label: String,
     muted_word: String,
     hide_at: Option<f64>,
+    /// How long a `Level` keeps the OSD up, one of the [`OsdHold`] choices.
+    hold: OsdHold,
     exit_at: Option<f64>,
     /// When `Bye` arrived.
     bye: Option<f64>,
@@ -100,6 +101,7 @@ impl OsdModel {
             label: String::new(),
             muted_word: String::new(),
             hide_at: None,
+            hold: OsdHold::default(),
             exit_at: Some(START_GRACE_S),
             bye: None,
             last: None,
@@ -108,7 +110,8 @@ impl OsdModel {
     }
 
     /// Applies one message received at `now`. `Level` shows (or keeps showing) and arms the
-    /// hide at `now + HOLD_S`; `Hide` fades out at once; `Hello` disarms a pending exit;
+    /// hide at `now` plus the hold (1.5 s until `Prefs` set another); `Prefs` set the hold;
+    /// `Hide` fades out at once; `Hello` disarms a pending exit;
     /// `Bye` fades out and makes [`should_exit`](Self::should_exit) true once hidden (at most
     /// `BYE_FADE_S` later). Every message after `Bye` is ignored.
     pub fn apply(&mut self, msg: &Message, now: f64) {
@@ -131,6 +134,7 @@ impl OsdModel {
                 self.hide_at = None;
                 self.aim_opacity(0.0, now);
             }
+            Message::Prefs { hold_ms, .. } => self.set_hold(*hold_ms),
             Message::Ping => {}
             Message::Bye => {
                 self.bye = Some(now);
@@ -152,9 +156,21 @@ impl OsdModel {
         self.meter = meter;
         self.muted = muted;
         label.clone_into(&mut self.label);
-        self.hide_at = Some(now + HOLD_S);
+        self.hide_at = Some(now + f64::from(self.hold.ms()) / 1000.0);
         self.dirty = true;
         self.aim_opacity(1.0, now);
+    }
+
+    /// Sets how long a `Level` keeps the OSD up, snapped to the nearest [`OsdHold`] choice. A
+    /// hide already armed keeps its time; the next `Level` uses the new hold.
+    pub fn set_hold(&mut self, ms: u16) {
+        self.hold = OsdHold::nearest(i64::from(ms));
+    }
+
+    /// The hold in milliseconds.
+    #[must_use]
+    pub fn hold_ms(&self) -> u16 {
+        self.hold.ms()
     }
 
     fn aim_opacity(&mut self, target: f64, now: f64) {

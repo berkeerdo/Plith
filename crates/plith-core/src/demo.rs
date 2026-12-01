@@ -10,12 +10,17 @@ pub enum DemoStep {
     Expand,
     /// Collapse the island.
     Collapse,
+    /// Act as if the pointer left the open island: the collapse delay runs.
+    Leave,
     /// Switch to the page with this index.
     Page(usize),
     /// Ask the fixture services to switch to this content variant (0 to 3); ignored without one.
     Content(u8),
     /// Wait this many milliseconds.
     Wait(u64),
+    /// Set the collapse delay of this run to this many milliseconds (snapped to a choice), so
+    /// a demo can time each delay. Never saved.
+    Delay(u32),
 }
 
 /// A sequence of steps and how many times to run it.
@@ -79,9 +84,12 @@ fn parse_step(text: &str) -> Result<Parsed, DemoError> {
         }
     };
     match name {
-        "expand" | "collapse" if arg.is_some() => Err(DemoError::UnknownStep(text.to_string())),
+        "expand" | "collapse" | "leave" if arg.is_some() => {
+            Err(DemoError::UnknownStep(text.to_string()))
+        }
         "expand" => Ok(Parsed::Step(DemoStep::Expand)),
         "collapse" => Ok(Parsed::Step(DemoStep::Collapse)),
+        "leave" => Ok(Parsed::Step(DemoStep::Leave)),
         "page" => {
             let index = usize::try_from(number(arg)?)
                 .map_err(|_| DemoError::PageOutOfRange(text.to_string()))?;
@@ -98,6 +106,9 @@ fn parse_step(text: &str) -> Result<Parsed, DemoError> {
             _ => Err(DemoError::BadNumber(text.to_string())),
         },
         "wait" => Ok(Parsed::Step(DemoStep::Wait(number(arg)?))),
+        "delay" => u32::try_from(number(arg)?)
+            .map(|ms| Parsed::Step(DemoStep::Delay(ms)))
+            .map_err(|_| DemoError::BadNumber(text.to_string())),
         "repeat" => match u32::try_from(number(arg)?) {
             Ok(n) if n >= 1 => Ok(Parsed::Repeat(n)),
             _ => Err(DemoError::BadNumber(text.to_string())),

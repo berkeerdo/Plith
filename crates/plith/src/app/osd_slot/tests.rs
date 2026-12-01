@@ -10,6 +10,9 @@ const WAIT: Duration = Duration::from_secs(5);
 struct FakeSide {
     live: Arc<AtomicUsize>,
     linger: Duration,
+    /// The prefs this side was sent, as `(start number, prefs)`.
+    sent: Arc<Mutex<Vec<(usize, OsdPrefs)>>>,
+    number: usize,
 }
 
 impl Drop for FakeSide {
@@ -26,23 +29,34 @@ struct FakeStart {
     live: Arc<AtomicUsize>,
     peak: Arc<AtomicUsize>,
     linger: Duration,
+    sent: Arc<Mutex<Vec<(usize, OsdPrefs)>>>,
 }
 
 impl OsdStart for FakeStart {
     type Side = FakeSide;
 
     fn start(&self, mode: FlyoutMode) -> Option<FakeSide> {
-        self.starts.lock().unwrap().push(mode);
+        let number = {
+            let mut starts = self.starts.lock().unwrap();
+            starts.push(mode);
+            starts.len()
+        };
         let now = self.live.fetch_add(1, Ordering::SeqCst) + 1;
         self.peak.fetch_max(now, Ordering::SeqCst);
         Some(FakeSide {
             live: Arc::clone(&self.live),
             linger: self.linger,
+            sent: Arc::clone(&self.sent),
+            number,
         })
     }
 
     fn sink(_side: &FakeSide) -> OsdSink {
         Box::new(|_| {})
+    }
+
+    fn send_prefs(side: &FakeSide, prefs: &OsdPrefs) {
+        side.sent.lock().unwrap().push((side.number, prefs.clone()));
     }
 }
 
@@ -58,6 +72,7 @@ fn rig(linger: Duration) -> Rig {
         live: Arc::default(),
         peak: Arc::default(),
         linger,
+        sent: Arc::default(),
     };
     let (tx, wakes) = mpsc::channel();
     let tx = Mutex::new(tx);
@@ -217,4 +232,40 @@ fn wait_until_stops_when_gone_or_at_the_limit() {
         Duration::from_millis(5)
     ));
     assert!(begun.elapsed() >= Duration::from_millis(30));
+}
+
+fn prefs(display: &str, hold_ms: u16) -> OsdPrefs {
+    OsdPrefs {
+        display: display.to_owned(),
+        hold_ms,
+    }
+}
+
+#[test]
+fn prefs_reach_the_running_side_and_every_new_one() {
+    let mut rig = rig(Duration::from_millis(20));
+    rig.slot.set_prefs(String::new(), 1500);
+    rig.slot.set(true, FlyoutMode::Off);
+    rig.slot.set_prefs("p".to_owned(), 3000);
+    rig.slot.set_prefs("p".to_owned(), 3000);
+    rig.slot.restart(FlyoutMode::Hide);
+    rig.settle();
+    assert_eq!(
+        *rig.fake.sent.lock().unwrap(),
+        [
+            (1, prefs("", 1500)),
+            (1, prefs("p", 3000)),
+            (2, prefs("p", 3000)),
+        ],
+        "the start, one change (the repeat sends nothing), the new side's start"
+    );
+}
+
+#[test]
+fn prefs_while_off_wait_for_the_start() {
+    let mut rig = rig(Duration::ZERO);
+    rig.slot.set_prefs("p".to_owned(), 5000);
+    assert!(rig.fake.sent.lock().unwrap().is_empty());
+    rig.slot.set(true, FlyoutMode::Off);
+    assert_eq!(*rig.fake.sent.lock().unwrap(), [(1, prefs("p", 5000))]);
 }

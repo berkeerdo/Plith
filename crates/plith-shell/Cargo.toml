@@ -10,6 +10,7 @@ publish = false
 
 [dependencies]
 plith-core.workspace = true
+plith-monitor.workspace = true
 # The `#[implement]` macro expands to `::windows_core` paths, so the crate must be a direct
 # dependency. Same version `windows` already resolves to.
 windows-core = { workspace = true }

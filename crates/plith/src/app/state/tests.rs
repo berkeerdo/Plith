@@ -530,6 +530,29 @@ fn leaving_collapses_after_the_delay_and_ends_the_pick() {
 }
 
 #[test]
+fn the_collapse_delay_comes_from_the_settings() {
+    use plith_core::settings::Settings;
+    use plith_core::settings::display::{CollapseDelay, DisplayPrefs};
+    let (mut app, _timers, _, seconds) = clocked("input-delay", Fixture::Banana);
+    app.set_settings(Settings {
+        display: DisplayPrefs {
+            collapse: CollapseDelay::S2,
+            ..DisplayPrefs::default()
+        },
+        ..Settings::default()
+    });
+    assert_eq!(app.collapse_ms(), 2000);
+    app.on_event(CLICK);
+    app.on_event(ShellEvent::Leave);
+    seconds.set(1.9);
+    app.on_event(ShellEvent::Timer(COLLAPSE_TIMER));
+    assert!(app.mailbox.latest().scene.expanded, "two seconds: not yet");
+    seconds.set(2.0);
+    app.on_event(ShellEvent::Timer(COLLAPSE_TIMER));
+    assert!(!app.mailbox.latest().scene.expanded);
+}
+
+#[test]
 fn coming_back_before_the_delay_keeps_it_open() {
     let (mut app, timers, _, seconds) = clocked("input-back", Fixture::Banana);
     app.on_event(CLICK);
@@ -733,4 +756,17 @@ fn demo_steps_turn_and_collapse_without_a_feed() {
     app.on_event(ShellEvent::Wake);
     let scene = app.mailbox.latest().scene;
     assert!(!scene.expanded && scene.page == 3);
+}
+
+#[test]
+fn a_demo_delay_step_sets_the_collapse_delay() {
+    let (mut app, _timers, _, _) = clocked("input-demo-delay", Fixture::Banana);
+    let (tx, rx) = std::sync::mpsc::channel();
+    app.attach_demo(rx);
+    tx.send(plith_core::demo::DemoStep::Delay(5000)).unwrap();
+    app.on_event(ShellEvent::Wake);
+    assert_eq!(app.collapse_ms(), 5000);
+    tx.send(plith_core::demo::DemoStep::Delay(700)).unwrap();
+    app.on_event(ShellEvent::Wake);
+    assert_eq!(app.collapse_ms(), 1000, "an off-list delay snaps");
 }

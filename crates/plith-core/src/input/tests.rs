@@ -120,28 +120,52 @@ fn click_on_empty_space_cancels_pick() {
     assert_eq!(toggle_pick(PickMode::Picked(2), 1), PickMode::Picked(1));
 }
 
+const D: f64 = COLLAPSE_DELAY_S;
+
 #[test]
 fn leave_then_return_cancels_collapse() {
     let mut timer = CollapseTimer::default();
-    assert!(!timer.due(10.0), "never left");
+    assert!(!timer.due(10.0, D), "never left");
     timer.leave(1.0);
-    assert!(!timer.due(1.39));
-    assert!(timer.due(1.4));
+    assert!(!timer.due(1.39, D));
+    assert!(timer.due(1.4, D));
     timer.enter();
     assert_eq!(timer.leave_at, None);
-    assert!(!timer.due(5.0), "back inside");
+    assert!(!timer.due(5.0, D), "back inside");
     timer.leave(6.0);
     timer.leave(6.3);
-    assert!(timer.due(6.4), "a second leave keeps the first time");
+    assert!(timer.due(6.4, D), "a second leave keeps the first time");
 }
 
 #[test]
 fn remaining_counts_down_to_zero() {
     let mut timer = CollapseTimer::default();
-    assert_eq!(timer.remaining(1.0), None);
+    assert_eq!(timer.remaining(1.0, D), None);
     timer.leave(1.0);
-    assert!((timer.remaining(1.1).unwrap() - 0.3).abs() < 1e-9);
-    assert_eq!(timer.remaining(2.0), Some(0.0));
+    assert!((timer.remaining(1.1, D).unwrap() - 0.3).abs() < 1e-9);
+    assert_eq!(timer.remaining(2.0, D), Some(0.0));
+}
+
+#[test]
+fn a_five_second_delay_waits_five_seconds() {
+    let mut timer = CollapseTimer::default();
+    timer.leave(1.0);
+    assert!(!timer.due(5.9, 5.0));
+    assert!(timer.due(6.0, 5.0));
+    assert!((timer.remaining(3.0, 5.0).unwrap() - 3.0).abs() < 1e-9);
+}
+
+#[test]
+fn a_changed_delay_applies_to_the_pending_leave_once() {
+    let mut timer = CollapseTimer::default();
+    timer.leave(1.0);
+    assert!(!timer.due(2.0, 5.0), "five seconds: not yet");
+    assert!(
+        timer.due(2.0, 0.4),
+        "shortened to 0.4 s: the next tick collapses"
+    );
+    timer.enter();
+    assert!(!timer.due(9.0, 0.4), "collapsed: no second fire");
 }
 
 #[test]

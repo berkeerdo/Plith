@@ -132,18 +132,20 @@ impl CollapseTimer {
         self.leave_at = None;
     }
 
-    /// Seconds left until [`due`](Self::due) at `now_s`; `None` while inside.
+    /// Seconds left until [`due`](Self::due) at `now_s` with a delay of `delay_s`; `None` while
+    /// inside.
     #[must_use]
-    pub fn remaining(&self, now_s: f64) -> Option<f64> {
+    pub fn remaining(&self, now_s: f64, delay_s: f64) -> Option<f64> {
         self.leave_at
-            .map(|left| (COLLAPSE_DELAY_S - (now_s - left)).max(0.0))
+            .map(|left| (delay_s - (now_s - left)).max(0.0))
     }
 
-    /// True when the pointer has been out for [`COLLAPSE_DELAY_S`] by `now_s`.
+    /// True when the pointer has been out for `delay_s` by `now_s`. The delay is read at each
+    /// tick, so a changed setting applies to a pending leave too.
     #[must_use]
-    pub fn due(&self, now_s: f64) -> bool {
+    pub fn due(&self, now_s: f64, delay_s: f64) -> bool {
         self.leave_at
-            .is_some_and(|left| now_s - left >= COLLAPSE_DELAY_S - 1e-9)
+            .is_some_and(|left| now_s - left >= delay_s - 1e-9)
     }
 }
 

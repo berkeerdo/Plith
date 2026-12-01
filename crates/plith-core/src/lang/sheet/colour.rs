@@ -21,6 +21,7 @@ pub(super) fn text(t: SheetText, lang: Lang) -> &'static str {
         }
         SheetText::FieldHint | SheetText::FieldKeys => super::field::text(t, lang),
         t if super::keys::is_keys(t) => super::keys::text(t, lang),
+        t if super::display::is_display(t) => super::display::text(t, lang),
         _ => notes(t, lang),
     }
 }

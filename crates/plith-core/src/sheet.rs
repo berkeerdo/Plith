@@ -6,6 +6,7 @@
 use crate::draw::{ArtId, DisplayList, Ink, Node, Rect};
 use crate::hotkey::HotkeyId;
 use crate::lang::Lang;
+use crate::monitor_choice::MonitorEntry;
 use crate::settings::Settings;
 use crate::settings::change::SettingChange;
 use crate::theme::registry::{ResolvedTheme, ThemeId};
@@ -16,6 +17,7 @@ mod about;
 mod colour_field;
 mod colour_row;
 mod controls;
+mod display_row;
 mod field;
 mod general;
 mod idle;
@@ -138,6 +140,8 @@ pub struct SheetFacts {
     pub pack: PackFacts,
     /// The render outputs the pin row lists, in the audio page's order.
     pub outputs: Vec<OutputRow>,
+    /// The connected monitors the display row lists, in Windows' order.
+    pub monitors: Vec<MonitorEntry>,
     /// How the last registration of each hotkey went.
     pub bound: [(HotkeyId, BoundRow); 3],
     /// The label of each hotkey's combination, in `HotkeyId::ALL` order.

@@ -2,8 +2,11 @@
 
 use super::Lang;
 
+pub use display::seconds_label;
+
 mod colour;
 mod de;
+mod display;
 mod en;
 mod es;
 mod field;
@@ -212,11 +215,29 @@ pub enum SheetText {
     FieldHint,
     /// The keys line of the custom colour field.
     FieldKeys,
+    /// Label of the display row.
+    RowDisplay,
+    /// Sub line of the display row.
+    SubDisplay,
+    /// The display list's first entry: the primary monitor, whichever it is.
+    WordPrimaryDisplay,
+    /// The word a monitor with no name of its own is listed by, numbered (`Ekran 2`).
+    WordDisplayN,
+    /// Label of the collapse delay row.
+    RowCollapse,
+    /// Sub line of the collapse delay row.
+    SubCollapse,
+    /// Label of the OSD hold row.
+    RowOsdHold,
+    /// Sub line of the OSD hold row.
+    SubOsdHold,
+    /// The seconds unit after a delay choice (`0,4 SN`).
+    UnitSeconds,
 }
 
 impl SheetText {
     /// Every variant, for exhaustive checks.
-    pub const ALL: [SheetText; 95] = [
+    pub const ALL: [SheetText; 104] = [
         SheetText::WindowTitle,
         SheetText::SectionGeneral,
         SheetText::SectionLook,
@@ -312,6 +333,15 @@ impl SheetText {
         SheetText::AccentFixed,
         SheetText::FieldHint,
         SheetText::FieldKeys,
+        SheetText::RowDisplay,
+        SheetText::SubDisplay,
+        SheetText::WordPrimaryDisplay,
+        SheetText::WordDisplayN,
+        SheetText::RowCollapse,
+        SheetText::SubCollapse,
+        SheetText::RowOsdHold,
+        SheetText::SubOsdHold,
+        SheetText::UnitSeconds,
     ];
 
     /// Whether the string is drawn in the upper-cased caption style (`Label`), so its copy is
@@ -349,6 +379,7 @@ impl SheetText {
                 | SheetText::WordCustom
                 | SheetText::WordReset
                 | SheetText::FieldKeys
+                | SheetText::UnitSeconds
         )
     }
 }

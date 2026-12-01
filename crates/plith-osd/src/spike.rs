@@ -312,8 +312,9 @@ fn head(window: &BandWindow, surface: RectPx, scale: f64) -> String {
 /// Returns the first failure (window creation, a band call Windows refused, the device, the
 /// clock or a present); the caller logs it and exits non-zero.
 pub fn run(creation: Creation, seconds: u32, log: &Arc<Log>) -> Result<(), String> {
-    let (monitor, scale) = band::primary_monitor()?;
-    let surface = band::top_centre(monitor, scale, WIDTH_DIP, HEIGHT_DIP);
+    let primary = plith_monitor::primary_monitor();
+    let scale = primary.scale;
+    let surface = band::top_centre(primary.rect, scale, WIDTH_DIP, HEIGHT_DIP);
     let window = band::create_band_window(surface, creation).map_err(|e| {
         format!(
             "{e} (uiaccess={} immersive={})",

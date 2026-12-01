@@ -6,18 +6,22 @@ use std::fmt;
 mod tests;
 
 /// Protocol version carried in every message.
-pub const PROTOCOL_VERSION: u8 = 2;
-/// Largest encoded message in bytes. The longest legal one is 137 (the 8 byte header, a full
-/// label, a length byte and a full muted word); the rest is headroom for a later field.
-pub const MAX_MESSAGE: usize = 144;
+pub const PROTOCOL_VERSION: u8 = 3;
+/// Largest encoded message in bytes. The longest legal one is 262, a `Prefs` with a full path
+/// (4 header bytes, a length byte, 255 path bytes, 2 hold bytes); the rest is headroom.
+pub const MAX_MESSAGE: usize = 272;
 /// Largest label, and largest muted word, in bytes (UTF-8).
 pub const MAX_LABEL: usize = 64;
+/// Largest monitor device path in a `Prefs`, in bytes (UTF-8). Windows paths are at most 128
+/// ASCII characters.
+pub const MAX_PREFS_PATH: usize = 255;
 
 const KIND_HELLO: u8 = 1;
 const KIND_LEVEL: u8 = 2;
 const KIND_HIDE: u8 = 3;
 const KIND_BYE: u8 = 4;
 const KIND_PING: u8 = 5;
+const KIND_PREFS: u8 = 6;
 
 /// What a level message measures.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -56,6 +60,14 @@ pub enum Message {
     /// Keepalive: the client is still there. Sent after [`crate::KEEPALIVE`] without another
     /// write; the server swallows it (it never reaches the `serve` callback).
     Ping,
+    /// Where the overlay lives and how long it stays. Sent after every admitted `Hello` and on
+    /// every change; the helper resolves the path itself.
+    Prefs {
+        /// The monitor device path, at most [`MAX_PREFS_PATH`] bytes; empty for the primary.
+        display: String,
+        /// How long the overlay stays after a change, in milliseconds.
+        hold_ms: u16,
+    },
 }
 
 /// Why a message could not be encoded.
@@ -65,6 +77,8 @@ pub enum EncodeError {
     LabelTooLong,
     /// The percent is above 100.
     PercentOutOfRange,
+    /// The monitor path is longer than [`MAX_PREFS_PATH`] bytes.
+    PathTooLong,
 }
 
 /// Why bytes could not be decoded.
@@ -103,6 +117,7 @@ impl fmt::Display for EncodeError {
         match self {
             Self::LabelTooLong => write!(f, "label or muted word is longer than {MAX_LABEL} bytes"),
             Self::PercentOutOfRange => write!(f, "percent is above 100"),
+            Self::PathTooLong => write!(f, "monitor path is longer than {MAX_PREFS_PATH} bytes"),
         }
     }
 }
@@ -164,6 +179,15 @@ pub fn encode(message: &Message) -> Result<Vec<u8>, EncodeError> {
         Message::Hide => out.push(KIND_HIDE),
         Message::Bye => out.push(KIND_BYE),
         Message::Ping => out.push(KIND_PING),
+        Message::Prefs { display, hold_ms } => {
+            let len = u8::try_from(display.len())
+                .ok()
+                .filter(|len| usize::from(*len) <= MAX_PREFS_PATH)
+                .ok_or(EncodeError::PathTooLong)?;
+            out.extend_from_slice(&[KIND_PREFS, len]);
+            out.extend_from_slice(display.as_bytes());
+            out.extend_from_slice(&hold_ms.to_le_bytes());
+        }
     }
     Ok(out)
 }
@@ -208,6 +232,7 @@ pub fn decode(bytes: &[u8]) -> Result<Message, DecodeError> {
         KIND_HIDE => no_trailing(payload).map(|()| Message::Hide),
         KIND_BYE => no_trailing(payload).map(|()| Message::Bye),
         KIND_PING => no_trailing(payload).map(|()| Message::Ping),
+        KIND_PREFS => decode_prefs(payload),
         other => Err(DecodeError::UnknownKind(other)),
     }
 }
@@ -237,11 +262,11 @@ fn decode_level(payload: &[u8]) -> Result<Message, DecodeError> {
         1 => true,
         other => return Err(DecodeError::Flag(other)),
     };
-    let (label, rest) = take_text(rest, usize::from(*label_len))?;
+    let (label, rest) = take_text(rest, usize::from(*label_len), MAX_LABEL)?;
     let [word_len, rest @ ..] = rest else {
         return Err(DecodeError::Short);
     };
-    let (muted_word, rest) = take_text(rest, usize::from(*word_len))?;
+    let (muted_word, rest) = take_text(rest, usize::from(*word_len), MAX_LABEL)?;
     no_trailing(rest)?;
     Ok(Message::Level {
         meter,
@@ -252,9 +277,24 @@ fn decode_level(payload: &[u8]) -> Result<Message, DecodeError> {
     })
 }
 
-/// Splits `len` bytes of bounded UTF-8 text off the front of `bytes`.
-fn take_text(bytes: &[u8], len: usize) -> Result<(String, &[u8]), DecodeError> {
-    if len > MAX_LABEL {
+fn decode_prefs(payload: &[u8]) -> Result<Message, DecodeError> {
+    let [len, rest @ ..] = payload else {
+        return Err(DecodeError::Short);
+    };
+    let (display, rest) = take_text(rest, usize::from(*len), MAX_PREFS_PATH)?;
+    let [lo, hi, rest @ ..] = rest else {
+        return Err(DecodeError::Short);
+    };
+    no_trailing(rest)?;
+    Ok(Message::Prefs {
+        display,
+        hold_ms: u16::from_le_bytes([*lo, *hi]),
+    })
+}
+
+/// Splits `len` bytes of UTF-8 text, at most `max`, off the front of `bytes`.
+fn take_text(bytes: &[u8], len: usize, max: usize) -> Result<(String, &[u8]), DecodeError> {
+    if len > max {
         return Err(DecodeError::Label);
     }
     let (text, rest) = bytes.split_at_checked(len).ok_or(DecodeError::Short)?;

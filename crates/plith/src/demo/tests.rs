@@ -19,7 +19,7 @@ fn apply(step: DemoStep, scene: Scene) -> Scene {
             page,
             ..scene
         },
-        DemoStep::Wait(_) | DemoStep::Content(_) => scene,
+        DemoStep::Wait(_) | DemoStep::Content(_) | DemoStep::Leave | DemoStep::Delay(_) => scene,
     }
 }
 

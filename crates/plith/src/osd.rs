@@ -117,6 +117,27 @@ impl OsdSide {
     }
 }
 
+impl OsdSide {
+    /// Tells the helper the monitor (a device path, empty for the primary) and the hold; the
+    /// link sends them now and again after every reconnect.
+    pub fn set_prefs(&self, display: String, hold_ms: u16) {
+        let Some(link) = &self.link else {
+            return;
+        };
+        let shown = if display.is_empty() {
+            "primary".to_owned()
+        } else {
+            display.clone()
+        };
+        match link.set_prefs(display, hold_ms) {
+            Ok(()) => self
+                .log
+                .line(&format!("osd prefs: display {shown}, hold {hold_ms}")),
+            Err(error) => self.log.line(&format!("osd prefs: not sent: {error:?}")),
+        }
+    }
+}
+
 impl Drop for OsdSide {
     fn drop(&mut self) {
         // Disconnecting the channel wakes the supervisor's wait at once.

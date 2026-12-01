@@ -63,26 +63,26 @@ fn level_round_trips_the_muted_word() {
 #[test]
 fn level_wire_bytes_are_exact() {
     let bytes = encode(&level(42, "A")).unwrap();
-    assert_eq!(bytes, [0x50, 0x4F, 2, 2, 0, 42, 0, 1, 0x41, 0]);
+    assert_eq!(bytes, [0x50, 0x4F, 3, 2, 0, 42, 0, 1, 0x41, 0]);
     let bytes = encode(&level_with_word("A", "MUDO")).unwrap();
     assert_eq!(
         bytes,
         [
-            0x50, 0x4F, 2, 2, 0, 10, 1, 1, 0x41, 4, b'M', b'U', b'D', b'O'
+            0x50, 0x4F, 3, 2, 0, 10, 1, 1, 0x41, 4, b'M', b'U', b'D', b'O'
         ]
     );
     assert_eq!(
         encode(&Message::Hello { client_pid: 1 }).unwrap(),
-        [0x50, 0x4F, 2, 1, 1, 0, 0, 0]
+        [0x50, 0x4F, 3, 1, 1, 0, 0, 0]
     );
-    assert_eq!(encode(&Message::Hide).unwrap(), [0x50, 0x4F, 2, 3]);
-    assert_eq!(encode(&Message::Bye).unwrap(), [0x50, 0x4F, 2, 4]);
-    assert_eq!(encode(&Message::Ping).unwrap(), [0x50, 0x4F, 2, 5]);
+    assert_eq!(encode(&Message::Hide).unwrap(), [0x50, 0x4F, 3, 3]);
+    assert_eq!(encode(&Message::Bye).unwrap(), [0x50, 0x4F, 3, 4]);
+    assert_eq!(encode(&Message::Ping).unwrap(), [0x50, 0x4F, 3, 5]);
 }
 
 #[test]
 fn ping_with_a_payload_is_rejected() {
-    assert_eq!(decode(&[0x50, 0x4F, 2, 5, 0]), Err(DecodeError::Trailing));
+    assert_eq!(decode(&[0x50, 0x4F, 3, 5, 0]), Err(DecodeError::Trailing));
 }
 
 #[test]
@@ -112,7 +112,7 @@ fn an_overlong_muted_word_is_refused_both_ways() {
         encode(&level_with_word("A", &"a".repeat(65))),
         Err(EncodeError::LabelTooLong)
     );
-    let mut bytes = vec![0x50, 0x4F, 2, 2, 0, 5, 1, 0, 65];
+    let mut bytes = vec![0x50, 0x4F, 3, 2, 0, 5, 1, 0, 65];
     bytes.extend(std::iter::repeat_n(b'a', 65));
     assert_eq!(decode(&bytes), Err(DecodeError::Label));
 }
@@ -132,7 +132,7 @@ fn a_version_1_frame_is_rejected() {
 #[test]
 fn percent_over_100_is_rejected_both_ways() {
     assert_eq!(encode(&level(101, "")), Err(EncodeError::PercentOutOfRange));
-    let bytes = [0x50, 0x4F, 2, 2, 0, 101, 0, 0, 0];
+    let bytes = [0x50, 0x4F, 3, 2, 0, 101, 0, 0, 0];
     assert_eq!(decode(&bytes), Err(DecodeError::Percent(101)));
 }
 
@@ -150,7 +150,7 @@ fn truncated_input_is_short() {
         );
     }
     assert_eq!(
-        decode(&[0x50, 0x4F, 2, 1, 0, 0, 0]),
+        decode(&[0x50, 0x4F, 3, 1, 0, 0, 0]),
         Err(DecodeError::Short)
     );
 }
@@ -160,23 +160,23 @@ fn wrong_magic_and_other_versions_are_fatal() {
     let magic = decode(&[b'X', b'O', 2, 3]).unwrap_err();
     assert_eq!(magic, DecodeError::Magic);
     assert!(magic.is_fatal());
-    let version = decode(&[b'P', b'O', 3, 3]).unwrap_err();
-    assert_eq!(version, DecodeError::Version(3));
+    let version = decode(&[b'P', b'O', 4, 3]).unwrap_err();
+    assert_eq!(version, DecodeError::Version(4));
     assert!(version.is_fatal());
     assert_eq!(decode(&[b'P', b'O', 0, 3]), Err(DecodeError::Version(0)));
 }
 
 #[test]
 fn unknown_kind_is_not_fatal() {
-    let error = decode(&[b'P', b'O', 2, 9]).unwrap_err();
+    let error = decode(&[b'P', b'O', 3, 9]).unwrap_err();
     assert_eq!(error, DecodeError::UnknownKind(9));
     assert!(!error.is_fatal());
 }
 
 #[test]
 fn trailing_bytes_are_rejected() {
-    assert_eq!(decode(&[0x50, 0x4F, 2, 3, 0]), Err(DecodeError::Trailing));
-    assert_eq!(decode(&[0x50, 0x4F, 2, 4, 0]), Err(DecodeError::Trailing));
+    assert_eq!(decode(&[0x50, 0x4F, 3, 3, 0]), Err(DecodeError::Trailing));
+    assert_eq!(decode(&[0x50, 0x4F, 3, 4, 0]), Err(DecodeError::Trailing));
     let mut hello = encode(&Message::Hello { client_pid: 7 }).unwrap();
     hello.push(0);
     assert_eq!(decode(&hello), Err(DecodeError::Trailing));
@@ -187,20 +187,20 @@ fn trailing_bytes_are_rejected() {
 
 #[test]
 fn invalid_utf8_label_is_rejected() {
-    let bytes = [0x50, 0x4F, 2, 2, 0, 5, 0, 1, 0xFF, 0];
+    let bytes = [0x50, 0x4F, 3, 2, 0, 5, 0, 1, 0xFF, 0];
     assert_eq!(decode(&bytes), Err(DecodeError::Label));
 }
 
 #[test]
 fn invalid_utf8_muted_word_is_rejected() {
-    let bytes = [0x50, 0x4F, 2, 2, 0, 5, 0, 0, 1, 0xFF];
+    let bytes = [0x50, 0x4F, 3, 2, 0, 5, 0, 0, 1, 0xFF];
     assert_eq!(decode(&bytes), Err(DecodeError::Label));
 }
 
 #[test]
 fn muted_flag_2_is_rejected() {
     assert_eq!(
-        decode(&[0x50, 0x4F, 2, 2, 0, 5, 2, 0, 0]),
+        decode(&[0x50, 0x4F, 3, 2, 0, 5, 2, 0, 0]),
         Err(DecodeError::Flag(2))
     );
 }
@@ -208,7 +208,7 @@ fn muted_flag_2_is_rejected() {
 #[test]
 fn unknown_meter_is_rejected() {
     assert_eq!(
-        decode(&[0x50, 0x4F, 2, 2, 7, 5, 0, 0, 0]),
+        decode(&[0x50, 0x4F, 3, 2, 7, 5, 0, 0, 0]),
         Err(DecodeError::Meter(7))
     );
 }
@@ -218,7 +218,7 @@ fn errors_display_and_are_std_errors() {
     fn is_error<E: std::error::Error>(_: &E) {}
     is_error(&EncodeError::LabelTooLong);
     is_error(&DecodeError::Short);
-    assert!(!DecodeError::Version(3).to_string().is_empty());
+    assert!(!DecodeError::Version(4).to_string().is_empty());
     assert!(!EncodeError::PercentOutOfRange.to_string().is_empty());
 }
 
@@ -233,8 +233,64 @@ fn pipe_name_holds_session_and_sid() {
 
 #[test]
 fn label_over_64_bytes_does_not_decode() {
-    let mut bytes = vec![0x50, 0x4F, 2, 2, 0, 5, 0, 65];
+    let mut bytes = vec![0x50, 0x4F, 3, 2, 0, 5, 0, 65];
     bytes.extend(std::iter::repeat_n(b'a', 65));
     bytes.push(0);
     assert_eq!(decode(&bytes), Err(DecodeError::Label));
+}
+
+const PATH: &str =
+    r"\\?\DISPLAY#GSM5B09#5&2e3c1a0&0&UID4352#{e6f07b5f-ee97-4a90-b076-33f57bf4eaa7}";
+
+#[test]
+fn prefs_round_trips() {
+    let long = "p".repeat(MAX_PREFS_PATH);
+    for display in ["", PATH, long.as_str()] {
+        let message = Message::Prefs {
+            display: display.to_owned(),
+            hold_ms: 3000,
+        };
+        let bytes = encode(&message).unwrap();
+        assert!(bytes.len() <= MAX_MESSAGE, "{} bytes", bytes.len());
+        assert_eq!(decode(&bytes), Ok(message));
+    }
+}
+
+#[test]
+fn prefs_wire_bytes_are_exact() {
+    let bytes = encode(&Message::Prefs {
+        display: "AB".to_owned(),
+        hold_ms: 1500,
+    })
+    .unwrap();
+    assert_eq!(bytes, [0x50, 0x4F, 3, 6, 2, b'A', b'B', 0xDC, 0x05]);
+}
+
+#[test]
+fn a_version_2_frame_is_rejected() {
+    let version_2_hide = [0x50, 0x4F, 2, 3];
+    let error = decode(&version_2_hide).unwrap_err();
+    assert_eq!(error, DecodeError::Version(2));
+    assert!(error.is_fatal());
+}
+
+#[test]
+fn a_256_byte_path_is_refused() {
+    let message = Message::Prefs {
+        display: "p".repeat(MAX_PREFS_PATH + 1),
+        hold_ms: 1500,
+    };
+    assert_eq!(encode(&message), Err(EncodeError::PathTooLong));
+}
+
+#[test]
+fn a_prefs_frame_missing_its_hold_is_short() {
+    assert_eq!(
+        decode(&[0x50, 0x4F, 3, 6, 1, b'A', 0xDC]),
+        Err(DecodeError::Short)
+    );
+    assert_eq!(
+        decode(&[0x50, 0x4F, 3, 6, 0, 0xDC, 0x05, 0]),
+        Err(DecodeError::Trailing)
+    );
 }

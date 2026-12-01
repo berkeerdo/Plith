@@ -40,8 +40,9 @@ pub enum Event {
     Disconnected,
     /// The connected client process (kernel pid, equal to its admitted `Hello`) has ended.
     ClientGone(u32),
-    /// The display changed: the window now has this rectangle and scale.
-    Relayout(SurfaceLayout),
+    /// The display changed or another monitor was chosen: the window now has this rectangle
+    /// and scale, on a monitor with this refresh rate in hertz.
+    Relayout(SurfaceLayout, f64),
     /// Stop now (the UI thread is closing).
     Quit,
 }
@@ -127,8 +128,10 @@ struct Engine<'a> {
     job: &'a Job,
     /// The layout the stack is built for.
     layout: SurfaceLayout,
-    /// A relayout that arrived and is not applied yet.
-    relayout: Option<SurfaceLayout>,
+    /// A relayout that arrived and is not applied yet, with its refresh rate.
+    relayout: Option<(SurfaceLayout, f64)>,
+    /// The refresh rate the clock and the motion statistics use.
+    hz: f64,
     stack: Option<Stack>,
     clock: Box<dyn FrameSource>,
     model: OsdModel,
@@ -160,6 +163,7 @@ pub fn run(job: &Job) -> Result<(), String> {
         job,
         layout: job.layout,
         relayout: None,
+        hz: job.hz,
         stack: Some(stack),
         clock,
         model,
@@ -251,9 +255,14 @@ impl Engine<'_> {
                 match message {
                     Message::Hello { client_pid } => self.client = Some(client_pid),
                     Message::Level { .. } | Message::Hide => self.retargeted = true,
-                    Message::Bye | Message::Ping => {}
+                    Message::Bye | Message::Ping | Message::Prefs { .. } => {}
                 }
                 self.model.apply(&message, now);
+                if matches!(message, Message::Prefs { .. }) {
+                    self.job
+                        .log
+                        .line(&format!("osd hide after {} ms", self.model.hold_ms()));
+                }
             }
             Event::Disconnected => self.model.disconnected(now),
             Event::ClientGone(pid) if self.client == Some(pid) => {
@@ -262,7 +271,7 @@ impl Engine<'_> {
                 self.model.client_gone(now);
             }
             Event::ClientGone(_) => {}
-            Event::Relayout(layout) => self.relayout = Some(layout),
+            Event::Relayout(layout, hz) => self.relayout = Some((layout, hz)),
             Event::Quit => return Flow::Stop,
         }
         Flow::Continue
@@ -322,7 +331,7 @@ impl Engine<'_> {
                 self.log_motion();
             }
             if let Some(kind) = decision.start {
-                let mut stats = MotionStats::new(kind, self.job.hz, ClockKind::Dcomp.as_str());
+                let mut stats = MotionStats::new(kind, self.hz, ClockKind::Dcomp.as_str());
                 stats.note_first_wait(wait_ms);
                 self.stats = Some(stats);
             }
@@ -366,11 +375,20 @@ impl Engine<'_> {
     }
 
     /// Rebuilds the graphics objects at a pending relayout's size and scale (the device-loss
-    /// path) and repaints when the OSD is on screen. Nothing to do without a pending relayout.
+    /// path), reopens the clock when the refresh rate changed, and repaints when the OSD is on
+    /// screen. Nothing to do without a pending relayout.
     fn apply_relayout(&mut self) -> Result<(), String> {
-        let Some(layout) = self.relayout.take() else {
+        let Some((layout, hz)) = self.relayout.take() else {
             return Ok(());
         };
+        if (hz - self.hz).abs() > f64::EPSILON {
+            self.clock = open_clock(ClockKind::Dcomp, self.job.origin, 0, hz)
+                .map_err(|e| format!("open_clock(dcomp): {e}"))?;
+            self.job
+                .log
+                .line(&format!("osd clock: {} Hz to {hz} Hz", self.hz));
+            self.hz = hz;
+        }
         self.layout = layout;
         self.stack = None;
         let stack = self

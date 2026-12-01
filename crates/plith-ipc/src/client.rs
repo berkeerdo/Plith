@@ -1,5 +1,6 @@
 //! The non-blocking pipe client used by the notch.
 
+use std::ops::ControlFlow;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
@@ -17,6 +18,9 @@ use crate::latest::Slot;
 use crate::security::token::FactsError;
 use crate::win::{OwnedHandle, duplicate_current_thread, wide};
 use crate::{EncodeError, Message, encode};
+use prefs::PrefsCell;
+
+mod prefs;
 
 const RETRY: Duration = Duration::from_secs(1);
 const POLL: Duration = Duration::from_millis(500);
@@ -43,6 +47,7 @@ const UNTRUSTED: &str = "the pipe server is not trusted (another user, an AppCon
 /// the worker last saw, without blocking.
 pub struct OsdLink {
     slot: Arc<Slot<Message>>,
+    prefs: Arc<PrefsCell>,
     worker: Option<JoinHandle<()>>,
     state: Arc<WorkerState>,
     status: Arc<LinkStatus>,
@@ -153,19 +158,24 @@ impl OsdLink {
     #[must_use]
     pub fn start_with(name: String, trust: ServerTrust) -> Self {
         let slot = Arc::new(Slot::new());
+        let prefs = Arc::new(PrefsCell::default());
         let state = Arc::new(WorkerState::default());
         let status = Arc::new(LinkStatus::default());
         let worker = {
-            let slot = Arc::clone(&slot);
+            let link = Shared {
+                slot: Arc::clone(&slot),
+                prefs: Arc::clone(&prefs),
+                status: Arc::clone(&status),
+            };
             let state = Arc::clone(&state);
-            let status = Arc::clone(&status);
             std::thread::spawn(move || {
                 let _registration = Registration::new(&state);
-                run(&name, trust, &slot, &status);
+                run(&name, trust, &link);
             })
         };
         Self {
             slot,
+            prefs,
             worker: Some(worker),
             state,
             status,
@@ -201,6 +211,26 @@ impl OsdLink {
         self.slot.put(message);
         Ok(())
     }
+
+    /// Sets the monitor and the hold the helper uses. Unlike [`send`](Self::send) it is never
+    /// replaced by a later message: the worker writes it once (within [`POLL`] when idle) and
+    /// again after every admitted `Hello`, so a restarted helper gets it back. Never blocks.
+    ///
+    /// # Errors
+    /// Returns [`EncodeError::PathTooLong`] for a path over the protocol's bound.
+    pub fn set_prefs(&self, display: String, hold_ms: u16) -> Result<(), EncodeError> {
+        let prefs = Message::Prefs { display, hold_ms };
+        encode(&prefs)?;
+        self.prefs.set(prefs);
+        Ok(())
+    }
+}
+
+/// What the worker shares with the link.
+struct Shared {
+    slot: Arc<Slot<Message>>,
+    prefs: Arc<PrefsCell>,
+    status: Arc<LinkStatus>,
 }
 
 impl Drop for OsdLink {
@@ -244,10 +274,13 @@ fn wait_for_retry(
     true
 }
 
-fn run(name: &str, trust: ServerTrust, slot: &Slot<Message>, status: &LinkStatus) {
+fn run(name: &str, trust: ServerTrust, link: &Shared) {
+    let (slot, status) = (&*link.slot, &*link.status);
     let wide_name = wide(name);
     let mut connection: Option<OwnedHandle> = None;
     let mut carry: Option<Message> = None;
+    // The generation of `Prefs` this connection has; 0 after every connect.
+    let mut prefs_sent = 0;
     let mut next_attempt = Instant::now();
     let mut connected_at = next_attempt;
     let mut last_write = next_attempt;
@@ -257,22 +290,15 @@ fn run(name: &str, trust: ServerTrust, slot: &Slot<Message>, status: &LinkStatus
             carry = Some(newer);
         }
         let Some(pipe) = connection.as_ref() else {
-            if slot.is_closed() {
-                return;
-            }
-            if wait_for_retry(next_attempt, &mut carry, slot) {
-                continue;
-            }
-            connected_at = Instant::now();
-            match connect(&wide_name, trust) {
-                Ok(pipe) => {
+            let times = (&mut next_attempt, &mut connected_at);
+            match reconnect(&wide_name, trust, link, &mut carry, times) {
+                ControlFlow::Break(()) => return,
+                ControlFlow::Continue(Some(pipe)) => {
                     connection = Some(pipe);
                     admit_at = Some(Instant::now() + ADMIT);
+                    prefs_sent = 0;
                 }
-                Err(error) => {
-                    status.failed(error);
-                    next_attempt = connected_at + RETRY;
-                }
+                ControlFlow::Continue(None) => {}
             }
             continue;
         };
@@ -282,30 +308,36 @@ fn run(name: &str, trust: ServerTrust, slot: &Slot<Message>, status: &LinkStatus
             match admission_step(pipe, at, &mut carry, slot, status) {
                 Admission::Waiting => {}
                 Admission::Closed => return,
-                Admission::Admitted => {
-                    admit_at = None;
-                    last_write = Instant::now();
-                }
+                Admission::Admitted => (admit_at, last_write) = (None, Instant::now()),
                 Admission::Dropped => {
-                    admit_at = None;
-                    connection = None;
-                    next_attempt = connected_at + RETRY;
+                    (admit_at, connection, next_attempt) = (None, None, connected_at + RETRY);
                 }
             }
             continue;
         }
+        // Before any queued level, so the helper places that level on the right monitor.
+        match send_prefs(pipe, &link.prefs, &mut prefs_sent, status) {
+            PrefsWrite::Nothing => {}
+            PrefsWrite::Wrote(at) => {
+                last_write = at;
+                continue;
+            }
+            PrefsWrite::Failed => {
+                (connection, next_attempt) = (None, connected_at + RETRY);
+                continue;
+            }
+        }
         if carry.is_none() {
             carry = slot.take_wait(POLL);
-            if carry.is_none() {
-                if slot.is_closed() {
-                    return;
-                }
-                // Idle: keep the admitted connection alive inside the server's idle timeout.
-                if !ping_due(last_write, Instant::now()) {
-                    continue;
-                }
-                carry = Some(Message::Ping);
+            // A message woke the wait: back to the top, so prefs set meanwhile go first.
+            if carry.is_some() || !slot.is_closed() && !ping_due(last_write, Instant::now()) {
+                continue;
             }
+            if slot.is_closed() {
+                return;
+            }
+            // Idle: keep the admitted connection alive inside the server's idle timeout.
+            carry = Some(Message::Ping);
         }
         let Some(message) = carry.take() else {
             continue;
@@ -324,6 +356,66 @@ fn run(name: &str, trust: ServerTrust, slot: &Slot<Message>, status: &LinkStatus
                 // A lost ping is not worth resending: the reconnect's Hello does its job.
                 carry = (message != Message::Ping).then_some(message);
             }
+        }
+    }
+}
+
+/// One connect attempt once `times.0` (the next attempt) is due; `times.1` records when it
+/// started. `Break` when the link was dropped; `Continue(None)` while waiting or after a failed
+/// attempt (the next one is then [`RETRY`] later).
+fn reconnect(
+    wide_name: &[u16],
+    trust: ServerTrust,
+    link: &Shared,
+    carry: &mut Option<Message>,
+    times: (&mut Instant, &mut Instant),
+) -> ControlFlow<(), Option<OwnedHandle>> {
+    let (next_attempt, connected_at) = times;
+    if link.slot.is_closed() {
+        return ControlFlow::Break(());
+    }
+    if wait_for_retry(*next_attempt, carry, &link.slot) {
+        return ControlFlow::Continue(None);
+    }
+    *connected_at = Instant::now();
+    match connect(wide_name, trust) {
+        Ok(pipe) => ControlFlow::Continue(Some(pipe)),
+        Err(error) => {
+            link.status.failed(error);
+            *next_attempt = *connected_at + RETRY;
+            ControlFlow::Continue(None)
+        }
+    }
+}
+
+/// What [`send_prefs`] did.
+enum PrefsWrite {
+    /// The connection already has the newest `Prefs`.
+    Nothing,
+    /// It was written at this time.
+    Wrote(Instant),
+    /// The write failed; the error is in the status.
+    Failed,
+}
+
+/// Writes the stored `Prefs` when this connection lacks the newest one.
+fn send_prefs(
+    pipe: &OwnedHandle,
+    prefs: &PrefsCell,
+    sent: &mut u64,
+    status: &LinkStatus,
+) -> PrefsWrite {
+    let Some((generation, message)) = prefs.newer_than(*sent) else {
+        return PrefsWrite::Nothing;
+    };
+    match write(pipe, &message) {
+        Ok(()) => {
+            *sent = generation;
+            PrefsWrite::Wrote(Instant::now())
+        }
+        Err(error) => {
+            status.failed(format!("write: {error}"));
+            PrefsWrite::Failed
         }
     }
 }

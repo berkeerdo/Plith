@@ -7,6 +7,7 @@ use crate::window::ShellEvent;
 use plith_core::display::Display;
 use plith_core::geometry::IslandShape;
 use plith_core::layout::SurfaceLayout;
+use plith_core::monitor_choice::Resolved;
 use plith_core::scene::{ShapeCell, Suppression};
 use plith_core::topmost::TopmostFight;
 use std::cell::{Cell, RefCell};
@@ -39,6 +40,10 @@ pub(crate) struct Inner {
     pub display: Cell<Display>,
     /// Coalescer of the relayout request; cleared when `WM_APP_RELAYOUT` is handled.
     pub relayout: Coalesce,
+    /// The chosen monitor's device path; empty for the primary.
+    pub monitor_choice: RefCell<String>,
+    /// What the choice resolved to last; `None` before the first relayout.
+    pub resolved: Cell<Option<Resolved>>,
     pub shapes: Arc<ShapeCell>,
     pub pending: Arc<Coalesce>,
     /// Coalescer of the generic UI wake; cleared when `WM_APP_WAKE` is handled.
@@ -86,6 +91,8 @@ impl Inner {
         Self {
             display: Cell::new(display),
             relayout: Coalesce::default(),
+            monitor_choice: RefCell::new(String::new()),
+            resolved: Cell::new(None),
             shapes,
             pending: Arc::new(Coalesce::default()),
             wake: Arc::new(Coalesce::default()),

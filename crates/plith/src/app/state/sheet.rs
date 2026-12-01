@@ -120,6 +120,11 @@ impl App {
         self.sheet.attached = true;
     }
 
+    /// The island moved to `monitor` (`HMONITOR` value): the settings window opens there next.
+    pub(super) fn sheet_follows(&mut self, monitor: isize) {
+        self.sheet.monitor = monitor;
+    }
+
     /// Gives the Genel row its start with Windows switch (a normal run only).
     pub fn attach_autostart(&mut self, autostart: Box<dyn Autostart>) {
         self.sheet.autostart = Some(autostart);
@@ -386,6 +391,10 @@ impl App {
             update: self.update_row(),
             themes: self.theme_cards(lang),
             outputs: self.output_rows(),
+            monitors: plith_shell::list_monitors()
+                .into_iter()
+                .map(|listed| listed.entry)
+                .collect(),
             bound: self.bound().map(|(id, bound)| (id, bound_row(bound))),
             labels: HotkeyId::ALL.map(|id| self.key_label(id)),
         }

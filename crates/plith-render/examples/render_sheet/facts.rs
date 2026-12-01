@@ -107,6 +107,7 @@ pub fn sheet_facts(lang: Lang) -> SheetFacts {
         update: plith_core::update::UpdateRow::Current,
         themes: theme_cards(lang),
         outputs: Vec::new(),
+        monitors: Vec::new(),
         bound: HotkeyId::ALL.map(|id| (id, BoundRow::Unbound)),
         labels: Default::default(),
     }

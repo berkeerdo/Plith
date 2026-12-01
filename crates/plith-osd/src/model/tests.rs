@@ -314,3 +314,40 @@ fn prewarm_only_while_hidden() {
     assert!(model.is_hidden());
     assert!(model.wants_prewarm(), "a hidden rebuild warms again");
 }
+
+fn prefs(hold_ms: u16) -> Message {
+    Message::Prefs {
+        display: String::new(),
+        hold_ms,
+    }
+}
+
+#[test]
+fn hold_three_seconds_hides_at_three() {
+    let mut model = OsdModel::new();
+    model.apply(&hello(), 0.0);
+    model.apply(&prefs(3000), 0.0);
+    model.apply(&volume(40), 10.0);
+    run(&mut model, 10.0, 12.9);
+    assert!(
+        (model.frame().opacity - 1.0).abs() < f32::EPSILON,
+        "still shown at 12.9 s"
+    );
+    assert!(model.step(13.0), "the hide starts at 13.0 s");
+}
+
+#[test]
+fn set_hold_snaps_and_keeps_a_pending_hide() {
+    let mut model = OsdModel::new();
+    model.apply(&volume(40), 0.0);
+    assert_eq!(model.deadline(), Some(1.5));
+    model.set_hold(4500);
+    assert_eq!(model.hold_ms(), 5000, "4500 snaps to the nearest choice");
+    assert_eq!(model.deadline(), Some(1.5), "the shown OSD keeps its hide");
+    model.set_hold(10);
+    assert_eq!(model.hold_ms(), 1500);
+    model.apply(&prefs(3000), 0.5);
+    assert_eq!(model.hold_ms(), 3000, "a Prefs message sets the hold");
+    model.apply(&volume(50), 1.0);
+    assert_eq!(model.deadline(), Some(4.0), "the next Level uses it");
+}

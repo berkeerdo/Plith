@@ -1,12 +1,14 @@
-//! The General section: language and the page the island opens on.
+//! The General section: language, the page the island opens on, start and update switches,
+//! the display the island is on and how long it waits before closing.
 
 use super::controls::{Page, TOGGLE_W, Word, choice_w, word};
 use super::layout::{FIRST_ROW, ROW};
 use super::list::{BOX_W, dropdown};
-use super::{SheetAction, SheetFacts, SheetView};
+use super::{SheetAction, SheetFacts, SheetView, display_row};
 use crate::lang::Lang;
-use crate::lang::sheet::{SheetText as S, lang_name};
+use crate::lang::sheet::{SheetText as S, lang_name, seconds_label};
 use crate::settings::change::SettingChange;
+use crate::settings::display::CollapseDelay;
 use crate::settings::{LangChoice, OpenOn};
 
 pub(super) fn build(p: &mut Page, facts: &SheetFacts, view: &SheetView) {
@@ -72,6 +74,39 @@ pub(super) fn build(p: &mut Page, facts: &SheetFacts, view: &SheetView) {
     );
     t += h;
     p.rule(t);
+
+    t += display_row::build(p, facts, view, t);
+    p.rule(t);
+
+    t += collapse_row(p, facts, t);
+    p.rule(t);
+}
+
+/// The row index of the Kapanma choice.
+const COLLAPSE_ROW: u8 = 5;
+
+/// The Kapanma row at `t`: one choice per delay; returns its height.
+fn collapse_row(p: &mut Page, facts: &SheetFacts, t: f64) -> f64 {
+    let collapse = facts.settings.display.collapse;
+    let words: Vec<Word> = CollapseDelay::ALL
+        .into_iter()
+        .map(|d| {
+            word(
+                seconds_label(d.ms(), facts.lang),
+                collapse == d,
+                SettingChange::Collapse(d),
+            )
+        })
+        .collect();
+    let ctl = choice_w(&words);
+    let h = p.head_beside(
+        t,
+        p.word(S::RowCollapse),
+        Some(p.word(S::SubCollapse)),
+        true,
+        ctl,
+    );
+    h + p.choice(COLLAPSE_ROW, t, words, true)
 }
 
 /// The name the box shows and the muted note beside it: Auto with the resolved language, or the

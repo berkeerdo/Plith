@@ -1,11 +1,12 @@
 use super::*;
-use crate::monitor::MonitorInfo;
 use crate::window::ShellEvent;
 use crate::window::state::Inner;
 use plith_core::display::Display;
 use plith_core::layout::{RectPx, SurfaceLayout};
+use plith_core::monitor_choice::Resolved;
 use plith_core::scene::ShapeCell;
 use plith_core::shapes::REST;
+use plith_monitor::MonitorInfo;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -126,4 +127,48 @@ fn relayout_clears_the_pending_request() {
         true
     });
     assert_eq!(posts.get(), 1);
+}
+
+#[test]
+fn a_resolve_is_reported_once_until_it_changes() {
+    let (inner, events) = recording();
+    note_resolved(&inner, Resolved::Primary);
+    note_resolved(&inner, Resolved::Primary);
+    note_resolved(&inner, Resolved::Gone);
+    assert_eq!(
+        *events.borrow(),
+        vec![
+            ShellEvent::DisplayResolved(Resolved::Primary),
+            ShellEvent::DisplayResolved(Resolved::Gone),
+        ]
+    );
+}
+
+#[test]
+fn a_new_choice_is_stored_and_its_resolve_reported_again() {
+    let (inner, events) = recording();
+    note_resolved(&inner, Resolved::Gone);
+    let inner = Rc::new(inner);
+    let chooser = DisplayChooser {
+        inner: Rc::downgrade(&inner),
+    };
+    chooser.choose(r"\?\DISPLAY#X".to_owned());
+    assert_eq!(*inner.monitor_choice.borrow(), r"\?\DISPLAY#X");
+    note_resolved(&inner, Resolved::Gone);
+    assert_eq!(
+        events.borrow().len(),
+        2,
+        "the same outcome after a new choice is logged"
+    );
+}
+
+#[test]
+fn a_chooser_outliving_the_shell_does_nothing() {
+    let (inner, _) = recording();
+    let inner = Rc::new(inner);
+    let chooser = DisplayChooser {
+        inner: Rc::downgrade(&inner),
+    };
+    drop(inner);
+    chooser.choose("p".to_owned());
 }
