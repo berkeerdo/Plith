@@ -54,8 +54,8 @@ Updated 2026-12-01. Rewritten, not appended; old content goes to `journal/`.
   0.4.0 is the release body. Then 0.4.1 tests the in-app update.
 - **Part B (output picker): probe PASS** 2026-11-30 over RDP with sound "On remote PC" (real
   outputs, Set S_OK, read-back matches): branch `worktree-agent-afd1c836624792461` (`9291a35`
-  plus the record `7d6e9a7`, `quality/2026-11-30-r4b-probe-pass.md`), based on `86ee610`, two
-  commits behind main, not pushed. Next: plan, rows, error states, review, a real route switch.
+  plus the record `7d6e9a7`, `quality/2026-11-30-r4b-probe-pass.md`), based on `86ee610`, 18
+  commits behind main on 2026-12-01, not pushed. Next: plan, rows, error states, review, a real route switch.
 - **Island in context** (`specs/2026-11-29-island-in-context-design.md`): brief changes, click
   pass-through (new ADR narrowing 0004), film and game modes, quiet dot, the game hotkey hint.
 - **Idea (Berke 2026-11-24), not started:** Hidden idle look, hover slides down an info strip.
