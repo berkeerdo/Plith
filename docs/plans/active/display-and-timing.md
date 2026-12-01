@@ -223,13 +223,13 @@ carries `Prefs` to the UIAccess helper, which resolves the path itself.
 
 ### Task 7: Verify, install, measure
 
-- [ ] **Step 1:** Full gates via heavy-run: `cargo test --workspace` (count from the run),
+- [x] **Step 1:** Full gates via heavy-run: `cargo test --workspace` (count from the run),
   `cargo clippy --workspace --all-targets -- -D warnings`, `cargo fmt --check`,
   `node scripts/structure-check.mjs`.
-- [ ] **Step 2:** Code review (`superpowers:requesting-code-review`), whole branch.
-- [ ] **Step 3:** The helper is v3 now: install both exes with the setup build (or
+- [x] **Step 2:** Code review (`superpowers:requesting-code-review`), whole branch.
+- [x] **Step 3:** The helper is v3 now: install both exes with the setup build (or
   `install-osd.ps1` under sudo), Berke's yes first. Check the log for `osd prefs:` after start.
-- [ ] **Step 4: Console, inside heavy-run** (`query session` shows `>console`): demo
+- [x] **Step 4: Console, inside heavy-run** (`query session` shows `>console`): demo
   `leave` with each delay, time from the log (expected 0.4, 1, 2, 5 s, within 1 frame);
   change the volume with each hold, time `osd hide after` (1.5, 3, 5 s); a theme demo after a
   relayout, motion lines in the bar (240 fps, 0 to 1 hitches). Record in
