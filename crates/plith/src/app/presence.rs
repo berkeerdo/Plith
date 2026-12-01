@@ -52,6 +52,14 @@ fn name(island: &Island) -> &'static str {
     }
 }
 
+/// The log line of a window shown again after away: by which path and how long it took.
+pub(super) fn away_shown_line(frame: Option<u64>, ms: u64) -> String {
+    match frame {
+        Some(generation) => format!("away: shown (frame {generation}, {ms} ms)"),
+        None => format!("away: shown (fallback, {ms} ms)"),
+    }
+}
+
 impl App {
     /// Records the window presence hides and shows.
     pub fn attach_window(&mut self, window: impl IslandWindow + 'static) {
@@ -108,5 +116,11 @@ impl App {
         let mut current = self.mailbox.latest().scene.suppression;
         current.away = away;
         self.on_suppression(current);
+        if away {
+            // Hidden, so no motion: the render thread snaps. A summon then opens it, and a
+            // return to the desktop shows the pill, not an island left open.
+            self.cancel_collapse();
+            self.collapse_now();
+        }
     }
 }

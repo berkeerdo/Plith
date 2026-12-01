@@ -110,6 +110,13 @@ pub enum ShellEvent {
     TrayNotice,
     /// App timer `id` (set through [`TimerHandle`]) ticked.
     Timer(usize),
+    /// The window hidden for a fullscreen app is on screen again.
+    AwayShown {
+        /// The painted frame count of the frame that showed it; `None` when the fallback did.
+        frame: Option<u64>,
+        /// Milliseconds since the show was asked for.
+        ms: u64,
+    },
     /// A foreground change reached the topmost fight.
     Raised {
         /// Class name of the new foreground window, or `?` when it is already gone.

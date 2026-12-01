@@ -139,6 +139,13 @@ impl App {
         self.situation_to_presence();
     }
 
+    /// The foreground measured at start: a run started over a game starts away. The fullscreen
+    /// flag cannot be seeded (`ABN_FULLSCREENAPP` only reports changes), so a start over a
+    /// fullscreen window that is not a game waits for the next flip.
+    pub fn start_situation(&mut self, facts: ForegroundFacts) {
+        self.situation_foreground(facts);
+    }
+
     /// The foreground changed.
     pub(super) fn situation_foreground(&mut self, facts: ForegroundFacts) {
         if let Some(line) = self.situation.on_facts(facts, &self.settings.games) {

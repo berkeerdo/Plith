@@ -6,8 +6,8 @@
 
 use crate::handles::hwnd_of;
 use crate::topmost;
-use crate::window::Shell;
 use crate::window::state::Inner;
+use crate::window::{Shell, ShellEvent};
 use std::rc::{Rc, Weak};
 use windows::Win32::UI::WindowsAndMessaging::{
     GWL_EXSTYLE, GetWindowLongPtrW, KillTimer, SW_HIDE, SW_SHOWNOACTIVATE, SetTimer,
@@ -40,6 +40,8 @@ pub(crate) enum Away {
     Showing {
         /// The shape cell's generation when the show was asked for.
         after: u64,
+        /// When the show was asked for, in milliseconds of the shell's clock.
+        at_ms: u64,
     },
 }
 
@@ -52,34 +54,58 @@ pub(crate) enum Act {
     /// Arm the fallback and wait for the frame.
     Wait,
     /// Show the window without activating it and raise it.
-    Show,
+    Show {
+        /// The frame that showed it; `None` for the fallback.
+        frame: Option<u64>,
+        /// Milliseconds since the show was asked for.
+        ms: u64,
+    },
 }
 
 impl Away {
-    /// The app asked for `away`; `generation` is the newest painted frame posted so far.
-    pub(crate) fn on_request(self, away: bool, generation: u64) -> (Self, Act) {
+    /// The app asked for `away` at `now_ms`; `generation` is the newest painted frame posted so
+    /// far.
+    pub(crate) fn on_request(self, away: bool, generation: u64, now_ms: u64) -> (Self, Act) {
         match (self, away) {
             (Self::Hidden, true) | (Self::Shown | Self::Showing { .. }, false) => {
                 (self, Act::Nothing)
             }
             (_, true) => (Self::Hidden, Act::Hide),
-            (Self::Hidden, false) => (Self::Showing { after: generation }, Act::Wait),
+            (Self::Hidden, false) => (
+                Self::Showing {
+                    after: generation,
+                    at_ms: now_ms,
+                },
+                Act::Wait,
+            ),
         }
     }
 
-    /// A frame with `generation` was posted.
-    pub(crate) fn on_frame(self, generation: u64) -> (Self, Act) {
+    /// A frame with `generation` was posted at `now_ms`.
+    pub(crate) fn on_frame(self, generation: u64, now_ms: u64) -> (Self, Act) {
         match self {
-            Self::Showing { after } if generation > after => (Self::Shown, Act::Show),
+            Self::Showing { after, at_ms } if generation > after => (
+                Self::Shown,
+                Act::Show {
+                    frame: Some(generation),
+                    ms: now_ms.saturating_sub(at_ms),
+                },
+            ),
             _ => (self, Act::Nothing),
         }
     }
 
-    /// The fallback fired; `blocked` while the screen is locked or off (the render thread
-    /// paints nothing then, and the next frame shows the window).
-    pub(crate) fn on_fallback(self, blocked: bool) -> (Self, Act) {
+    /// The fallback fired at `now_ms`; `blocked` while the screen is locked or off (the render
+    /// thread paints nothing then, and the next frame shows the window).
+    pub(crate) fn on_fallback(self, blocked: bool, now_ms: u64) -> (Self, Act) {
         match self {
-            Self::Showing { .. } if !blocked => (Self::Shown, Act::Show),
+            Self::Showing { at_ms, .. } if !blocked => (
+                Self::Shown,
+                Act::Show {
+                    frame: None,
+                    ms: now_ms.saturating_sub(at_ms),
+                },
+            ),
             _ => (self, Act::Nothing),
         }
     }
@@ -127,32 +153,41 @@ fn run(inner: &Inner, act: Act) {
             // timer arrives as WM_TIMER.
             let _ = unsafe { SetTimer(Some(hwnd), SHOW_TIMER_ID, SHOW_FALLBACK_MS, None) };
         }
-        Act::Show => {
+        Act::Show { frame, ms } => {
             kill_show_timer(inner);
             // SAFETY: `hwnd` is the visual window of this thread; the window is not activated.
             let _ = unsafe { ShowWindow(hwnd, SW_SHOWNOACTIVATE) };
             topmost::raise(inner);
+            inner.emit(ShellEvent::AwayShown { frame, ms });
         }
     }
 }
 
+/// Milliseconds of the shell's monotonic clock.
+fn now_ms(inner: &Inner) -> u64 {
+    u64::try_from(inner.origin.elapsed().as_millis()).unwrap_or(u64::MAX)
+}
+
 /// Hides the window (`away`) or shows it again after the next frame.
 pub(crate) fn set_away(inner: &Inner, away: bool) {
-    let generation = posted(inner);
-    step(inner, |state| state.on_request(away, generation));
+    let (generation, now) = (posted(inner), now_ms(inner));
+    step(inner, |state| state.on_request(away, generation, now));
 }
 
 /// A drawn shape was posted: a waiting show happens now if the frame is new enough.
 pub(crate) fn on_shape(inner: &Inner) {
-    let generation = posted(inner);
-    step(inner, |state| state.on_frame(generation));
+    let (generation, now) = (posted(inner), now_ms(inner));
+    step(inner, |state| state.on_frame(generation, now));
 }
 
 /// The show fallback fired.
 pub(crate) fn on_timer(inner: &Inner) {
     kill_show_timer(inner);
     let s = inner.suppression.get();
-    step(inner, |state| state.on_fallback(s.locked || s.display_off));
+    let now = now_ms(inner);
+    step(inner, |state| {
+        state.on_fallback(s.locked || s.display_off, now)
+    });
 }
 
 /// Lets clicks pass through the window (`WS_EX_TRANSPARENT`) or takes them again.

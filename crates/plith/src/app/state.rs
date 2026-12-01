@@ -5,7 +5,7 @@ use super::feed::{COLLAPSE_TIMER, Feed};
 use super::hotkeys::ParityHost;
 use super::input::drag::ActiveDrag;
 use super::material_art::{ArtCache, two_x};
-use super::presence::PresenceHost;
+use super::presence::{PresenceHost, away_shown_line};
 use super::saver::Saver;
 use super::shelf::{SHELF_TIMER, ShelfHost};
 use super::situation::SituationState;
@@ -336,6 +336,7 @@ impl App {
             ShellEvent::TrayNotice => self.on_tray_notice(),
             ShellEvent::Suppression(suppression) => self.on_suppression(suppression),
             ShellEvent::Fullscreen(on) => self.situation_fullscreen(on),
+            ShellEvent::AwayShown { frame, ms } => self.log.line(&away_shown_line(frame, ms)),
             ShellEvent::Foreground(facts) => self.situation_foreground(facts),
             ShellEvent::Wake => {
                 self.apply_demo_steps();

@@ -181,6 +181,8 @@ fn run_shell(launch: &Launch, log: &Arc<LogFile>, monitor: &MonitorInfo, display
         settings,
     } = attach_feed(launch, &shell, log, &app);
     app.borrow_mut().start_parity(shell.hwnd());
+    // After the settings (the game list), before the render thread draws its first frame.
+    app.borrow_mut().start_situation(shell.foreground_now());
     start_sides(launch, log, &shell, &app, &settings, monitor);
     let palette = app.borrow().start_palette();
     let config = render_config(launch, &shell, monitor, display, palette);

@@ -448,3 +448,58 @@ fn click_while_away_never_expands() {
     rig.app.on_event(CLICK);
     assert!(!rig.app.mailbox.latest().scene.expanded);
 }
+
+#[test]
+fn entering_away_collapses_the_scene() {
+    let (mut rig, _) = windowed("away-collapses");
+    rig.app.on_event(SUMMON);
+    assert!(
+        rig.app.mailbox.latest().scene.expanded,
+        "opened on the desktop"
+    );
+    rig.app.on_event(ShellEvent::Fullscreen(true));
+    let scene = rig.app.mailbox.latest().scene;
+    assert!(scene.suppression.away && !scene.expanded);
+    rig.app.on_event(ShellEvent::Fullscreen(false));
+    let scene = rig.app.mailbox.latest().scene;
+    assert!(
+        !scene.suppression.away && !scene.expanded,
+        "back as the pill"
+    );
+}
+
+#[test]
+fn summon_after_away_with_an_open_island_opens() {
+    let (mut rig, window) = windowed("away-open-summon");
+    rig.app.on_event(SUMMON);
+    rig.app.on_event(ShellEvent::Fullscreen(true));
+    rig.app.on_event(SUMMON);
+    let scene = rig.app.mailbox.latest().scene;
+    assert!(scene.expanded && !scene.suppression.away);
+    assert_eq!(calls(&window), vec!["away true", "away false"]);
+}
+
+#[test]
+fn a_start_with_a_game_in_front_ends_away() {
+    let (mut rig, window) = windowed("away-start");
+    rig.app.start_situation(plith_shell::ForegroundFacts {
+        exe: Some(String::from("game.exe")),
+        same_monitor: true,
+        quns: plith_core::situation::Quns::D3dFullscreen,
+        report_us: 1,
+    });
+    assert!(rig.app.mailbox.latest().scene.suppression.away);
+    assert_eq!(calls(&window), vec!["away true"]);
+}
+
+#[test]
+fn the_away_shown_line_names_its_path() {
+    assert_eq!(
+        super::presence::away_shown_line(Some(12), 4),
+        "away: shown (frame 12, 4 ms)"
+    );
+    assert_eq!(
+        super::presence::away_shown_line(None, 400),
+        "away: shown (fallback, 400 ms)"
+    );
+}
