@@ -93,9 +93,13 @@ impl Presence {
     }
 
     /// The user asked for the island. `false` means refused (exclusive fullscreen cannot show it).
+    /// A summon ends any hint, so the island it opens takes clicks again.
     pub fn on_summon(&mut self) -> bool {
         match self.situation {
-            Situation::Desktop => true,
+            Situation::Desktop => {
+                self.island = Island::Shown;
+                true
+            }
             Situation::Game {
                 exclusive: true, ..
             } => false,
@@ -154,14 +158,8 @@ impl Presence {
         &self.island
     }
 
-    /// The app arms a `HINT_MS` timer when this turns true and kills it when it turns false;
-    /// it also re-arms the timer whenever `hint_serial` changes (a hint replaced another).
-    #[must_use]
-    pub fn wants_hint_timer(&self) -> bool {
-        matches!(self.island, Island::Hint(_))
-    }
-
-    /// Counts every entry into a `Hint(_)` island, a hint replacing a hint included.
+    /// Counts every entry into a `Hint(_)` island, a hint replacing a hint included. The app
+    /// arms a `HINT_MS` timer while the island is a hint and re-arms it when this changes.
     #[must_use]
     pub fn hint_serial(&self) -> u32 {
         self.hint_serial

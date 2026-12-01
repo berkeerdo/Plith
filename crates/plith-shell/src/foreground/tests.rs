@@ -44,12 +44,25 @@ fn covers_its_monitor() {
     assert!(covers_its_monitor(second, second, "SDL_app", false));
     // A maximized window overhangs its monitor by the frame.
     let maximized = rect(-8, -8, 2568, 1448);
-    assert!(!covers_its_monitor(maximized, screen, "Chrome_WidgetWin_1", false));
-    assert!(!covers_its_monitor(rect(0, 0, 1280, 720), screen, "x", false));
+    assert!(!covers_its_monitor(
+        maximized,
+        screen,
+        "Chrome_WidgetWin_1",
+        false
+    ));
+    assert!(!covers_its_monitor(
+        rect(0, 0, 1280, 720),
+        screen,
+        "x",
+        false
+    ));
     for shell in ["Progman", "WorkerW", "Shell_TrayWnd"] {
         assert!(!covers_its_monitor(screen, screen, shell, false), "{shell}");
     }
-    assert!(!covers_its_monitor(screen, screen, "PlithNotch", true), "never Plith");
+    assert!(
+        !covers_its_monitor(screen, screen, "PlithNotch", true),
+        "never Plith"
+    );
     let empty = rect(0, 0, 0, 0);
     assert!(!covers_its_monitor(empty, empty, "x", false));
 }

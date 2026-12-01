@@ -7,8 +7,8 @@ use plith_core::hotkey::HotkeyId;
 use plith_core::lang::Lang;
 use plith_core::presence::{Hint, Island, Presence, hint_fits, hint_line};
 use plith_core::situation::Situation;
-use plith_shell::{AwayHandle, CLICK_THROUGH_LAYERED};
 use plith_shell::hotkeys::{Bound, key_label};
+use plith_shell::{AwayHandle, CLICK_THROUGH_LAYERED};
 
 /// Hides and shows the island window. A trait so tests can use a fake.
 pub trait IslandWindow {
@@ -127,8 +127,8 @@ impl App {
     pub(super) fn presence_toggled(&mut self, exe: &str, listed: bool) {
         self.situation.hold = false;
         let situation = self.situation.current(&self.settings.games);
-        let can_hint = self.open_hint().is_some_and(|line| hint_fits(&line));
-        self.presence.presence.on_situation(&situation, can_hint);
+        // No open hint here: the toggle's own line replaces it, and the game keeps its hint.
+        self.presence.presence.on_situation(&situation, false);
         let island = self.presence.presence.on_toggled(exe, listed);
         self.apply_island(&island);
     }

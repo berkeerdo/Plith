@@ -1,7 +1,7 @@
 use super::super::tests::app_with;
 use super::*;
 use plith_core::hotkey::HotkeyId;
-use plith_core::presence::Island;
+use plith_core::presence::{Hint, Island};
 use plith_core::settings::parity::BrightnessStep;
 use plith_shell::ShellEvent;
 
@@ -83,4 +83,18 @@ fn the_shell_is_never_listed() {
     }
     assert_eq!(app.settings.games.iter().count(), 0);
     assert_eq!(log_of(app, &log).matches("hotkey: game (shell)").count(), 3);
+}
+
+#[test]
+fn a_toggle_does_not_use_up_the_open_hint() {
+    let (mut app, _, _) = app_with(Some(36), BrightnessStep::Ten);
+    app.bind_summon_for_test();
+    app.attach_foreground(|| windowed("game.exe"));
+    app.on_event(ShellEvent::Foreground(windowed("game.exe")));
+    press(&mut app);
+    assert!(matches!(app.island_now(), Island::Hint(Hint::Added(_))));
+    app.on_hint_tick();
+    app.on_event(ShellEvent::Foreground(ForegroundFacts::default()));
+    app.on_event(ShellEvent::Foreground(windowed("game.exe")));
+    assert_eq!(*app.island_now(), Island::Hint(Hint::Open));
 }

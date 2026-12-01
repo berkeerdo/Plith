@@ -387,7 +387,9 @@ const SUMMON: ShellEvent = ShellEvent::Hotkey(plith_core::hotkey::HotkeyId::Summ
 /// (no app in front here).
 pub(super) fn flip(app: &mut App, on: bool) {
     app.on_event(ShellEvent::Fullscreen(on));
-    app.on_event(ShellEvent::Foreground(plith_shell::ForegroundFacts::default()));
+    app.on_event(ShellEvent::Foreground(
+        plith_shell::ForegroundFacts::default(),
+    ));
 }
 
 #[test]
@@ -396,8 +398,9 @@ fn fullscreen_flag_alone_does_not_classify() {
     rig.app.on_event(ShellEvent::Fullscreen(true));
     assert!(!rig.app.mailbox.latest().scene.suppression.away);
     assert!(calls(&window).is_empty());
-    rig.app
-        .on_event(ShellEvent::Foreground(plith_shell::ForegroundFacts::default()));
+    rig.app.on_event(ShellEvent::Foreground(
+        plith_shell::ForegroundFacts::default(),
+    ));
     assert!(rig.app.mailbox.latest().scene.suppression.away);
 }
 

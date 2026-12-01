@@ -232,14 +232,16 @@ pub struct AwayHandle {
 }
 
 impl AwayHandle {
-    /// See [`Shell::set_away`].
+    /// Hides the window (`SW_HIDE`, no topmost raise while hidden) or shows it again once the
+    /// render thread presented a frame posted after this call. Call it before publishing the
+    /// scene that ends the suppression.
     pub fn set_away(&self, away: bool) {
         if let Some(inner) = self.inner.upgrade() {
             set_away(&inner, away);
         }
     }
 
-    /// See [`Shell::set_click_through`].
+    /// Lets clicks pass through the window to the one below, or takes them again.
     pub fn set_click_through(&self, on: bool) {
         if let Some(inner) = self.inner.upgrade() {
             set_click_through(&inner, on);
@@ -248,18 +250,6 @@ impl AwayHandle {
 }
 
 impl Shell {
-    /// Hides the window (`SW_HIDE`, no topmost raise while hidden) or shows it again once the
-    /// render thread presented a frame posted after this call. Call it before publishing the
-    /// scene that ends the suppression.
-    pub fn set_away(&self, away: bool) {
-        set_away(&self.inner, away);
-    }
-
-    /// Lets clicks pass through the window to the one below, or takes them again.
-    pub fn set_click_through(&self, on: bool) {
-        set_click_through(&self.inner, on);
-    }
-
     /// A handle the app keeps to hide and show the window.
     #[must_use]
     pub fn away_handle(&self) -> AwayHandle {

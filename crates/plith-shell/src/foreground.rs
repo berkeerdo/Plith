@@ -70,7 +70,7 @@ fn query_image(process: HANDLE, buffer: &mut [u16]) -> Option<String> {
 
 /// The image base name (lower case) of process `pid`, or `None` when it cannot be opened.
 #[must_use]
-pub fn exe_name(pid: u32) -> Option<String> {
+pub(crate) fn exe_name(pid: u32) -> Option<String> {
     // SAFETY: a plain id and access mask; the handle is closed below.
     let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }.ok()?;
     let mut small = [0_u16; SMALL_PATH];

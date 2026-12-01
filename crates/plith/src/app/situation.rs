@@ -18,12 +18,11 @@ pub(super) struct SituationState {
     pub(super) hold: bool,
     /// The exe the Windows game list was last reloaded for: one reload per new exe.
     reloaded_for: Option<String>,
-    /// The demo's notification state for its next foreground facts.
-    demo_quns: Quns,
+    /// The demo's notification state for its next foreground facts; `Some` once a demo step
+    /// fed facts, and then a fresh reading is this state, not the probe's.
+    demo_quns: Option<Quns>,
     /// A demo foreground named `demo.exe`: it counts as a game Windows knows, in this run only.
     demo_known: bool,
-    /// A demo step fed the facts: a fresh reading is the demo's notification state.
-    demo_driven: bool,
     /// Reads the notification state now; absent in tests until one is attached.
     probe: QunsProbe,
 }
@@ -118,10 +117,9 @@ impl SituationState {
     /// Reads the notification state again (the demo's in a demo) into the last facts and
     /// returns the line to log, if the signals changed. Nothing happens without a probe.
     pub(super) fn reread_quns(&mut self, listed: &Games) -> Option<String> {
-        self.facts.quns = if self.demo_driven {
-            self.demo_quns
-        } else {
-            (self.probe.0.as_ref()?)()
+        self.facts.quns = match self.demo_quns {
+            Some(quns) => quns,
+            None => (self.probe.0.as_ref()?)(),
         };
         self.changed(listed, None)
     }
@@ -170,23 +168,22 @@ impl SituationState {
     /// The facts a demo `foreground` step feeds: this exe on the island's monitor with the
     /// demo's notification state. Only `demo.exe` becomes a known game.
     pub(super) fn demo_foreground(&mut self, exe: Option<String>) -> ForegroundFacts {
-        self.demo_driven = true;
         if exe.as_deref() == Some(DEMO_EXE) {
             self.demo_known = true;
             self.known.insert(DEMO_EXE);
         }
+        let quns = *self.demo_quns.get_or_insert_default();
         ForegroundFacts {
             exe,
             same_monitor: true,
-            quns: self.demo_quns,
+            quns,
             report_us: 0,
         }
     }
 
     /// The facts a demo `quns` step feeds: the last facts with the new notification state.
     pub(super) fn demo_quns(&mut self, quns: Quns) -> ForegroundFacts {
-        self.demo_driven = true;
-        self.demo_quns = quns;
+        self.demo_quns = Some(quns);
         ForegroundFacts {
             quns,
             report_us: 0,

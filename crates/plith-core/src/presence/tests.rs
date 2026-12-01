@@ -29,9 +29,9 @@ fn first_game_hints_then_away() {
         p.on_situation(&game("a.exe", false), true),
         Island::Hint(Hint::Open)
     );
-    assert!(p.wants_hint_timer());
+    assert!(matches!(p.island(), Island::Hint(_)));
     assert_eq!(p.on_hint_timeout(), Island::Away);
-    assert!(!p.wants_hint_timer());
+    assert!(!matches!(p.island(), Island::Hint(_)));
 }
 
 #[test]
@@ -71,7 +71,7 @@ fn situation_change_cancels_hint() {
     let mut p = Presence::new();
     p.on_situation(&game("a.exe", false), true);
     assert_eq!(p.on_situation(&Situation::Desktop, true), Island::Shown);
-    assert!(!p.wants_hint_timer());
+    assert!(!matches!(p.island(), Island::Hint(_)));
 }
 
 #[test]
@@ -178,7 +178,7 @@ fn toggle_while_summoned_keeps_summoned() {
     p.on_situation(&game("a.exe", false), false);
     p.on_summon();
     assert_eq!(p.on_toggled("a.exe", true), Island::Summoned);
-    assert!(!p.wants_hint_timer());
+    assert!(!matches!(p.island(), Island::Hint(_)));
 }
 
 #[test]
@@ -188,7 +188,7 @@ fn hint_replacing_hint_bumps_serial() {
     let first = p.hint_serial();
     p.on_toggled("a.exe", false);
     assert_ne!(p.hint_serial(), first);
-    assert!(p.wants_hint_timer());
+    assert!(matches!(p.island(), Island::Hint(_)));
 }
 
 #[test]
@@ -228,7 +228,10 @@ fn would_hint_answers_without_using_up_the_hint() {
     assert!(!p.would_hint(&game("a.exe", false), false));
     assert!(!p.would_hint(&game("a.exe", true), true));
     assert!(!p.would_hint(&Situation::Desktop, true));
-    assert!(p.would_hint(&game("a.exe", false), true), "asking changed nothing");
+    assert!(
+        p.would_hint(&game("a.exe", false), true),
+        "asking changed nothing"
+    );
     p.on_situation(&game("a.exe", false), true);
     p.on_situation(&Situation::Desktop, true);
     assert!(!p.would_hint(&game("a.exe", false), true), "hinted once");
@@ -243,4 +246,12 @@ fn toggle_does_not_use_up_the_hint() {
         p.on_situation(&game("a.exe", false), true),
         Island::Hint(Hint::Open)
     );
+}
+
+#[test]
+fn a_summon_ends_a_desktop_hint() {
+    let mut p = Presence::new();
+    p.on_toggled("a.exe", false);
+    assert!(p.on_summon());
+    assert_eq!(*p.island(), Island::Shown);
 }
