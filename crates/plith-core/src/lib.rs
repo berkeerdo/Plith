@@ -24,6 +24,7 @@ pub mod page;
 pub mod pages;
 pub mod panic_text;
 pub mod plays;
+pub mod presence;
 pub mod scene;
 pub mod scroll;
 pub mod settings;
