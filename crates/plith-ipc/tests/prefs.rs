@@ -147,3 +147,19 @@ fn an_overlong_path_is_refused_at_the_link() {
     let link = OsdLink::start_with(unique_name(), ServerTrust::DevSameUser);
     assert!(link.set_prefs("p".repeat(256), 1500).is_err());
 }
+
+#[test]
+fn prefs_set_on_an_idle_link_go_before_the_next_level() {
+    let name = unique_name();
+    let server = Running::start(&name);
+    let link = OsdLink::start_with(name, ServerTrust::DevSameUser);
+    link.set_prefs(String::new(), 1500).unwrap();
+    assert!(matches!(server.next(), Ok(Message::Hello { .. })));
+    assert!(matches!(server.next(), Ok(Message::Prefs { .. })));
+    // The worker now waits for a message: a new choice, then a level at once.
+    thread::sleep(Duration::from_millis(100));
+    link.set_prefs(PATH.to_owned(), 3000).unwrap();
+    link.send(level(9)).unwrap();
+    assert_eq!(server.next(), Ok(prefs(3000)), "the choice goes first");
+    assert_eq!(server.next(), Ok(level(9)));
+}

@@ -9,6 +9,8 @@ use plith_core::page::PageLayers;
 use plith_core::pages::audio::PickMode;
 use plith_core::pages::{Action, HitTarget, PAGE_COUNT, PageId};
 use plith_core::scene::{Scene, SceneMailbox};
+use plith_core::settings::change::SettingChange;
+use plith_core::settings::display::CollapseDelay;
 use std::time::Duration;
 
 impl App {
@@ -94,6 +96,10 @@ impl App {
                 }
                 DemoStep::Collapse => self.collapse_now(),
                 DemoStep::Leave => self.on_leave(),
+                // A probing run has no saver, so the change stays in this run.
+                DemoStep::Delay(ms) => self.change(SettingChange::Collapse(
+                    CollapseDelay::nearest(i64::from(ms)),
+                )),
                 DemoStep::Wait(_) | DemoStep::Content(_) => {}
             }
         }

@@ -757,3 +757,16 @@ fn demo_steps_turn_and_collapse_without_a_feed() {
     let scene = app.mailbox.latest().scene;
     assert!(!scene.expanded && scene.page == 3);
 }
+
+#[test]
+fn a_demo_delay_step_sets_the_collapse_delay() {
+    let (mut app, _timers, _, _) = clocked("input-demo-delay", Fixture::Banana);
+    let (tx, rx) = std::sync::mpsc::channel();
+    app.attach_demo(rx);
+    tx.send(plith_core::demo::DemoStep::Delay(5000)).unwrap();
+    app.on_event(ShellEvent::Wake);
+    assert_eq!(app.collapse_ms(), 5000);
+    tx.send(plith_core::demo::DemoStep::Delay(700)).unwrap();
+    app.on_event(ShellEvent::Wake);
+    assert_eq!(app.collapse_ms(), 1000, "an off-list delay snaps");
+}

@@ -150,3 +150,11 @@ fn leave_is_a_step_like_the_pointer_leaving() {
     );
     assert!(DemoScript::parse("leave 3").is_err());
 }
+
+#[test]
+fn delay_sets_the_collapse_delay_for_the_run() {
+    let script = DemoScript::parse("delay 2000; expand; leave; wait 2500").unwrap();
+    assert_eq!(script.steps[0], DemoStep::Delay(2000));
+    assert!(DemoScript::parse("delay").is_err());
+    assert!(DemoScript::parse("delay soon").is_err());
+}

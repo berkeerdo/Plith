@@ -329,16 +329,15 @@ fn run(name: &str, trust: ServerTrust, link: &Shared) {
         }
         if carry.is_none() {
             carry = slot.take_wait(POLL);
-            if carry.is_none() {
-                if slot.is_closed() {
-                    return;
-                }
-                // Idle: keep the admitted connection alive inside the server's idle timeout.
-                if !ping_due(last_write, Instant::now()) {
-                    continue;
-                }
-                carry = Some(Message::Ping);
+            // A message woke the wait: back to the top, so prefs set meanwhile go first.
+            if carry.is_some() || !slot.is_closed() && !ping_due(last_write, Instant::now()) {
+                continue;
             }
+            if slot.is_closed() {
+                return;
+            }
+            // Idle: keep the admitted connection alive inside the server's idle timeout.
+            carry = Some(Message::Ping);
         }
         let Some(message) = carry.take() else {
             continue;
