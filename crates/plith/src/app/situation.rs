@@ -18,7 +18,14 @@ pub(super) struct SituationState {
     pub(super) hold: bool,
     /// The exe the Windows game list was last reloaded for: one reload per new exe.
     reloaded_for: Option<String>,
+    /// The demo's notification state for its next foreground facts.
+    demo_quns: Quns,
+    /// A demo foreground named `demo.exe`: it counts as a game Windows knows, in this run only.
+    demo_known: bool,
 }
+
+/// The one exe a demo script may fake as a known game.
+const DEMO_EXE: &str = "demo.exe";
 
 /// The signals for the last facts, the fullscreen flag and the two game lists.
 pub(super) fn build_signals(
@@ -126,6 +133,34 @@ impl SituationState {
     /// Replaces the games Windows knows.
     pub(super) fn set_known(&mut self, known: KnownGames) {
         self.known = known;
+        if self.demo_known {
+            self.known.insert(DEMO_EXE);
+        }
+    }
+
+    /// The facts a demo `foreground` step feeds: this exe on the island's monitor with the
+    /// demo's notification state. Only `demo.exe` becomes a known game.
+    pub(super) fn demo_foreground(&mut self, exe: Option<String>) -> ForegroundFacts {
+        if exe.as_deref() == Some(DEMO_EXE) {
+            self.demo_known = true;
+            self.known.insert(DEMO_EXE);
+        }
+        ForegroundFacts {
+            exe,
+            same_monitor: true,
+            quns: self.demo_quns,
+            report_us: 0,
+        }
+    }
+
+    /// The facts a demo `quns` step feeds: the last facts with the new notification state.
+    pub(super) fn demo_quns(&mut self, quns: Quns) -> ForegroundFacts {
+        self.demo_quns = quns;
+        ForegroundFacts {
+            quns,
+            report_us: 0,
+            ..self.facts.clone()
+        }
     }
 }
 

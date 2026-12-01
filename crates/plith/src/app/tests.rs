@@ -503,3 +503,34 @@ fn the_away_shown_line_names_its_path() {
         "away: shown (fallback, 400 ms)"
     );
 }
+
+fn demo_steps(app: &mut App, steps: Vec<plith_core::demo::DemoStep>) {
+    let (tx, queue) = std::sync::mpsc::channel();
+    app.attach_demo(queue);
+    for step in steps {
+        tx.send(step).unwrap();
+    }
+    app.on_event(ShellEvent::Wake);
+}
+
+#[test]
+fn demo_game_steps_go_away_and_summon_opens() {
+    use plith_core::demo::DemoStep;
+    let (mut rig, window) = windowed("demo-game");
+    demo_steps(
+        &mut rig.app,
+        vec![
+            DemoStep::Foreground(Some("demo.exe".to_string())),
+            DemoStep::Fullscreen(true),
+        ],
+    );
+    assert_eq!(calls(&window), vec!["away true"]);
+    demo_steps(&mut rig.app, vec![DemoStep::Summon]);
+    let scene = rig.app.mailbox.latest().scene;
+    assert!(scene.expanded && !scene.suppression.away);
+    demo_steps(
+        &mut rig.app,
+        vec![DemoStep::Collapse, DemoStep::Fullscreen(false)],
+    );
+    assert!(!rig.app.mailbox.latest().scene.suppression.away);
+}

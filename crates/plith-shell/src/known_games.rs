@@ -46,6 +46,13 @@ impl KnownGames {
         !exe.is_empty() && self.names.contains(&exe.to_lowercase())
     }
 
+    /// Adds one base name (any case); empty names are ignored.
+    pub fn insert(&mut self, exe: &str) {
+        if !exe.is_empty() {
+            self.names.insert(exe.to_lowercase());
+        }
+    }
+
     /// How many names are held.
     #[must_use]
     pub fn len(&self) -> usize {

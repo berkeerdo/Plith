@@ -90,3 +90,37 @@ fn the_game_list_is_reloaded_once_per_unknown_exe() {
     state.on_facts(facts(Some("c.exe"), Quns::Clear), &games);
     assert!(!state.take_reload(), "a known exe needs no reload");
 }
+
+#[test]
+fn the_demo_exe_is_a_known_game_and_survives_a_reload() {
+    let mut state = SituationState::default();
+    let games = Games::default();
+    let demo = state.demo_foreground(Some("demo.exe".to_string()));
+    let line = state.on_facts(demo, &games).unwrap();
+    assert!(
+        line.contains("exe=demo.exe") && line.contains("known=true"),
+        "{line}"
+    );
+    state.set_known(known(&[]));
+    state.on_fullscreen(true, &games);
+    assert!(matches!(state.current(&games), Situation::Game { .. }));
+    let other = state.demo_foreground(Some("other.exe".to_string()));
+    let line = state.on_facts(other, &games).unwrap();
+    assert!(line.contains("known=false"), "{line}");
+}
+
+#[test]
+fn a_demo_quns_step_changes_the_state_of_the_last_foreground() {
+    let mut state = SituationState::default();
+    let games = Games::default();
+    let facts = state.demo_foreground(Some("x.exe".to_string()));
+    assert_eq!(
+        (facts.quns, facts.same_monitor, facts.report_us),
+        (Quns::Clear, true, 0)
+    );
+    state.on_facts(facts, &games);
+    let facts = state.demo_quns(Quns::D3dFullscreen);
+    assert_eq!(facts.exe.as_deref(), Some("x.exe"));
+    let line = state.on_facts(facts, &games).unwrap();
+    assert!(line.contains("quns=d3d"), "{line}");
+}

@@ -4,6 +4,7 @@
 use super::feed::{COLLAPSE_TIMER, Feed};
 use super::state::App;
 use plith_core::demo::DemoStep;
+use plith_core::hotkey::HotkeyId;
 use plith_core::input::{ClickResult, route_click, toggle_pick};
 use plith_core::page::PageLayers;
 use plith_core::pages::audio::PickMode;
@@ -104,6 +105,17 @@ impl App {
                 DemoStep::Delay(ms) => self.change(SettingChange::Collapse(
                     CollapseDelay::nearest(i64::from(ms)),
                 )),
+                // The game steps feed the same handlers a shell event reaches.
+                DemoStep::Fullscreen(on) => self.situation_fullscreen(on),
+                DemoStep::Foreground(exe) => {
+                    let facts = self.situation.demo_foreground(exe);
+                    self.situation_foreground(facts);
+                }
+                DemoStep::Quns(quns) => {
+                    let facts = self.situation.demo_quns(quns);
+                    self.situation_foreground(facts);
+                }
+                DemoStep::Summon => self.on_hotkey(HotkeyId::Summon),
                 DemoStep::Wait(_) | DemoStep::Content(_) => {}
             }
         }

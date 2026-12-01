@@ -79,7 +79,7 @@ pub fn play(
                 content(*variant);
                 wake();
             } else {
-                step_to_ui(*step);
+                step_to_ui(step.clone());
                 wake();
             }
         }
