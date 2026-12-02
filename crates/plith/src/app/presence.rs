@@ -127,7 +127,8 @@ impl App {
     pub(super) fn presence_toggled(&mut self, exe: &str, listed: bool) {
         self.situation.hold = false;
         let situation = self.situation.current(&self.settings.games);
-        // No open hint here: the toggle's own line replaces it, and the game keeps its hint.
+        // No open hint here: the toggle's own line replaces it. After the toggle the situation
+        // is the same Game and no hint follows until the next entry from a non-game.
         self.presence.presence.on_situation(&situation, false);
         let island = self.presence.presence.on_toggled(exe, listed);
         self.apply_island(&island);

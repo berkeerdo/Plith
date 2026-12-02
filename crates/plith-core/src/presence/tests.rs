@@ -99,12 +99,6 @@ fn exclusive_game_from_the_desktop_never_hints() {
 }
 
 #[test]
-fn exclusive_game_never_hints() {
-    let mut p = Presence::new();
-    assert_eq!(p.on_situation(&game("a.exe", true), true), Island::Away);
-}
-
-#[test]
 fn no_hint_without_working_summon() {
     let mut p = Presence::new();
     assert_eq!(p.on_situation(&game("a.exe", false), false), Island::Away);

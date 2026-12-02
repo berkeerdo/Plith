@@ -3,8 +3,8 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** In a game the island really gets out of the way (no frame on top, no click taken),
-the summon hotkey can still open it, the first time a game starts the pill names that hotkey for
-a few seconds, and a per-game list (hotkey plus Settings > Osd) marks processes as games.
+the summon hotkey can still open it, every entry into a game from a non-game names that hotkey
+on the pill for a few seconds, and a per-game list (hotkey plus Settings > Osd) marks processes as games.
 
 **Architecture:** A pure `Situation` (desktop, game, other fullscreen) is classified in
 `plith-core` from raw signals the shell reports (fullscreen flag, notification state, foreground
@@ -59,6 +59,12 @@ measured 2026-12-01, summarized in "Today in code" below.
   (`HKCU\System\GameConfigStore\Children\*\MatchedExeFullPath`, what Game Bar recognises). A
   listed game counts even windowed. Only a game on the island's monitor counts, and nothing on another monitor hides the island
   (changed 2026-12-02 at the console: another monitor keeps the island).
+- **The fullscreen flag is `ABN_FULLSCREENAPP` only** (changed 2026-12-02 at the console):
+  `QUNS_BUSY` and `QUNS_PRESENTATION_MODE` feed nothing in `classify`; only `QUNS_RUNNING_D3D_FULL_SCREEN`
+  does. The flag is monitor-wide, so the foreground must also cover its monitor (visible
+  bounds contain the monitor rect and it is not an ordinary maximized window). That check gates
+  only an exe that is neither known nor listed: a known or listed game under the flag stays a
+  game. A foreground that cannot be read or has no window is unsure and counts as covering.
 - **Hint copy** is a template with `{keys}`; Turkish is Berke's own words "AÇMAK İÇİN {keys}".
   Shown 3 s, centred on the 200 x 32 rest pill whatever the idle look, and click-through.
   Skipped (logged) when the line would be wider than 184 DIP.
@@ -70,8 +76,9 @@ measured 2026-12-01, summarized in "Today in code" below.
 
 ## Review Focus
 1. Alt-tab out of a borderless game and back: the island returns on the desktop, and the hint
-   is not shown a second time for that exe in this run (Task 4 test
-   `alt_tab_back_does_not_hint_again`).
+   is shown again on every return from a non-game (Task 4 tests
+   `every_entry_from_the_desktop_hints`, `every_entry_from_another_window_hints`); game to
+   game gives none.
 2. The game exits or loses focus while the hint is up: the hint ends at once, no timer later
    flips a desktop island to away (Task 4 `situation_change_cancels_hint`).
 3. Summon bound but `Taken` or `Failed`: no hint promising it (Task 4
@@ -174,7 +181,7 @@ Watch-only; Berke plays, nothing moves the mouse. Console session (`query sessio
 **Interfaces:**
 - Consumes: Task 1 `classify`, Task 2 events.
 - Produces: `App::on_signals(&mut self)`; log line on every change of the classified result:
-  `situation: <desktop|game|other> exe=<name|-> quns=<state> fullscreen=<b> known=<b> listed=<b> monitor=<same|other>`.
+  `situation: <desktop|game|other> exe=<name|-> quns=<state> flag=<b> covers=<b> fullscreen=<b> known=<b> listed=<b> monitor=<same|other>`.
 
 - [ ] **Step 1:** Implement the handler (no behaviour change yet: `away` stays what raw
   fullscreen was, so today's behaviour holds). Build release.
@@ -206,7 +213,8 @@ Watch-only; Berke plays, nothing moves the mouse. Console session (`query sessio
 
 - [ ] **Step 1: Failing tests:** `desktop_is_shown`; `other_fullscreen_is_away`;
   `first_game_hints_then_away` (game, `can_hint` -> `Hint(Open)`, `on_hint_timeout` -> `Away`);
-  `every_entry_from_a_non_game_hints` (game a -> desktop or other -> game a -> `Hint(Open)` again);
+  `every_entry_from_the_desktop_hints` and `every_entry_from_another_window_hints` (game a ->
+  desktop or other -> game a -> `Hint(Open)` again);
   `game_to_another_game_does_not_hint`; `exclusive_game_never_hints`;
   `no_hint_without_working_summon` (`can_hint: false` -> `Away`);
   `situation_change_cancels_hint` (hint, then desktop -> `Shown`, `wants_hint_timer` false);
