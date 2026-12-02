@@ -26,9 +26,9 @@ Updated 2026-12-01. Rewritten, not appended; old content goes to `journal/`.
   `plith-monitor`. 2044 tests, clippy, opus review (Important fixed). Console: every delay and
   hold within 13 ms, 240 fps, 0 hitches (`quality/2026-12-01-display-and-timing.md`). Installed
   here from the branch setup. Owed: a second monitor. Rulings and minors: `journal/2026-12.md`.
-- **0.4.1 published** 2026-12-01 (`a10ddee`, tag `v0.4.1`, GitHub release Latest, signed
-  setup): Şerit tape plus display and timing. Owed: Berke runs the in-app update from 0.4.0 to
-  0.4.1 on this PC (the reason 0.4.1 exists).
+- **0.4.2 published** 2026-12-03 (`282c1fa`, tag `v0.4.2`, release Latest, signed setup, CI
+  green): game mode, hotkey hint, game list, island at the monitor top. 0.4.1 (2026-12-01)
+  carried Şerit plus display and timing. Owed: the in-app update from the installed 0.4.0.
 - **Game mode merged** `66bdf90` (2026-12-02, plan `plans/done/game-mode.md`, ADR 0027): in a
   game the island hides, clicks never open it, Ctrl+Alt+N summons it (refused in exclusive),
   the hint "AÇMAK İÇİN <keys>" shows for 3 s on every entry into a game and lets clicks through;
