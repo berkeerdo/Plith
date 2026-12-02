@@ -138,7 +138,7 @@ fn build(inner: &Inner) -> windows::core::Result<()> {
         *inner.drop_error.borrow_mut() = Some(error.to_string());
     }
     let hook = topmost::install_hook()?;
-    topmost::guard::start(inner);
+    topmost::guard::sync(inner);
     inner.registrations.borrow_mut().win_event_hook = Some(hook);
     apply_latest(inner);
     Ok(())

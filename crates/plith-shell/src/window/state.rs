@@ -53,6 +53,8 @@ pub(crate) struct Inner {
     pub fight: Cell<TopmostFight>,
     /// The keep-on-top guard: raise count, fight brake and log throttle.
     pub guard: RefCell<TopGuard>,
+    /// Whether the guard timer is running (see `topmost::guard::sync`).
+    pub guard_timer: Cell<bool>,
     pub culprit: RefCell<Option<String>>,
     pub suppression: Cell<Suppression>,
     /// Whether the window is hidden for a fullscreen app (see `away`).
@@ -104,6 +106,7 @@ impl Inner {
             visual: Cell::new(0),
             fight: Cell::new(TopmostFight::default()),
             guard: RefCell::new(TopGuard::default()),
+            guard_timer: Cell::new(false),
             culprit: RefCell::new(None),
             suppression: Cell::new(Suppression::default()),
             away: Cell::new(crate::away::Away::default()),

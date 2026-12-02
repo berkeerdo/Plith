@@ -1,4 +1,4 @@
-//! One monitor: rectangle, work area, DPI scale and refresh rate.
+//! One monitor: rectangle, DPI scale and refresh rate.
 
 use plith_core::layout::RectPx;
 use windows::Win32::Foundation::POINT;

@@ -145,6 +145,7 @@ fn step(inner: &Inner, f: impl FnOnce(Away) -> (Away, Act)) {
     let (next, act) = f(inner.away.get());
     inner.away.set(next);
     run(inner, act);
+    topmost::guard::sync(inner);
 }
 
 fn kill_show_timer(inner: &Inner) {
