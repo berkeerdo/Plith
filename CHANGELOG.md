@@ -8,6 +8,23 @@ All notable changes to Plith are documented here. Format loosely follows
 > were reconstructed rather than kept as the work happened. The tags are authoritative for what
 > each release actually contains.
 
+## [0.4.2] - 2026-12-03
+
+### Added
+- **Game mode.** In a game the island steps aside: clicks never open it and nothing draws over
+  the game. Your summon key (Ctrl+Alt+N by default) still opens it over a borderless or windowed
+  game. In exclusive fullscreen only the volume and brightness OSD shows.
+- **The hotkey hint.** Each time you enter a game, the island shows "AÇMAK İÇİN <keys>" for three
+  seconds; clicks pass straight through it to the game.
+- **Game list.** A game key and Settings > Osd add or remove a game by its program name, for
+  games Windows does not already know.
+- Fullscreen videos and apps hide the island too; a game or video on another monitor leaves it
+  where it is.
+
+### Changed
+- **The island sits at the very top of the screen**, over a top menu bar or taskbar (such as
+  Muelle's), and keeps itself above such bars.
+
 ## [0.4.1] - 2026-12-01
 
 ### Added
