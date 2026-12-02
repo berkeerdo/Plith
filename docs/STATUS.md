@@ -29,13 +29,15 @@ Updated 2026-12-01. Rewritten, not appended; old content goes to `journal/`.
 - **0.4.1 published** 2026-12-01 (`a10ddee`, tag `v0.4.1`, GitHub release Latest, signed
   setup): Şerit tape plus display and timing. Owed: Berke runs the in-app update from 0.4.0 to
   0.4.1 on this PC (the reason 0.4.1 exists).
-- **Game mode in progress** (plan `plans/active/game-mode.md`, ADR 0027, worktree
-  `.claude/worktrees/game-mode`, branch `feature/game-mode`, not pushed): Tasks 1-8 code done
-  and reviewed, final opus review fix wave (hint click-through, fresh QUNS before acting,
-  fullscreen seed at start). Owed with Berke at the console: Task 3 detection measurement
-  (borderless, exclusive, windowed, F11, fullscreen video) and Task 8 `--demo game` plus hand
-  checks (a click on the hint reaches the game). Then merge.
-- **Order (Berke 2026-11-30):** game mode (console, merge) -> part B picker.
+- **Game mode merged** `66bdf90` (2026-12-02, plan `plans/done/game-mode.md`, ADR 0027): in a
+  game the island hides, clicks never open it, Ctrl+Alt+N summons it (refused in exclusive),
+  the hint "AÇMAK İÇİN <keys>" shows for 3 s on every entry into a game and lets clicks through;
+  a game list (game key, Settings > Osd). Console: `quality/2026-12-02-game-mode.md`. Rules
+  changed at the console (every-entry hint, cover check, another monitor keeps the island) and
+  every ruling: `journal/2026-12.md`. Owed: the game key and Osd list, the OSD seal in a game,
+  a windowed and a second game, a second monitor. Follow-up: a sign when summon is refused in
+  exclusive (OSD note, protocol change).
+- **Order:** part B picker next.
 - Builds and runs from the tool shell start under one hidden console (`Start-Process -WindowStyle
   Hidden`, then `WaitForExit`): the shell has no console, each child opened a window over games.
 - **Parity builds** (ADR 0024): endpoint pinning (with the `config.ini` import), the R4b
