@@ -13,7 +13,8 @@ pub(super) struct SituationState {
     known: KnownGames,
     facts: ForegroundFacts,
     fullscreen: bool,
-    logged: Option<Signals>,
+    /// The last logged signals with the raw flag and covers.
+    logged: Option<(Signals, bool, bool)>,
     /// A game key press is changing the list and will hand presence the new situation itself.
     pub(super) hold: bool,
     /// The exe the Windows game list was last reloaded for: one reload per new exe.
@@ -44,6 +45,15 @@ impl std::fmt::Debug for QunsProbe {
 /// The one exe a demo script may fake as a known game.
 const DEMO_EXE: &str = "demo.exe";
 
+/// Whether the foreground counts as fullscreen. The monitor-wide flag says something is
+/// fullscreen; only a foreground that covers its monitor is it, so a terminal in front of a
+/// game on the same monitor is the desktop. The cover check gates only an exe that is neither
+/// known nor listed: a known or listed game under the flag stays a game, because its window
+/// may be a few pixels off the monitor rect or a popup of the same game.
+pub(super) fn fullscreen_signal(flag: bool, covers: bool, game_listed_or_known: bool) -> bool {
+    flag && (covers || game_listed_or_known)
+}
+
 /// The signals for the last facts, the fullscreen flag and the two game lists.
 pub(super) fn build_signals(
     facts: &ForegroundFacts,
@@ -52,13 +62,13 @@ pub(super) fn build_signals(
     listed: &Games,
 ) -> Signals {
     let exe = facts.exe.clone();
+    let known_game = exe.as_deref().is_some_and(|e| known.contains(e));
+    let listed = exe.as_deref().is_some_and(|e| listed.contains(e));
     Signals {
-        // The monitor-wide flag says something is fullscreen; only a foreground that covers its
-        // monitor is it. A terminal in front of a game on the same monitor is the desktop.
-        fullscreen: fullscreen && facts.covers,
+        fullscreen: fullscreen_signal(fullscreen, facts.covers, known_game || listed),
         quns: facts.quns,
-        known_game: exe.as_deref().is_some_and(|e| known.contains(e)),
-        listed: exe.as_deref().is_some_and(|e| listed.contains(e)),
+        known_game,
+        listed,
         exe,
         same_monitor: facts.same_monitor,
     }
@@ -75,14 +85,21 @@ fn quns_name(quns: Quns) -> &'static str {
 }
 
 /// The text of the `situation:` log line; `report_us` is `None` for a fullscreen-only event.
-pub(super) fn situation_line(signals: &Signals, report_us: Option<u32>) -> String {
+/// `flag` is the raw fullscreen flag and `covers` the foreground's own cover check; both are
+/// shown next to the combined `fullscreen` so a log says why the island stayed.
+pub(super) fn situation_line(
+    signals: &Signals,
+    flag: bool,
+    covers: bool,
+    report_us: Option<u32>,
+) -> String {
     let name = match classify(signals) {
         Situation::Desktop => "desktop",
         Situation::Game { .. } => "game",
         Situation::OtherFullscreen => "other",
     };
     format!(
-        "situation: {name} exe={} quns={} fullscreen={} known={} listed={} monitor={} report_us={}",
+        "situation: {name} exe={} quns={} flag={flag} covers={covers} fullscreen={} known={} listed={} monitor={} report_us={}",
         signals.exe.as_deref().unwrap_or("-"),
         quns_name(signals.quns),
         signals.fullscreen,
@@ -128,11 +145,14 @@ impl SituationState {
 
     fn changed(&mut self, listed: &Games, report_us: Option<u32>) -> Option<String> {
         let signals = build_signals(&self.facts, self.fullscreen, &self.known, listed);
-        if self.logged.as_ref() == Some(&signals) {
+        // The raw flag and covers are part of the key: a change in either logs a line even when
+        // the combined signal stays the same.
+        let key = (signals, self.fullscreen, self.facts.covers);
+        if self.logged.as_ref() == Some(&key) {
             return None;
         }
-        let line = situation_line(&signals, report_us);
-        self.logged = Some(signals);
+        let line = situation_line(&key.0, key.1, key.2, report_us);
+        self.logged = Some(key);
         Some(line)
     }
 

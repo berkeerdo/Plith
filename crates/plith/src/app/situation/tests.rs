@@ -62,7 +62,9 @@ fn the_fullscreen_flag_is_logged_by_the_next_report() {
         .on_facts(facts(Some("a.exe"), Quns::Clear), &games)
         .unwrap();
     assert!(line.starts_with("situation: other "), "{line}");
-    assert!(line.contains("fullscreen=true") && line.ends_with("report_us=42"));
+    assert!(
+        line.contains("flag=true covers=true fullscreen=true") && line.ends_with("report_us=42")
+    );
     let relisted = state.on_list(&listed(&["a.exe"])).unwrap();
     assert!(relisted.ends_with("report_us=-"), "{relisted}");
 }
@@ -90,7 +92,7 @@ fn a_listed_game_line_names_game_and_monitor() {
             &listed(&["g.exe"]),
         )
         .unwrap();
-    let head = "situation: game exe=g.exe quns=d3d fullscreen=false";
+    let head = "situation: game exe=g.exe quns=d3d flag=false covers=true fullscreen=false";
     assert!(line.starts_with(head), "{line}");
     assert!(line.contains("known=false listed=true monitor=same"));
 }
@@ -174,6 +176,59 @@ fn a_covering_known_game_under_the_flag_is_a_game() {
             exe: String::from("discovery-d.exe"),
             exclusive: false
         }
+    );
+}
+
+#[test]
+fn a_known_game_under_the_flag_stays_a_game_whatever_covers_says() {
+    let mut f = facts(Some("discovery-d.exe"), Quns::Busy);
+    f.covers = false;
+    assert_eq!(
+        current_with(f, &["C:\\g\\Discovery-D.exe"]),
+        Situation::Game {
+            exe: String::from("discovery-d.exe"),
+            exclusive: false
+        }
+    );
+}
+
+#[test]
+fn the_cover_check_gates_only_exes_that_are_neither_known_nor_listed() {
+    assert!(fullscreen_signal(true, true, false));
+    assert!(!fullscreen_signal(true, false, false));
+    assert!(fullscreen_signal(true, false, true), "known or listed");
+    assert!(
+        !fullscreen_signal(false, true, true),
+        "no flag, no fullscreen"
+    );
+}
+
+#[test]
+fn the_line_shows_the_raw_flag_and_covers_and_a_change_in_either_logs() {
+    let mut state = SituationState::default();
+    let games = Games::default();
+    let mut f = facts(Some("a.exe"), Quns::Clear);
+    f.covers = false;
+    let first = state.on_facts(f.clone(), &games).unwrap();
+    assert!(
+        first.contains("flag=false covers=false fullscreen=false"),
+        "{first}"
+    );
+    state.on_fullscreen(true);
+    let flipped = state.on_facts(f.clone(), &games).unwrap();
+    assert!(
+        flipped.contains("flag=true covers=false fullscreen=false"),
+        "{flipped}"
+    );
+    assert!(
+        state.on_facts(f.clone(), &games).is_none(),
+        "no change, no line"
+    );
+    f.covers = true;
+    let covered = state.on_facts(f, &games).unwrap();
+    assert!(
+        covered.contains("flag=true covers=true fullscreen=true"),
+        "{covered}"
     );
 }
 
