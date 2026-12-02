@@ -109,7 +109,7 @@ fn run_logged(launch: &Launch, log: &Arc<LogFile>) -> i32 {
         return wire::EXIT_USER_BUSY;
     }
     let (monitor, _) = monitor_for(&display_side::start_path(launch));
-    let layout = SurfaceLayout::new(monitor.rect, monitor.work_top_px, monitor.scale);
+    let layout = SurfaceLayout::new(monitor.rect, monitor.scale);
     log.line(&wire::start_line(launch, &monitor, &layout));
     let display = Display {
         layout,

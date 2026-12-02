@@ -340,7 +340,6 @@ fn display_change_logs_and_forwards() {
                 width: 3840,
                 height: 2160,
             },
-            0,
             1.5,
         ),
         monitor: 9,

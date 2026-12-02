@@ -31,7 +31,7 @@ fn even_px(dip: f64, scale: f64) -> i32 {
 
 #[test]
 fn surface_is_even_width_and_centred_on_the_monitor_centre_pixel() {
-    let l = SurfaceLayout::new(MONITOR, 0, 1.0);
+    let l = SurfaceLayout::new(MONITOR, 1.0);
     assert_eq!(l.surface.width % 2, 0);
     assert_eq!(l.surface.x + l.surface.width / 2, 1280);
     assert_eq!(l.surface.y, 0);
@@ -41,14 +41,14 @@ fn surface_is_even_width_and_centred_on_the_monitor_centre_pixel() {
         width: 1920,
         height: 1080,
     };
-    let l = SurfaceLayout::new(offset, 40, 1.0);
+    let l = SurfaceLayout::new(offset, 1.0);
     assert_eq!(l.surface.x + l.surface.width / 2, -1920 + 960);
-    assert_eq!(l.surface.y, 40);
+    assert_eq!(l.surface.y, offset.y);
 }
 
 #[test]
 fn surface_fits_the_largest_page_with_overshoot_and_margin() {
-    let l = SurfaceLayout::new(MONITOR, 0, 1.0);
+    let l = SurfaceLayout::new(MONITOR, 1.0);
     let (dip_w, dip_h) = surface_dip();
     assert!(f64::from(l.surface.width) >= dip_w - 1e-6);
     assert!(f64::from(l.surface.height) >= dip_h - 1e-6);
@@ -58,7 +58,7 @@ fn surface_fits_the_largest_page_with_overshoot_and_margin() {
 
 #[test]
 fn layout_scales_with_dpi() {
-    let l = SurfaceLayout::new(MONITOR, 0, 1.5);
+    let l = SurfaceLayout::new(MONITOR, 1.5);
     let (dip_w, dip_h) = surface_dip();
     assert_eq!(l.surface.width, even_px(dip_w, 1.5));
     assert_eq!(l.surface.height, px(dip_h, 1.5));
@@ -67,7 +67,7 @@ fn layout_scales_with_dpi() {
 
 #[test]
 fn island_origin_is_centred_with_top_gap() {
-    let l = SurfaceLayout::new(MONITOR, 0, 1.0);
+    let l = SurfaceLayout::new(MONITOR, 1.0);
     let (x, y) = l.island_origin(REST);
     let (dip_w, _) = surface_dip();
     let surface_w = f64::from(even_px(dip_w, 1.0));
@@ -77,7 +77,7 @@ fn island_origin_is_centred_with_top_gap() {
 
 #[test]
 fn surface_fits_max_page() {
-    let l = SurfaceLayout::new(MONITOR, 0, 1.0);
+    let l = SurfaceLayout::new(MONITOR, 1.0);
     for page in PAGES {
         assert!(f64::from(l.surface.width) >= page.width * OVERSHOOT + 2.0 * SURFACE_MARGIN);
         assert!(f64::from(l.surface.height) >= TOP_GAP + page.height * OVERSHOOT + SURFACE_MARGIN);
@@ -86,9 +86,11 @@ fn surface_fits_max_page() {
 }
 
 #[test]
-fn surface_top_is_work_top() {
-    let l = SurfaceLayout::new(MONITOR, 40, 1.0);
-    assert_eq!(l.surface.y, 40);
+fn surface_top_is_monitor_top() {
+    // The layout takes no work area: a top appbar (a 28 px menu bar) cannot lower the island.
+    let monitor = RectPx { y: 120, ..MONITOR };
+    let l = SurfaceLayout::new(monitor, 1.0);
+    assert_eq!(l.surface.y, monitor.y);
     let (_, y) = l.island_origin(PAGES[0]);
     assert!(
         y.abs() < 1e-9,

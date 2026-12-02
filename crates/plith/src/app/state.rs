@@ -363,6 +363,7 @@ impl App {
                 &self.settings.display.monitor_name,
                 resolved,
             )),
+            ShellEvent::TopGuard(line) => self.log.line(&line),
             ShellEvent::Raised {
                 foreground,
                 above,

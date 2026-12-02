@@ -5,7 +5,7 @@ monitor through this crate, so they always agree (ADR 0026).
 
 | Item | What it does |
 |---|---|
-| `MonitorInfo` | Handle, rectangle and work area top in physical pixels, DPI scale, refresh rate. |
+| `MonitorInfo` | Handle and rectangle in physical pixels, DPI scale, refresh rate. |
 | `primary_monitor()`, `monitor_info(hmon)` | One monitor; a failed query gives the screen metrics, 96 DPI and 60 Hz. |
 | `list() -> Vec<Listed>` | The active display paths (`QueryDisplayConfig`, `QDC_ONLY_ACTIVE_PATHS`): device path, friendly name, primary flag and the GDI source name. One entry per source, so a cloned pair lists once. Empty in a session without paths. |
 | `monitor_for(path) -> (MonitorInfo, Resolved)` | The monitor for a stored device path (empty for the primary). A gone monitor, a remote session and any failed query give the primary with `Resolved::Gone` or `Primary`. |

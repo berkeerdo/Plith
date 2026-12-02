@@ -2,6 +2,8 @@
 //! raises its window at once (unless a raise just happened) and again on a retry timer (see
 //! `plith_core::topmost`).
 
+pub(crate) mod guard;
+
 use crate::handles::hwnd_of;
 use crate::window::state::{Inner, current};
 use crate::window::{ShellEvent, guard};

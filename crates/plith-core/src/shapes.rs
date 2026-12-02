@@ -57,7 +57,7 @@ pub const PAGE_MAX_WIDTH: f64 = 620.0;
 /// The tallest page the surface has room for, in DIP.
 pub const PAGE_MAX_HEIGHT: f64 = 420.0;
 
-/// Gap between the work-area top and the island, in DIP: zero, the island is flush with the top.
+/// Gap between the monitor top and the island, in DIP: zero, the island is flush with the top.
 pub const TOP_GAP: f64 = 0.0;
 /// Empty margin around the largest page on the surface, in DIP.
 pub const SURFACE_MARGIN: f64 = 20.0;

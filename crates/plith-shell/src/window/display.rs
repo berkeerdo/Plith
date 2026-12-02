@@ -25,7 +25,7 @@ pub(crate) const WM_APP_RELAYOUT: u32 = WM_APP + 4;
 #[must_use]
 pub(crate) fn display_for(monitor: MonitorInfo, remote: bool) -> Display {
     Display {
-        layout: SurfaceLayout::new(monitor.rect, monitor.work_top_px, monitor.scale),
+        layout: SurfaceLayout::new(monitor.rect, monitor.scale),
         monitor: monitor.handle,
         hz: monitor.hz,
         remote,

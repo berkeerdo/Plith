@@ -32,7 +32,6 @@ fn a_panic_is_reported_once_and_mutes_the_handler() {
             width: 1920,
             height: 1080,
         },
-        0,
         1.0,
     );
     let reports = Rc::new(RefCell::new(Vec::new()));
@@ -69,7 +68,6 @@ fn layout_at(scale: f64) -> SurfaceLayout {
             width: 2880,
             height: 1620,
         },
-        0,
         scale,
     )
 }

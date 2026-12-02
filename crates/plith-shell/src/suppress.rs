@@ -77,6 +77,7 @@ fn update(inner: &Inner, change: impl FnOnce(&mut Suppression)) {
     change(&mut next);
     if next != inner.suppression.get() {
         inner.suppression.set(next);
+        crate::topmost::guard::sync(inner);
         inner.emit(ShellEvent::Suppression(next));
     }
 }

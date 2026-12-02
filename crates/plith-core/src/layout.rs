@@ -32,9 +32,10 @@ fn ceil_px(v: f64) -> i32 {
 }
 
 impl SurfaceLayout {
-    /// Sizes the surface for the widest and tallest page and centres it on the monitor centre pixel.
+    /// Sizes the surface for the widest and tallest page, centres it on the monitor centre pixel and
+    /// puts it at the monitor top, whatever appbars reserve (ADR 0028).
     #[must_use]
-    pub fn new(monitor: RectPx, work_top_px: i32, scale: f64) -> Self {
+    pub fn new(monitor: RectPx, scale: f64) -> Self {
         let dip_w = PAGE_MAX_WIDTH * OVERSHOOT + 2.0 * SURFACE_MARGIN;
         let dip_h = TOP_GAP + PAGE_MAX_HEIGHT * OVERSHOOT + SURFACE_MARGIN;
         let mut width = ceil_px(dip_w * scale);
@@ -46,7 +47,7 @@ impl SurfaceLayout {
         Self {
             surface: RectPx {
                 x: centre - width / 2,
-                y: work_top_px,
+                y: monitor.y,
                 width,
                 height,
             },

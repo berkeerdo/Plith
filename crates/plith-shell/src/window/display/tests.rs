@@ -20,7 +20,6 @@ fn monitor(width: i32, height: i32, scale: f64) -> MonitorInfo {
             width,
             height,
         },
-        work_top_px: 0,
         scale,
         hz: 240.0,
     }
@@ -51,7 +50,7 @@ fn next_display_equal_is_none() {
 fn next_display_new_rect_recentres() {
     let wide = monitor(3840, 2160, 1.5);
     let next = next_display(start(), wide, false).expect("a new display");
-    assert_eq!(next.layout, SurfaceLayout::new(wide.rect, 0, 1.5));
+    assert_eq!(next.layout, SurfaceLayout::new(wide.rect, 1.5));
     assert_eq!(next.monitor, 7);
     assert!(!next.remote);
 }

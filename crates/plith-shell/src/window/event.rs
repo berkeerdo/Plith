@@ -117,6 +117,8 @@ pub enum ShellEvent {
         /// Milliseconds since the show was asked for.
         ms: u64,
     },
+    /// The keep-on-top guard has a line for the log (a raise or a fight).
+    TopGuard(String),
     /// A foreground change reached the topmost fight.
     Raised {
         /// Class name of the new foreground window, or `?` when it is already gone.
