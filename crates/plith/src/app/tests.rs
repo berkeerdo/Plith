@@ -538,6 +538,16 @@ fn a_start_with_a_game_in_front_ends_away() {
 }
 
 #[test]
+fn an_unsure_foreground_under_the_flag_stays_other_fullscreen() {
+    let (mut rig, _window) = windowed("flag-null-foreground");
+    rig.app.on_event(ShellEvent::Fullscreen(true));
+    // What the shell sends for no foreground window: no exe, unsure counts as covering and as
+    // on the island's monitor.
+    rig.app.on_event(ShellEvent::Foreground(covering()));
+    assert!(rig.app.mailbox.latest().scene.suppression.away);
+}
+
+#[test]
 fn a_covering_window_on_another_monitor_keeps_the_island() {
     let (mut rig, window) = windowed("flag-other-monitor");
     rig.app.on_event(ShellEvent::Fullscreen(true));

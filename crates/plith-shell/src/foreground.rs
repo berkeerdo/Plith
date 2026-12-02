@@ -126,6 +126,13 @@ fn exe_of_window(hwnd: HWND) -> Option<String> {
     Some(exe)
 }
 
+/// Whether the foreground counts as on the island's monitor. Only a window whose monitor is
+/// positively another one is elsewhere; an unknown monitor (no window, a stale handle) is
+/// unsure, and unsure stays on the island's monitor so the classifier's unsure rule applies.
+pub(crate) fn on_island_monitor(monitor_known: bool, same: bool) -> bool {
+    !monitor_known || same
+}
+
 /// The facts for `foreground` as seen from the island window.
 pub(crate) fn facts_for(inner: &Inner, foreground: HWND) -> ForegroundFacts {
     let started = Instant::now();
@@ -133,7 +140,12 @@ pub(crate) fn facts_for(inner: &Inner, foreground: HWND) -> ForegroundFacts {
         quns: quns_now(),
         ..ForegroundFacts::default()
     };
-    if !foreground.0.is_null() {
+    if foreground.0.is_null() {
+        // No window is unsure: on the island's monitor and covering, so under the fullscreen
+        // flag it stays other fullscreen instead of flashing the island.
+        facts.same_monitor = on_island_monitor(false, false);
+        facts.covers = true;
+    } else {
         // SAFETY: both calls accept any handle value; a stale one gives no monitor.
         let (theirs, ours) = unsafe {
             (
@@ -142,7 +154,7 @@ pub(crate) fn facts_for(inner: &Inner, foreground: HWND) -> ForegroundFacts {
             )
         };
         facts.exe = exe_of_window(foreground);
-        facts.same_monitor = !theirs.is_invalid() && theirs == ours;
+        facts.same_monitor = on_island_monitor(!theirs.is_invalid(), theirs == ours);
         facts.covers = cover::covers_now(foreground);
     }
     facts.report_us = u32::try_from(started.elapsed().as_micros()).unwrap_or(u32::MAX);

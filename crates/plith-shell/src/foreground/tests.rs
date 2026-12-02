@@ -66,3 +66,12 @@ fn covers_its_monitor() {
     let empty = rect(0, 0, 0, 0);
     assert!(!covers_its_monitor(empty, empty, "x", false));
 }
+
+#[test]
+fn only_a_known_other_monitor_counts_as_another_monitor() {
+    use super::on_island_monitor;
+    // (window known, same monitor): unsure answers are on the island, never elsewhere.
+    assert!(on_island_monitor(false, false), "no window is unsure");
+    assert!(on_island_monitor(true, true));
+    assert!(!on_island_monitor(true, false), "a known other monitor");
+}
