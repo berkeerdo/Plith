@@ -4,6 +4,7 @@ fn facts(exe: Option<&str>, quns: Quns) -> ForegroundFacts {
     ForegroundFacts {
         exe: exe.map(String::from),
         same_monitor: true,
+        covers: true,
         quns,
         report_us: 42,
     }
@@ -141,4 +142,50 @@ fn a_demo_quns_step_changes_the_state_of_the_last_foreground() {
     assert_eq!(facts.exe.as_deref(), Some("x.exe"));
     let line = state.on_facts(facts, &games).unwrap();
     assert!(line.contains("quns=d3d"), "{line}");
+}
+
+fn current_with(facts: ForegroundFacts, known_paths: &[&str]) -> Situation {
+    let mut state = SituationState::default();
+    state.set_known(known(known_paths));
+    state.on_fullscreen(true);
+    state.on_facts(facts, &listed(&[]));
+    state.current(&listed(&[]))
+}
+
+#[test]
+fn a_flag_without_a_covering_foreground_is_the_desktop() {
+    let mut f = facts(Some("windowsterminal.exe"), Quns::Busy);
+    f.covers = false;
+    assert_eq!(current_with(f, &[]), Situation::Desktop);
+}
+
+#[test]
+fn a_covering_unknown_foreground_under_the_flag_is_other() {
+    let f = facts(Some("windowsterminal.exe"), Quns::Busy);
+    assert_eq!(current_with(f, &[]), Situation::OtherFullscreen);
+}
+
+#[test]
+fn a_covering_known_game_under_the_flag_is_a_game() {
+    let f = facts(Some("discovery-d.exe"), Quns::Busy);
+    assert_eq!(
+        current_with(f, &["C:\\g\\Discovery-D.exe"]),
+        Situation::Game {
+            exe: String::from("discovery-d.exe"),
+            exclusive: false
+        }
+    );
+}
+
+#[test]
+fn d3d_still_makes_an_exclusive_game_without_a_covering_check() {
+    let mut f = facts(Some("a.exe"), Quns::D3dFullscreen);
+    f.covers = false;
+    assert_eq!(
+        current_with(f, &[]),
+        Situation::Game {
+            exe: String::from("a.exe"),
+            exclusive: true
+        }
+    );
 }

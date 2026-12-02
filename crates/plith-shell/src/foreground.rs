@@ -38,6 +38,10 @@ pub struct ForegroundFacts {
     pub exe: Option<String>,
     /// The foreground window is on the island's monitor.
     pub same_monitor: bool,
+    /// The foreground window itself covers its monitor (not the desktop, the taskbar or Plith).
+    /// The monitor-wide fullscreen signals say something is fullscreen somewhere, not that this
+    /// window is it.
+    pub covers: bool,
     /// The notification state of the user.
     pub quns: Quns,
     /// Microseconds the shell spent measuring these facts.
@@ -139,6 +143,7 @@ pub(crate) fn facts_for(inner: &Inner, foreground: HWND) -> ForegroundFacts {
         };
         facts.exe = exe_of_window(foreground);
         facts.same_monitor = !theirs.is_invalid() && theirs == ours;
+        facts.covers = cover::covers_now(foreground);
     }
     facts.report_us = u32::try_from(started.elapsed().as_micros()).unwrap_or(u32::MAX);
     facts

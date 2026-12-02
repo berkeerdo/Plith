@@ -107,6 +107,7 @@ fn summon_refused_in_an_exclusive_game() {
     app.on_event(ShellEvent::Foreground(plith_shell::ForegroundFacts {
         exe: Some(String::from("game.exe")),
         same_monitor: true,
+        covers: false,
         quns: plith_core::situation::Quns::D3dFullscreen,
         report_us: 1,
     }));
@@ -128,6 +129,7 @@ fn summon_rereads_exclusive_state() {
     app.on_event(ShellEvent::Foreground(plith_shell::ForegroundFacts {
         exe: Some(String::from("game.exe")),
         same_monitor: true,
+        covers: false,
         quns: plith_core::situation::Quns::Clear,
         report_us: 1,
     }));

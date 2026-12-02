@@ -55,6 +55,7 @@ fn report(exe: Option<&str>, quns: Quns) -> ShellEvent {
     ShellEvent::Foreground(ForegroundFacts {
         exe: exe.map(String::from),
         same_monitor: true,
+        covers: true,
         quns,
         report_us: 1,
     })

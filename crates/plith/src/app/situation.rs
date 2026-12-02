@@ -53,7 +53,9 @@ pub(super) fn build_signals(
 ) -> Signals {
     let exe = facts.exe.clone();
     Signals {
-        fullscreen,
+        // The monitor-wide flag says something is fullscreen; only a foreground that covers its
+        // monitor is it. A terminal in front of a game on the same monitor is the desktop.
+        fullscreen: fullscreen && facts.covers,
         quns: facts.quns,
         known_game: exe.as_deref().is_some_and(|e| known.contains(e)),
         listed: exe.as_deref().is_some_and(|e| listed.contains(e)),
@@ -176,6 +178,7 @@ impl SituationState {
         ForegroundFacts {
             exe,
             same_monitor: true,
+            covers: true,
             quns,
             report_us: 0,
         }
@@ -213,7 +216,8 @@ impl App {
     /// `ABN_FULLSCREENAPP` reports only changes, so the fullscreen flag is seeded from
     /// `covers` (the foreground window covers its monitor), counted only on the island's
     /// monitor. A covering window that is no known or listed game is other fullscreen.
-    pub fn start_situation(&mut self, facts: ForegroundFacts, covers: bool) {
+    pub fn start_situation(&mut self, mut facts: ForegroundFacts, covers: bool) {
+        facts.covers = covers;
         self.situation.fullscreen = covers && facts.same_monitor;
         self.situation_foreground(facts);
     }

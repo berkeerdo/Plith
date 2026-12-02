@@ -383,13 +383,19 @@ pub(super) fn calls(window: &FakeWindow) -> Vec<String> {
 
 const SUMMON: ShellEvent = ShellEvent::Hotkey(plith_core::hotkey::HotkeyId::Summon);
 
+/// Facts of a window in front that covers its monitor (no known exe).
+fn covering() -> plith_shell::ForegroundFacts {
+    plith_shell::ForegroundFacts {
+        covers: true,
+        ..plith_shell::ForegroundFacts::default()
+    }
+}
+
 /// A fullscreen flip as the shell sends it: the flag, then the foreground measured after it
-/// (no app in front here).
+/// (a covering window in front here).
 pub(super) fn flip(app: &mut App, on: bool) {
     app.on_event(ShellEvent::Fullscreen(on));
-    app.on_event(ShellEvent::Foreground(
-        plith_shell::ForegroundFacts::default(),
-    ));
+    app.on_event(ShellEvent::Foreground(covering()));
 }
 
 #[test]
@@ -398,10 +404,23 @@ fn fullscreen_flag_alone_does_not_classify() {
     rig.app.on_event(ShellEvent::Fullscreen(true));
     assert!(!rig.app.mailbox.latest().scene.suppression.away);
     assert!(calls(&window).is_empty());
-    rig.app.on_event(ShellEvent::Foreground(
-        plith_shell::ForegroundFacts::default(),
-    ));
+    rig.app.on_event(ShellEvent::Foreground(covering()));
     assert!(rig.app.mailbox.latest().scene.suppression.away);
+}
+
+#[test]
+fn the_flag_over_a_window_that_does_not_cover_leaves_the_island_shown() {
+    let (mut rig, window) = windowed("flag-no-cover");
+    rig.app.on_event(ShellEvent::Fullscreen(true));
+    rig.app
+        .on_event(ShellEvent::Foreground(plith_shell::ForegroundFacts {
+            exe: Some(String::from("windowsterminal.exe")),
+            same_monitor: true,
+            quns: plith_core::situation::Quns::Busy,
+            ..plith_shell::ForegroundFacts::default()
+        }));
+    assert!(!rig.app.mailbox.latest().scene.suppression.away);
+    assert!(calls(&window).is_empty());
 }
 
 #[test]
@@ -507,6 +526,7 @@ fn a_start_with_a_game_in_front_ends_away() {
         plith_shell::ForegroundFacts {
             exe: Some(String::from("game.exe")),
             same_monitor: true,
+            covers: false,
             quns: plith_core::situation::Quns::D3dFullscreen,
             report_us: 1,
         },
