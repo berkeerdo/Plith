@@ -103,7 +103,7 @@ pub fn quns_now() -> Quns {
     }
 }
 
-fn class_of(hwnd: HWND) -> String {
+pub(crate) fn class_of(hwnd: HWND) -> String {
     let mut buffer = [0_u16; 256];
     // SAFETY: the buffer is writable and its length comes from the slice.
     let len = unsafe { GetClassNameW(hwnd, &mut buffer) };

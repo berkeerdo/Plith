@@ -138,6 +138,7 @@ fn build(inner: &Inner) -> windows::core::Result<()> {
         *inner.drop_error.borrow_mut() = Some(error.to_string());
     }
     let hook = topmost::install_hook()?;
+    topmost::guard::start(inner);
     inner.registrations.borrow_mut().win_event_hook = Some(hook);
     apply_latest(inner);
     Ok(())
@@ -317,6 +318,7 @@ fn on_destroy(inner: &Inner, hwnd: HWND) {
     crate::tray::remove(inner, hwnd);
     crate::drag_in::revoke(hwnd);
     topmost::kill_timer(inner);
+    topmost::guard::stop(inner);
     if let Some(hook) = inner.registrations.borrow_mut().win_event_hook.take() {
         topmost::remove_hook(hook);
     }
@@ -364,6 +366,7 @@ fn shell_timer(inner: &Inner, id: usize) -> bool {
     match id {
         topmost::RETRY_TIMER_ID => topmost::on_timer(inner),
         crate::away::SHOW_TIMER_ID => crate::away::on_timer(inner),
+        topmost::guard::TIMER_ID => topmost::guard::on_tick(inner),
         _ => return false,
     }
     true

@@ -10,6 +10,7 @@ use plith_core::layout::SurfaceLayout;
 use plith_core::monitor_choice::Resolved;
 use plith_core::scene::{ShapeCell, Suppression};
 use plith_core::topmost::TopmostFight;
+use plith_core::topmost::guard::TopGuard;
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::rc::Rc;
@@ -50,6 +51,8 @@ pub(crate) struct Inner {
     pub wake: Arc<Coalesce>,
     pub visual: Cell<isize>,
     pub fight: Cell<TopmostFight>,
+    /// The keep-on-top guard: raise count, fight brake and log throttle.
+    pub guard: RefCell<TopGuard>,
     pub culprit: RefCell<Option<String>>,
     pub suppression: Cell<Suppression>,
     /// Whether the window is hidden for a fullscreen app (see `away`).
@@ -100,6 +103,7 @@ impl Inner {
             wake: Arc::new(Coalesce::default()),
             visual: Cell::new(0),
             fight: Cell::new(TopmostFight::default()),
+            guard: RefCell::new(TopGuard::default()),
             culprit: RefCell::new(None),
             suppression: Cell::new(Suppression::default()),
             away: Cell::new(crate::away::Away::default()),

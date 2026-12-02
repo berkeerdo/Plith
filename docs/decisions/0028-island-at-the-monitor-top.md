@@ -13,9 +13,15 @@ flicking the pointer to the top edge hit the bar, not the island.
 - The window is topmost and raised on every foreground change (the topmost fight in
   `plith-core::topmost`), so it draws over the centre of a top bar. The OSD already used the
   monitor top and is unchanged.
+- A keep-on-top guard covers bars that re-assert their own topmost state without a foreground
+  change (measured with Muelle: four reorders in 12 s, no WinEvent). While the island is shown, a
+  250 ms `WM_TIMER` on the UI thread walks the windows above it and raises it when a visible,
+  uncloaked one overlaps the drawn island. Menus (`#32768`), tooltips, our own process and
+  `plith-osd.exe` are ignored. Brake: more than 8 raises in 10 s stops the guard for 30 s and logs
+  the fight once; raises log at most once a minute. The decisions are pure in
+  `plith-core::topmost::guard`; the Win32 walk is `plith-shell/src/topmost/guard.rs`.
 - Normal windows (settings, setup) keep the work area.
 
 **Consequences:** With a Windows taskbar moved to the top, the island covers the bar's centre. This
-is accepted. A work-area change no longer moves the island. A top appbar that raises itself without
-a foreground change can cover the island until the next foreground event; no polling is added for
-that.
+is accepted. A work-area change no longer moves the island. The guard costs one z-order
+walk every 250 ms while the island is shown, and none while it is hidden, locked or backing off.

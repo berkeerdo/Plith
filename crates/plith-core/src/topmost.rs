@@ -73,3 +73,6 @@ impl TopmostFight {
 
 #[cfg(test)]
 mod tests;
+
+/// The keep-on-top guard decisions.
+pub mod guard;
