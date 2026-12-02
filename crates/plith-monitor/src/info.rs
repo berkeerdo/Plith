@@ -19,8 +19,6 @@ pub struct MonitorInfo {
     pub handle: isize,
     /// Monitor rectangle in physical pixels.
     pub rect: RectPx,
-    /// Top of the work area in physical pixels.
-    pub work_top_px: i32,
     /// Pixels per DIP.
     pub scale: f64,
     /// Nominal refresh rate in hertz.
@@ -67,29 +65,23 @@ pub(crate) fn info_ex(hmon: HMONITOR) -> Option<MONITORINFOEXW> {
 pub fn monitor_info(hmon: isize) -> MonitorInfo {
     let hmon = HMONITOR(hmon as *mut core::ffi::c_void);
     let info = info_ex(hmon);
-    let (rect, work_top_px) = if let Some(info) = &info {
+    let rect = if let Some(info) = &info {
         let m = info.monitorInfo.rcMonitor;
-        (
-            RectPx {
-                x: m.left,
-                y: m.top,
-                width: m.right - m.left,
-                height: m.bottom - m.top,
-            },
-            info.monitorInfo.rcWork.top,
-        )
+        RectPx {
+            x: m.left,
+            y: m.top,
+            width: m.right - m.left,
+            height: m.bottom - m.top,
+        }
     } else {
         // SAFETY: plain metric queries.
         let (w, h) = unsafe { (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)) };
-        (
-            RectPx {
-                x: 0,
-                y: 0,
-                width: w,
-                height: h,
-            },
-            0,
-        )
+        RectPx {
+            x: 0,
+            y: 0,
+            width: w,
+            height: h,
+        }
     };
     let (mut dpi_x, mut dpi_y) = (96_u32, 96_u32);
     // SAFETY: both out pointers are valid for the call. On failure they keep 96.
@@ -97,7 +89,6 @@ pub fn monitor_info(hmon: isize) -> MonitorInfo {
     MonitorInfo {
         handle: hmon.0 as isize,
         rect,
-        work_top_px,
         scale: f64::from(dpi_x) / 96.0,
         hz: info.map_or(FALLBACK_HZ, |i| refresh_rate(&i.szDevice)),
     }

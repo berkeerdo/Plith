@@ -242,7 +242,7 @@ pub(super) fn layout() -> SurfaceLayout {
         width: 1920,
         height: 1080,
     };
-    SurfaceLayout::new(monitor, 0, 1.0)
+    SurfaceLayout::new(monitor, 1.0)
 }
 
 /// The receivers of the sinks built by [`sinks`].

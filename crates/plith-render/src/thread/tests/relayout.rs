@@ -21,7 +21,7 @@ fn wide() -> SurfaceLayout {
         width: 2560,
         height: 1440,
     };
-    SurfaceLayout::new(monitor, 0, 1.5)
+    SurfaceLayout::new(monitor, 1.5)
 }
 
 /// Asks the loop for `layout`, keeping the clock.
