@@ -1,5 +1,6 @@
 use super::*;
 use crate::app::feed::{CLOCK_TIMER, COLLAPSE_TIMER, Feed, Timers, clock_ms};
+use crate::app::tests::flip;
 use crate::services::fixture::FixtureServices;
 use plith_core::lang::Lang;
 use plith_core::launch::Fixture;
@@ -60,6 +61,23 @@ fn click_expands_and_empty_space_keeps_it_open() {
     app.on_event(CLICK);
     assert!(app.mailbox.latest().scene.expanded, "no target: stays open");
     assert_eq!(app.mailbox.latest().generation, 1);
+}
+
+#[test]
+fn fullscreen_event_sets_and_clears_away_and_survives_shell_suppression() {
+    let mut app = app("fullscreen-away");
+    flip(&mut app, true);
+    assert!(app.mailbox.latest().scene.suppression.away);
+    // The shell's own cell never carries `away`; a lock must not clear it.
+    app.on_event(ShellEvent::Suppression(Suppression {
+        locked: true,
+        ..Suppression::default()
+    }));
+    let held = app.mailbox.latest().scene.suppression;
+    assert!(held.away && held.locked);
+    flip(&mut app, false);
+    let cleared = app.mailbox.latest().scene.suppression;
+    assert!(!cleared.away && cleared.locked);
 }
 
 #[test]
@@ -225,7 +243,7 @@ fn suppression_stops_the_timers() {
     app.on_event(CLICK);
     assert!(!running(&timers).is_empty());
     app.on_event(ShellEvent::Suppression(Suppression {
-        fullscreen: true,
+        away: true,
         ..Suppression::default()
     }));
     assert!(running(&timers).is_empty());
@@ -602,7 +620,7 @@ fn a_due_collapse_while_hidden_still_collapses() {
     app.on_event(CLICK);
     app.on_event(ShellEvent::Leave);
     let hidden = Suppression {
-        fullscreen: true,
+        away: true,
         ..Suppression::default()
     };
     app.on_event(ShellEvent::Suppression(hidden));

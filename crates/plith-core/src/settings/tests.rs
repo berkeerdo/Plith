@@ -54,6 +54,11 @@ fn round_trip() {
         update_seen: "0.5.0".to_string(),
         parity: Parity::default(),
         display: super::display::DisplayPrefs::default(),
+        games: {
+            let mut g = super::games::Games::default();
+            g.toggle("Indie.exe");
+            g
+        },
     };
     let (back, problems) = parse(&serialize(&s));
     assert_eq!(back, s);
@@ -86,6 +91,7 @@ fn serialize_writes_every_key_in_order() {
             "hotkey_summon",
             "hotkey_brighter",
             "hotkey_dimmer",
+            "hotkey_game",
             "brightness_step",
             "update_check",
             "update_checked",
@@ -93,7 +99,8 @@ fn serialize_writes_every_key_in_order() {
             "display.monitor",
             "display.monitor_name",
             "display.collapse_ms",
-            "display.osd_hold_ms"
+            "display.osd_hold_ms",
+            "games"
         ]
     );
     assert!(text.ends_with('\n'));

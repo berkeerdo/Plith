@@ -35,7 +35,10 @@ fn stamp() -> Stamp {
 }
 
 /// An app on the banana fixture with `level` brightness and a step; the calls the fixture saw.
-fn app_with(level: Option<u8>, step: BrightnessStep) -> (App, Rc<RefCell<Calls>>, String) {
+pub(super) fn app_with(
+    level: Option<u8>,
+    step: BrightnessStep,
+) -> (App, Rc<RefCell<Calls>>, String) {
     let dir = std::env::temp_dir().join(format!(
         "plith-hotkeys-{}-{}",
         std::process::id(),
@@ -99,17 +102,45 @@ fn summon_collapses_when_open() {
 }
 
 #[test]
-fn summon_ignored_while_fullscreen() {
-    let (mut app, _) = app(Some(50));
-    suppress(
-        &app,
-        Suppression {
-            fullscreen: true,
-            ..Suppression::default()
-        },
-    );
+fn summon_refused_in_an_exclusive_game() {
+    let (mut app, _, log) = app_with(Some(51), BrightnessStep::Ten);
+    app.on_event(ShellEvent::Foreground(plith_shell::ForegroundFacts {
+        exe: Some(String::from("game.exe")),
+        same_monitor: true,
+        covers: false,
+        quns: plith_core::situation::Quns::D3dFullscreen,
+        report_us: 1,
+    }));
+    assert!(app.mailbox.latest().scene.suppression.away);
     app.on_event(ShellEvent::Hotkey(HotkeyId::Summon));
-    assert!(!app.mailbox.latest().scene.expanded);
+    let scene = app.mailbox.latest().scene;
+    assert!(!scene.expanded && scene.suppression.away);
+    // The log writes on its own thread: closing it flushes every line.
+    drop(app);
+    let text = std::fs::read_to_string(log).unwrap();
+    assert_eq!(text.matches("hotkey: summon (exclusive game)").count(), 1);
+}
+
+#[test]
+fn summon_rereads_exclusive_state() {
+    let (mut app, _, log) = app_with(Some(52), BrightnessStep::Ten);
+    app.settings.games.toggle("game.exe");
+    // The last report saw the listed game in a window; it went exclusive since.
+    app.on_event(ShellEvent::Foreground(plith_shell::ForegroundFacts {
+        exe: Some(String::from("game.exe")),
+        same_monitor: true,
+        covers: false,
+        quns: plith_core::situation::Quns::Clear,
+        report_us: 1,
+    }));
+    app.attach_quns(|| plith_core::situation::Quns::D3dFullscreen);
+    app.on_event(ShellEvent::Hotkey(HotkeyId::Summon));
+    let scene = app.mailbox.latest().scene;
+    assert!(!scene.expanded && scene.suppression.away);
+    drop(app);
+    let text = std::fs::read_to_string(log).unwrap();
+    assert!(text.contains("quns=d3d"), "{text}");
+    assert_eq!(text.matches("hotkey: summon (exclusive game)").count(), 1);
 }
 
 #[test]

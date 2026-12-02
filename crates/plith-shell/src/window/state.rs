@@ -52,6 +52,8 @@ pub(crate) struct Inner {
     pub fight: Cell<TopmostFight>,
     pub culprit: RefCell<Option<String>>,
     pub suppression: Cell<Suppression>,
+    /// Whether the window is hidden for a fullscreen app (see `away`).
+    pub away: Cell<crate::away::Away>,
     pub stats: Cell<HitStats>,
     pub hit_errors: Cell<u64>,
     /// The covered shape of the last region applied successfully; `None` before the first
@@ -100,6 +102,7 @@ impl Inner {
             fight: Cell::new(TopmostFight::default()),
             culprit: RefCell::new(None),
             suppression: Cell::new(Suppression::default()),
+            away: Cell::new(crate::away::Away::default()),
             stats: Cell::new(HitStats::default()),
             hit_errors: Cell::new(0),
             tracking: Cell::new(false),

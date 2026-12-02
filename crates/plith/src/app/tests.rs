@@ -22,7 +22,7 @@ use std::sync::atomic::AtomicBool;
 const CLICK: ShellEvent = ShellEvent::Click { x: 5.0, y: 296.0 };
 
 #[derive(Clone, Default)]
-struct FakeTimers(Rc<RefCell<BTreeSet<usize>>>);
+pub(super) struct FakeTimers(Rc<RefCell<BTreeSet<usize>>>);
 
 impl Timers for FakeTimers {
     fn set(&self, id: usize, _ms: u32) {
@@ -34,7 +34,7 @@ impl Timers for FakeTimers {
     }
 }
 
-fn running(timers: &FakeTimers) -> Vec<usize> {
+pub(super) fn running(timers: &FakeTimers) -> Vec<usize> {
     timers.0.borrow().iter().copied().collect()
 }
 
@@ -50,14 +50,14 @@ fn stamp(minute: u16) -> Stamp {
     }
 }
 
-struct Rig {
-    app: App,
-    timers: FakeTimers,
+pub(super) struct Rig {
+    pub(super) app: App,
+    pub(super) timers: FakeTimers,
     minute: Rc<Cell<u16>>,
 }
 
 /// A fed app resting in `look`, opening on `open_on`.
-fn rig(name: &str, look: IdleLook, open_on: OpenOn) -> Rig {
+pub(super) fn rig(name: &str, look: IdleLook, open_on: OpenOn) -> Rig {
     let dir = std::env::temp_dir().join(format!("plith-wiring-{name}-{}", std::process::id()));
     let log = LogFile::open_at(&dir.join("plith.log")).unwrap();
     let mailbox = Arc::new(SceneMailbox::new(Scene::default(), Arc::default()));
@@ -96,12 +96,12 @@ fn rig(name: &str, look: IdleLook, open_on: OpenOn) -> Rig {
 
 fn fullscreen() -> ShellEvent {
     ShellEvent::Suppression(Suppression {
-        fullscreen: true,
+        away: true,
         ..Suppression::default()
     })
 }
 
-fn pill_texts(app: &App) -> Vec<String> {
+pub(super) fn pill_texts(app: &App) -> Vec<String> {
     app.mailbox
         .latest()
         .content
@@ -353,4 +353,272 @@ fn display_change_logs_and_forwards() {
     let text = std::fs::read_to_string(&path).unwrap();
     assert!(text.contains(&display.log_line()), "{text}");
     assert!(!text.contains("restart needed"), "{text}");
+}
+
+/// Records what presence asks of the window.
+#[derive(Clone, Default)]
+pub(super) struct FakeWindow(Rc<RefCell<Vec<String>>>);
+
+impl super::presence::IslandWindow for FakeWindow {
+    fn set_away(&self, away: bool) {
+        self.0.borrow_mut().push(format!("away {away}"));
+    }
+
+    fn set_click_through(&self, on: bool) {
+        self.0.borrow_mut().push(format!("through {on}"));
+    }
+}
+
+/// A karot rig with a fake window attached.
+pub(super) fn windowed(name: &str) -> (Rig, FakeWindow) {
+    let mut rig = rig(name, IdleLook::Karot, OpenOn::Welcome);
+    let window = FakeWindow::default();
+    rig.app.attach_window(window.clone());
+    (rig, window)
+}
+
+pub(super) fn calls(window: &FakeWindow) -> Vec<String> {
+    window.0.borrow().clone()
+}
+
+const SUMMON: ShellEvent = ShellEvent::Hotkey(plith_core::hotkey::HotkeyId::Summon);
+
+/// Facts of a window in front that covers its monitor (no known exe).
+fn covering() -> plith_shell::ForegroundFacts {
+    plith_shell::ForegroundFacts {
+        covers: true,
+        same_monitor: true,
+        ..plith_shell::ForegroundFacts::default()
+    }
+}
+
+/// A fullscreen flip as the shell sends it: the flag, then the foreground measured after it
+/// (a covering window in front here).
+pub(super) fn flip(app: &mut App, on: bool) {
+    app.on_event(ShellEvent::Fullscreen(on));
+    app.on_event(ShellEvent::Foreground(covering()));
+}
+
+#[test]
+fn fullscreen_flag_alone_does_not_classify() {
+    let (mut rig, window) = windowed("flag-alone");
+    rig.app.on_event(ShellEvent::Fullscreen(true));
+    assert!(!rig.app.mailbox.latest().scene.suppression.away);
+    assert!(calls(&window).is_empty());
+    rig.app.on_event(ShellEvent::Foreground(covering()));
+    assert!(rig.app.mailbox.latest().scene.suppression.away);
+}
+
+#[test]
+fn the_flag_over_a_window_that_does_not_cover_leaves_the_island_shown() {
+    let (mut rig, window) = windowed("flag-no-cover");
+    rig.app.on_event(ShellEvent::Fullscreen(true));
+    rig.app
+        .on_event(ShellEvent::Foreground(plith_shell::ForegroundFacts {
+            exe: Some(String::from("windowsterminal.exe")),
+            same_monitor: true,
+            quns: plith_core::situation::Quns::Busy,
+            ..plith_shell::ForegroundFacts::default()
+        }));
+    assert!(!rig.app.mailbox.latest().scene.suppression.away);
+    assert!(calls(&window).is_empty());
+}
+
+#[test]
+fn away_hides_and_stops_feed() {
+    let (mut rig, window) = windowed("away-hides");
+    flip(&mut rig.app, true);
+    assert_eq!(calls(&window), vec!["away true"]);
+    assert!(rig.app.mailbox.latest().scene.suppression.away);
+    assert!(running(&rig.timers).is_empty(), "the feed rests");
+    flip(&mut rig.app, false);
+    assert_eq!(calls(&window), vec!["away true", "away false"]);
+    assert!(!rig.app.mailbox.latest().scene.suppression.away);
+}
+
+#[test]
+fn summon_while_away_shows_open() {
+    let (mut rig, window) = windowed("away-summon");
+    flip(&mut rig.app, true);
+    rig.app.on_event(SUMMON);
+    assert_eq!(calls(&window), vec!["away true", "away false"]);
+    let scene = rig.app.mailbox.latest().scene;
+    assert!(scene.expanded && !scene.suppression.away);
+}
+
+#[test]
+fn collapse_after_summon_goes_away() {
+    let (mut rig, window) = windowed("away-collapse");
+    flip(&mut rig.app, true);
+    rig.app.on_event(SUMMON);
+    rig.app.on_event(SUMMON);
+    assert_eq!(calls(&window), vec!["away true", "away false", "away true"]);
+    let scene = rig.app.mailbox.latest().scene;
+    assert!(!scene.expanded && scene.suppression.away);
+}
+
+/// Records the published `away` at each window call.
+struct OrderWindow(Arc<SceneMailbox>, Rc<RefCell<Vec<(bool, bool)>>>);
+
+impl super::presence::IslandWindow for OrderWindow {
+    fn set_away(&self, away: bool) {
+        let published = self.0.latest().scene.suppression.away;
+        self.1.borrow_mut().push((away, published));
+    }
+
+    fn set_click_through(&self, _on: bool) {}
+}
+
+#[test]
+fn the_window_hears_back_before_the_scene_is_published() {
+    let mut rig = rig("away-order", IdleLook::Karot, OpenOn::Welcome);
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let mailbox = Arc::clone(&rig.app.mailbox);
+    rig.app
+        .attach_window(OrderWindow(mailbox, Rc::clone(&seen)));
+    flip(&mut rig.app, true);
+    flip(&mut rig.app, false);
+    // The show waits for a frame newer than the call, so the scene it shows comes after it.
+    assert_eq!(*seen.borrow(), vec![(true, false), (false, true)]);
+}
+
+#[test]
+fn click_while_away_never_expands() {
+    let (mut rig, _) = windowed("away-click");
+    flip(&mut rig.app, true);
+    rig.app.on_event(CLICK);
+    assert!(!rig.app.mailbox.latest().scene.expanded);
+}
+
+#[test]
+fn entering_away_collapses_the_scene() {
+    let (mut rig, _) = windowed("away-collapses");
+    rig.app.on_event(SUMMON);
+    assert!(
+        rig.app.mailbox.latest().scene.expanded,
+        "opened on the desktop"
+    );
+    flip(&mut rig.app, true);
+    let scene = rig.app.mailbox.latest().scene;
+    assert!(scene.suppression.away && !scene.expanded);
+    flip(&mut rig.app, false);
+    let scene = rig.app.mailbox.latest().scene;
+    assert!(
+        !scene.suppression.away && !scene.expanded,
+        "back as the pill"
+    );
+}
+
+#[test]
+fn summon_after_away_with_an_open_island_opens() {
+    let (mut rig, window) = windowed("away-open-summon");
+    rig.app.on_event(SUMMON);
+    flip(&mut rig.app, true);
+    rig.app.on_event(SUMMON);
+    let scene = rig.app.mailbox.latest().scene;
+    assert!(scene.expanded && !scene.suppression.away);
+    assert_eq!(calls(&window), vec!["away true", "away false"]);
+}
+
+#[test]
+fn a_start_with_a_game_in_front_ends_away() {
+    let (mut rig, window) = windowed("away-start");
+    rig.app.start_situation(
+        plith_shell::ForegroundFacts {
+            exe: Some(String::from("game.exe")),
+            same_monitor: true,
+            covers: false,
+            quns: plith_core::situation::Quns::D3dFullscreen,
+            report_us: 1,
+        },
+        false,
+    );
+    assert!(rig.app.mailbox.latest().scene.suppression.away);
+    assert_eq!(calls(&window), vec!["away true"]);
+}
+
+#[test]
+fn an_unsure_foreground_under_the_flag_stays_other_fullscreen() {
+    let (mut rig, _window) = windowed("flag-null-foreground");
+    rig.app.on_event(ShellEvent::Fullscreen(true));
+    // What the shell sends for no foreground window: no exe, unsure counts as covering and as
+    // on the island's monitor.
+    rig.app.on_event(ShellEvent::Foreground(covering()));
+    assert!(rig.app.mailbox.latest().scene.suppression.away);
+}
+
+#[test]
+fn a_covering_window_on_another_monitor_keeps_the_island() {
+    let (mut rig, window) = windowed("flag-other-monitor");
+    rig.app.on_event(ShellEvent::Fullscreen(true));
+    rig.app
+        .on_event(ShellEvent::Foreground(plith_shell::ForegroundFacts {
+            exe: Some(String::from("player.exe")),
+            same_monitor: false,
+            covers: true,
+            quns: plith_core::situation::Quns::Busy,
+            ..plith_shell::ForegroundFacts::default()
+        }));
+    assert!(!rig.app.mailbox.latest().scene.suppression.away);
+    assert!(calls(&window).is_empty());
+}
+
+#[test]
+fn a_start_over_a_covering_window_is_away_on_its_monitor_only() {
+    let unknown = |same_monitor| plith_shell::ForegroundFacts {
+        exe: Some(String::from("borderless.exe")),
+        same_monitor,
+        ..plith_shell::ForegroundFacts::default()
+    };
+    let (mut rig, window) = windowed("start-covers");
+    rig.app.start_situation(unknown(true), true);
+    assert_eq!(*rig.app.island_now(), plith_core::presence::Island::Away);
+    assert_eq!(calls(&window), vec!["away true"]);
+    let (mut rig, window) = windowed("start-covers-other");
+    rig.app.start_situation(unknown(false), true);
+    assert!(!rig.app.mailbox.latest().scene.suppression.away);
+    assert!(calls(&window).is_empty());
+}
+
+#[test]
+fn the_away_shown_line_names_its_path() {
+    assert_eq!(
+        super::presence::away_shown_line(Some(12), 4),
+        "away: shown (frame 12, 4 ms)"
+    );
+    assert_eq!(
+        super::presence::away_shown_line(None, 400),
+        "away: shown (fallback, 400 ms)"
+    );
+}
+
+fn demo_steps(app: &mut App, steps: Vec<plith_core::demo::DemoStep>) {
+    let (tx, queue) = std::sync::mpsc::channel();
+    app.attach_demo(queue);
+    for step in steps {
+        tx.send(step).unwrap();
+    }
+    app.on_event(ShellEvent::Wake);
+}
+
+#[test]
+fn demo_game_steps_go_away_and_summon_opens() {
+    use plith_core::demo::DemoStep;
+    let (mut rig, window) = windowed("demo-game");
+    demo_steps(
+        &mut rig.app,
+        vec![
+            DemoStep::Foreground(Some("demo.exe".to_string())),
+            DemoStep::Fullscreen(true),
+        ],
+    );
+    assert_eq!(calls(&window), vec!["away true"]);
+    demo_steps(&mut rig.app, vec![DemoStep::Summon]);
+    let scene = rig.app.mailbox.latest().scene;
+    assert!(scene.expanded && !scene.suppression.away);
+    demo_steps(
+        &mut rig.app,
+        vec![DemoStep::Collapse, DemoStep::Fullscreen(false)],
+    );
+    assert!(!rig.app.mailbox.latest().scene.suppression.away);
 }

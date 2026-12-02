@@ -132,6 +132,7 @@ pub(super) fn idle_facts(lang: Lang) -> IdleFacts {
         ),
         lang,
         scroll_start: None,
+        hint: None,
     }
 }
 

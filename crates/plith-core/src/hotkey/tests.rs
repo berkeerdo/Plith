@@ -120,3 +120,13 @@ fn key_table_has_unique_vks_and_names() {
         }
     }
 }
+
+#[test]
+fn game_id_round_trips() {
+    assert_eq!(HotkeyId::from_raw(4), Some(HotkeyId::Game));
+    assert_eq!(HotkeyId::COUNT, HotkeyId::ALL.len());
+    for id in HotkeyId::ALL {
+        assert_eq!(HotkeyId::from_raw(id as i32), Some(id));
+    }
+    assert_eq!(HotkeyId::from_raw(5), None);
+}

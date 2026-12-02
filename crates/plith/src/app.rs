@@ -12,9 +12,11 @@ mod idle_wiring;
 mod input;
 mod material_art;
 mod osd_slot;
+mod presence;
 mod saver;
 mod sheet_side;
 mod shelf;
+mod situation;
 mod state;
 mod tray_side;
 mod update_side;
@@ -155,6 +157,7 @@ fn run_shell(launch: &Launch, log: &Arc<LogFile>, monitor: &MonitorInfo, display
         Arc::clone(&closing),
     )));
     app.borrow_mut().set_display_scale(display.layout.scale);
+    app.borrow_mut().load_known_games();
     let handler = {
         let app = Rc::clone(&app);
         Box::new(move |event| app.borrow_mut().on_event(event))
@@ -168,6 +171,7 @@ fn run_shell(launch: &Launch, log: &Arc<LogFile>, monitor: &MonitorInfo, display
         }
     };
     shell.show();
+    app.borrow_mut().attach_window(shell.away_handle());
     log_drop_target(&shell, log);
     let quit = shell.quit_handle();
     let Attached {
@@ -177,6 +181,8 @@ fn run_shell(launch: &Launch, log: &Arc<LogFile>, monitor: &MonitorInfo, display
         settings,
     } = attach_feed(launch, &shell, log, &app);
     app.borrow_mut().start_parity(shell.hwnd());
+    // After the settings (the game list), before the render thread draws its first frame.
+    start_game_mode(&mut app.borrow_mut(), &shell);
     start_sides(launch, log, &shell, &app, &settings, monitor);
     let palette = app.borrow().start_palette();
     let config = render_config(launch, &shell, monitor, display, palette);
@@ -268,6 +274,15 @@ fn fixture(
 }
 
 /// Logs why the window takes no file drops, when the drop target could not be registered.
+/// Game mode at start: the fresh notification source, the foreground measured with the
+/// fullscreen seed, and the probe the game key measures with.
+fn start_game_mode(app: &mut App, shell: &Shell) {
+    let foreground = shell.foreground_handle();
+    app.attach_quns(plith_shell::quns_now);
+    app.start_situation(foreground.now(), foreground.covers_its_monitor());
+    app.attach_foreground(move || foreground.now());
+}
+
 fn log_drop_target(shell: &Shell, log: &LogFile) {
     if let Some(error) = shell.drop_target_error() {
         log.line(&format!("shelf: no drop target: {error}"));

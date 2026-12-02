@@ -64,11 +64,21 @@ pub enum HotkeyId {
     Brighter = 2,
     /// Lower the brightness.
     Dimmer = 3,
+    /// Put the app in front on the games list, or take it off.
+    Game = 4,
 }
 
 impl HotkeyId {
     /// Every id, in registration order.
-    pub const ALL: [HotkeyId; 3] = [HotkeyId::Summon, HotkeyId::Brighter, HotkeyId::Dimmer];
+    pub const ALL: [HotkeyId; HotkeyId::COUNT] = [
+        HotkeyId::Summon,
+        HotkeyId::Brighter,
+        HotkeyId::Dimmer,
+        HotkeyId::Game,
+    ];
+
+    /// How many ids there are.
+    pub const COUNT: usize = 4;
 
     /// The id for a raw `WM_HOTKEY` value, if it is one of ours.
     #[must_use]

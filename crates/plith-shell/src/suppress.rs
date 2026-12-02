@@ -1,5 +1,5 @@
-//! Event-driven suppression signals: display on/off, session lock and fullscreen apps. Nothing
-//! here polls; each signal arrives as a window message.
+//! Event-driven signals: display on/off and session lock (suppression), and the raw fullscreen
+//! app notification. Nothing here polls; each signal arrives as a window message.
 
 use crate::poster::WM_APP_BAR;
 use crate::window::ShellEvent;
@@ -18,7 +18,8 @@ use windows::Win32::UI::Shell::{
     ABM_NEW, ABM_REMOVE, ABN_FULLSCREENAPP, APPBARDATA, SHAppBarMessage,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    DEVICE_NOTIFY_WINDOW_HANDLE, PBT_POWERSETTINGCHANGE, WTS_SESSION_LOCK, WTS_SESSION_UNLOCK,
+    DEVICE_NOTIFY_WINDOW_HANDLE, GetForegroundWindow, PBT_POWERSETTINGCHANGE, WTS_SESSION_LOCK,
+    WTS_SESSION_UNLOCK,
 };
 use windows::core::GUID;
 
@@ -114,10 +115,14 @@ pub(crate) fn on_session(inner: &Inner, wparam: WPARAM) {
     }
 }
 
-/// The `AppBar` callback: `ABN_FULLSCREENAPP` with a non-zero `lParam` means a fullscreen app opened.
+/// The `AppBar` callback: `ABN_FULLSCREENAPP` with a non-zero `lParam` means a fullscreen app
+/// opened. The raw signal goes out as [`ShellEvent::Fullscreen`], followed by the foreground
+/// facts measured right after the flip; the app decides what it means.
 pub(crate) fn on_appbar(inner: &Inner, wparam: WPARAM, lparam: LPARAM) {
     if u32::try_from(wparam.0).ok() == Some(ABN_FULLSCREENAPP) {
-        update(inner, |s| s.fullscreen = lparam.0 != 0);
+        inner.emit(ShellEvent::Fullscreen(lparam.0 != 0));
+        // SAFETY: the call has no arguments.
+        crate::foreground::report(inner, unsafe { GetForegroundWindow() });
     }
 }
 

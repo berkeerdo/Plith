@@ -12,7 +12,8 @@ fn every_drawn_string_has_a_place() {
             if NOT_DRAWN.contains(&t) {
                 continue;
             }
-            let s = text(t, lang);
+            // A place holds the copy with its placeholder filled by a typical value.
+            let s = &text(t, lang).replace("{keys}", "").replace("{name}", "");
             assert!(
                 all.iter().any(|p| p.text.contains(s)),
                 "{lang:?} {t:?} has no place in the fit list"

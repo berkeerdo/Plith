@@ -60,5 +60,8 @@ pub fn text(t: Text) -> &'static str {
         Text::ShelfFooter => "ARRASTE, SOLTE",
         Text::ShelfFolder => "PASTA",
         Text::ShelfFile => "ARQUIVO",
+        Text::OpenWith => "ABRIR COM {keys}",
+        Text::GameOn => "{name} É UM JOGO",
+        Text::GameOff => "{name} NÃO É UM JOGO",
     }
 }

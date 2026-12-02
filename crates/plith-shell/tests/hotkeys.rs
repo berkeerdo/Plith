@@ -72,11 +72,14 @@ fn combo(vk: u16) -> Hotkey {
     Hotkey::new(Mods::CTRL | Mods::ALT | Mods::SHIFT, vk).expect("valid combination")
 }
 
-fn only_summon(key: Option<Hotkey>) -> [(HotkeyId, Option<Hotkey>); 3] {
+type Set = [(HotkeyId, Option<Hotkey>); HotkeyId::COUNT];
+
+fn only_summon(key: Option<Hotkey>) -> Set {
     [
         (HotkeyId::Summon, key),
         (HotkeyId::Brighter, None),
         (HotkeyId::Dimmer, None),
+        (HotkeyId::Game, None),
     ]
 }
 
@@ -122,11 +125,12 @@ fn none_is_unbound() {
     assert_eq!(result.map(|r| r.0), HotkeyId::ALL);
 }
 
-fn set(summon: Option<Hotkey>, brighter: Option<Hotkey>) -> [(HotkeyId, Option<Hotkey>); 3] {
+fn set(summon: Option<Hotkey>, brighter: Option<Hotkey>) -> Set {
     [
         (HotkeyId::Summon, summon),
         (HotkeyId::Brighter, brighter),
         (HotkeyId::Dimmer, None),
+        (HotkeyId::Game, None),
     ]
 }
 

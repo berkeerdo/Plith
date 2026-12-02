@@ -1,13 +1,12 @@
 //! The idle look settings and their text file format: one `key=value` per line, `#` comments,
 //! blank lines skipped. Parsing never fails; a bad line is reported and the default stays.
 
-use std::collections::BTreeMap;
-use std::fmt::Write as _;
-
 use crate::setup::Version;
 use crate::theme::colour::Rgb;
 use crate::theme::registry::{AccentPick, ThemeId};
+use games::Games;
 use parity::Parity;
+use std::collections::BTreeMap;
 
 /// What the collapsed island shows while nothing happens.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -194,6 +193,8 @@ pub struct Settings {
     pub parity: Parity,
     /// The monitor, the collapse delay and the OSD hold.
     pub display: display::DisplayPrefs,
+    /// The processes that count as games.
+    pub games: Games,
 }
 
 impl Default for Settings {
@@ -220,6 +221,7 @@ impl Default for Settings {
             update_seen: String::new(),
             parity: Parity::default(),
             display: display::DisplayPrefs::default(),
+            games: Games::default(),
         }
     }
 }
@@ -341,44 +343,10 @@ fn apply_prefixed(s: &mut Settings, key: &str, value: &str) -> Option<bool> {
     if let Some(done) = display::apply(&mut s.display, key, value) {
         return Some(done);
     }
-    if let Some(id) = key.strip_prefix("accent.") {
-        let pick = if value == "windows" {
-            Some(AccentPick::Windows)
-        } else {
-            Rgb::parse(value).map(AccentPick::Colour)
-        };
-        return Some(match (ThemeId::parse(id), pick) {
-            (Some(id), Some(pick)) => {
-                s.accents.insert(id, pick);
-                true
-            }
-            _ => false,
-        });
+    if let Some(done) = games::apply(&mut s.games, key, value) {
+        return Some(done);
     }
-    let id = key.strip_prefix("floor.")?;
-    Some(match (ThemeId::parse(id), Rgb::parse(value)) {
-        (Some(id), Some(rgb)) => {
-            s.floors.insert(id, rgb);
-            true
-        }
-        _ => false,
-    })
-}
-
-/// The `accent.*` then `floor.*` lines, in id order, each ending with a newline.
-fn pick_lines(s: &Settings) -> String {
-    let mut out = String::new();
-    for (id, pick) in &s.accents {
-        let value = match pick {
-            AccentPick::Colour(rgb) => rgb.to_hex(),
-            AccentPick::Windows => "windows".to_owned(),
-        };
-        let _ = writeln!(out, "accent.{}={value}", id.as_str());
-    }
-    for (id, rgb) in &s.floors {
-        let _ = writeln!(out, "floor.{}={}", id.as_str(), rgb.to_hex());
-    }
-    out
+    picks::apply(s, key, value)
 }
 
 const KEYS: [&str; 17] = [
@@ -484,7 +452,7 @@ pub fn serialize(s: &Settings) -> String {
     format!(
         "look={}\nspan={span}\nplays={}\nweather={}\nlocation={location}\ncity={}\nunit={unit}\n\
          clock24={}\nopen_on={open_on}\nlang={lang}\nhead={head}\nosd={}\nflyout={flyout}\ntheme={}\n{}{}\
-         update_check={}\nupdate_checked={}\nupdate_seen={}\n{}",
+         update_check={}\nupdate_checked={}\nupdate_seen={}\n{}{}",
         s.look.key(),
         on_off(s.plays),
         on_off(s.weather),
@@ -492,19 +460,22 @@ pub fn serialize(s: &Settings) -> String {
         on_off(s.clock24),
         on_off(s.osd),
         s.theme.as_str(),
-        pick_lines(s),
+        picks::lines(s),
         parity::lines(&s.parity),
         on_off(s.update_check),
         s.update_checked,
         s.update_seen,
         display::lines(&s.display),
+        games::lines(&s.games),
     )
 }
 
 pub mod change;
 pub mod display;
+pub mod games;
 pub mod migrate;
 pub mod parity;
+mod picks;
 pub mod wpf;
 
 #[cfg(test)]

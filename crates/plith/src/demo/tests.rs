@@ -4,8 +4,8 @@ use std::sync::atomic::Ordering;
 
 /// The scene after `step`, as the UI thread's expand, turn and collapse paths leave it (the app
 /// tests cover those paths themselves).
-fn apply(step: DemoStep, scene: Scene) -> Scene {
-    match step {
+fn apply(step: &DemoStep, scene: Scene) -> Scene {
+    match *step {
         DemoStep::Expand => Scene {
             expanded: true,
             ..scene
@@ -19,14 +19,21 @@ fn apply(step: DemoStep, scene: Scene) -> Scene {
             page,
             ..scene
         },
-        DemoStep::Wait(_) | DemoStep::Content(_) | DemoStep::Leave | DemoStep::Delay(_) => scene,
+        DemoStep::Wait(_)
+        | DemoStep::Content(_)
+        | DemoStep::Leave
+        | DemoStep::Delay(_)
+        | DemoStep::Fullscreen(_)
+        | DemoStep::Foreground(_)
+        | DemoStep::Quns(_)
+        | DemoStep::Summon => scene,
     }
 }
 
 /// A step sink that applies scene steps to `mailbox`, standing in for the UI thread.
 fn onto(mailbox: &SceneMailbox) -> impl Fn(DemoStep) + '_ {
     move |step| {
-        let _ = mailbox.update(|scene| apply(step, scene));
+        let _ = mailbox.update(|scene| apply(&step, scene));
     }
 }
 

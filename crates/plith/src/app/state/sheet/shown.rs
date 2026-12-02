@@ -24,8 +24,8 @@ pub(super) struct Shown {
     flow: [f32; 4],
     outputs: Vec<OutputRow>,
     monitors: Vec<MonitorEntry>,
-    bound: [(HotkeyId, BoundRow); 3],
-    labels: [String; 3],
+    bound: [(HotkeyId, BoundRow); HotkeyId::COUNT],
+    labels: [String; HotkeyId::COUNT],
 }
 
 pub(super) fn shown(facts: &SheetFacts) -> Shown {

@@ -173,6 +173,9 @@ impl App {
         if effects.hotkeys {
             self.apply_hotkeys();
         }
+        if effects.games {
+            self.situation_relisted();
+        }
         if effects.pin {
             self.apply_pin();
         }

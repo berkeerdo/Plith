@@ -1,6 +1,7 @@
 //! The OSD section: the on-screen display and the Windows flyout.
 
 use super::controls::{Page, TOGGLE_W, Word, choice_w, word};
+use super::games_rows;
 use super::layout::FIRST_ROW;
 use super::pin_row;
 use super::{SheetFacts, SheetView};
@@ -66,6 +67,8 @@ pub(super) fn build(p: &mut Page, facts: &SheetFacts, view: &SheetView) {
     );
     t += h + p.choice(HOLD_ROW, t, words, s.osd);
     p.rule(t);
+
+    games_rows::build(p, facts, t);
 }
 
 /// The row index of the Ekranda kalma choice.

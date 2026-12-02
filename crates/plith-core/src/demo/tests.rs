@@ -1,5 +1,6 @@
 use super::*;
 use crate::shapes::PAGES;
+use crate::situation::Quns;
 
 #[test]
 fn builtins_parse_and_page_indices_are_in_range() {
@@ -157,4 +158,60 @@ fn delay_sets_the_collapse_delay_for_the_run() {
     assert_eq!(script.steps[0], DemoStep::Delay(2000));
     assert!(DemoScript::parse("delay").is_err());
     assert!(DemoScript::parse("delay soon").is_err());
+}
+
+#[test]
+fn parse_fullscreen_foreground_quns() {
+    let script = DemoScript::parse(
+        "fullscreen on; fullscreen off; foreground Demo.exe; foreground none; quns clear; quns d3d; quns busy; summon",
+    )
+    .unwrap();
+    assert_eq!(
+        script.steps,
+        vec![
+            DemoStep::Fullscreen(true),
+            DemoStep::Fullscreen(false),
+            DemoStep::Foreground(Some("demo.exe".to_string())),
+            DemoStep::Foreground(None),
+            DemoStep::Quns(Quns::Clear),
+            DemoStep::Quns(Quns::D3dFullscreen),
+            DemoStep::Quns(Quns::Busy),
+            DemoStep::Summon,
+        ]
+    );
+}
+
+#[test]
+fn game_steps_reject_bad_arguments() {
+    for bad in [
+        "fullscreen",
+        "fullscreen maybe",
+        "fullscreen on off",
+        "foreground",
+        "foreground a.exe b.exe",
+        "quns",
+        "quns loud",
+        "summon now",
+    ] {
+        assert!(DemoScript::parse(bad).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn builtin_game_parses() {
+    let script = DemoScript::builtin("game").expect("builtin exists");
+    assert_eq!(script.repeat, 3);
+    assert_eq!(
+        script.steps,
+        vec![
+            DemoStep::Foreground(Some("demo.exe".to_string())),
+            DemoStep::Fullscreen(true),
+            DemoStep::Wait(4000),
+            DemoStep::Summon,
+            DemoStep::Wait(1500),
+            DemoStep::Collapse,
+            DemoStep::Wait(1500),
+            DemoStep::Fullscreen(false),
+        ]
+    );
 }

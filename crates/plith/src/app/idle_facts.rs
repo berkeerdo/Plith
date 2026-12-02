@@ -3,9 +3,10 @@
 //! when to ask.
 
 use crate::services::Facts;
+use plith_core::geometry::IslandShape;
 use plith_core::lang::{Lang, Text, date_short, device_kind, text, weekday};
 use plith_core::pages::idle_pill::{
-    IdleFacts, SoundWords, sound_words, title_run_s, weather_words,
+    IdleFacts, SoundWords, rest_shape_for, sound_words, title_run_s, weather_words,
 };
 use plith_core::pages::pill::PillState;
 use plith_core::pages::tabbar::clock_text;
@@ -34,6 +35,8 @@ pub struct Idle {
     scroll_start: Option<SystemTime>,
     /// The wall clock the scroll start reads.
     wall: Box<dyn Fn() -> SystemTime>,
+    /// The game hint line the pill shows in place of its look, while there is one.
+    hint: Option<String>,
 }
 
 /// The minute of the day and the second of `now`.
@@ -62,6 +65,7 @@ impl Idle {
             scroll_track: None,
             scroll_start: None,
             wall: Box::new(SystemTime::now),
+            hint: None,
         }
     }
 
@@ -97,6 +101,17 @@ impl Idle {
     #[must_use]
     pub fn look(&self) -> IdleLook {
         self.settings.look
+    }
+
+    /// Sets or clears the hint line.
+    pub fn set_hint(&mut self, hint: Option<String>) {
+        self.hint = hint;
+    }
+
+    /// The island shape the app rests in: the look's, or the resting size while a hint shows.
+    #[must_use]
+    pub fn rest(&self) -> IslandShape {
+        rest_shape_for(self.settings.look, self.hint.is_some())
     }
 
     /// Where an expand lands.
@@ -239,6 +254,7 @@ impl Idle {
             sound: pill_sound(facts, self.lang),
             lang: self.lang,
             scroll_start: self.scroll_start,
+            hint: self.hint.clone(),
         }
     }
 

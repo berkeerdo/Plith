@@ -95,6 +95,11 @@ pub enum ShellEvent {
     Closing,
     /// The suppression state changed; republish the scene with it.
     Suppression(Suppression),
+    /// A fullscreen app opened (`true`) or closed (`false`): the raw `ABN_FULLSCREENAPP`.
+    /// A [`ShellEvent::Foreground`] follows at once.
+    Fullscreen(bool),
+    /// The foreground window changed, or a fullscreen flip happened: what was measured.
+    Foreground(crate::foreground::ForegroundFacts),
     /// A service thread called [`UiWaker::wake`]; re-read whatever the services published.
     Wake,
     /// The tray icon gave a command: a left click is `Settings`, the menu gives either item.
@@ -105,6 +110,13 @@ pub enum ShellEvent {
     TrayNotice,
     /// App timer `id` (set through [`TimerHandle`]) ticked.
     Timer(usize),
+    /// The window hidden for a fullscreen app is on screen again.
+    AwayShown {
+        /// The painted frame count of the frame that showed it; `None` when the fallback did.
+        frame: Option<u64>,
+        /// Milliseconds since the show was asked for.
+        ms: u64,
+    },
     /// A foreground change reached the topmost fight.
     Raised {
         /// Class name of the new foreground window, or `?` when it is already gone.

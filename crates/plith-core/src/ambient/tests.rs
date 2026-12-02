@@ -75,7 +75,7 @@ fn wants_ambient_needs_expanded_unsuppressed_and_a_live_node_on_the_page() {
     assert!(!wants_ambient(&collapsed, &live, NOW));
     let suppressed = Scene {
         suppression: Suppression {
-            fullscreen: true,
+            away: true,
             ..Suppression::default()
         },
         ..expanded(1)
@@ -253,7 +253,7 @@ fn ambient_for_pill_scroll_only_until_run_ends() {
     assert!(!wants_ambient(&collapsed, &content, done));
     let suppressed = Scene {
         suppression: Suppression {
-            fullscreen: true,
+            away: true,
             ..Suppression::default()
         },
         ..Scene::default()

@@ -93,7 +93,7 @@ fn any_suppression_reason_suppresses() {
         ..Suppression::default()
     };
     let fullscreen = Suppression {
-        fullscreen: true,
+        away: true,
         ..Suppression::default()
     };
     assert!(display_off.any());

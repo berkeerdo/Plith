@@ -115,7 +115,9 @@ fn own_copy_is_upper_case() {
                 continue;
             }
             let s = text(t, lang);
-            assert_eq!(upper(s, lang), s, "{lang:?} {t:?} is not upper-case");
+            // The placeholders the code fills are lower case by design.
+            let bare = s.replace("{keys}", "").replace("{name}", "");
+            assert_eq!(upper(&bare, lang), bare, "{lang:?} {t:?} is not upper-case");
             if lang == Lang::De {
                 assert!(!s.contains('ß'), "{t:?} keeps a sharp s");
             }

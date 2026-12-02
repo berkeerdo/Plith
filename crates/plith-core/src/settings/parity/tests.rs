@@ -1,5 +1,5 @@
 use super::*;
-use crate::settings::{parse, serialize};
+use crate::settings::{Settings, parse, serialize};
 
 fn key(text: &str) -> Option<Hotkey> {
     Hotkey::parse(text)
@@ -14,7 +14,7 @@ fn defaults_are_unbound_and_ten() {
 }
 
 #[test]
-fn round_trip_all_six_keys() {
+fn round_trip_all_seven_keys() {
     let mut s = parse("").0;
     s.parity = Parity {
         pin_id: "{0.0.0.00000000}.{abc}".to_owned(),
@@ -22,6 +22,7 @@ fn round_trip_all_six_keys() {
         summon: key("ctrl+alt+i"),
         brighter: key("ctrl+alt+up"),
         dimmer: key("ctrl+alt+down"),
+        game: key("ctrl+alt+g"),
         step: BrightnessStep::Twenty,
     };
     assert!(s.parity.summon.is_some() && s.parity.dimmer.is_some());
@@ -67,4 +68,23 @@ fn lines_sit_between_picks_and_update_check() {
     let pin = text.find("output_pin=").expect("pin line");
     assert!(text.find("accent.gece=").expect("accent line") < pin);
     assert!(pin < text.find("update_check=").expect("update line"));
+}
+
+#[test]
+fn hotkey_game_round_trip() {
+    let mut s = Settings::default();
+    assert!(
+        s.parity
+            .set_hotkey(HotkeyId::Game, Hotkey::parse("ctrl+alt+g"))
+    );
+    let text = serialize(&s);
+    assert!(text.contains("hotkey_game=ctrl+alt+g\n"));
+    let (back, problems) = parse(&text);
+    assert!(problems.is_empty(), "{problems:?}");
+    assert_eq!(
+        back.parity.hotkey(HotkeyId::Game),
+        Hotkey::parse("ctrl+alt+g")
+    );
+    let (cleared, _) = parse("hotkey_game=ctrl+alt+g\nhotkey_game=\n");
+    assert_eq!(cleared.parity.game, None);
 }

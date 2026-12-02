@@ -1,12 +1,15 @@
 //! The UI-thread state of the app: one [`App`] reached by the shell handler and the panic hook.
 
 use super::feed::drag::DRAG_TIMER;
+use super::feed::hint::HINT_TIMER;
 use super::feed::{COLLAPSE_TIMER, Feed};
 use super::hotkeys::ParityHost;
 use super::input::drag::ActiveDrag;
 use super::material_art::{ArtCache, two_x};
+use super::presence::{PresenceHost, away_shown_line};
 use super::saver::Saver;
 use super::shelf::{SHELF_TIMER, ShelfHost};
+use super::situation::SituationState;
 use super::weather_link::WeatherWiring;
 use super::wire::raised_line;
 use crate::osd::OsdSink;
@@ -16,7 +19,7 @@ use plith_core::display::Display;
 use plith_core::input::CollapseTimer;
 use plith_core::material::art::ThemePaint;
 use plith_core::monitor_choice::resolved_line;
-use plith_core::scene::{Scene, SceneMailbox, ShapeCell};
+use plith_core::scene::{Scene, SceneMailbox, ShapeCell, Suppression};
 use plith_core::settings::{IdleLook, Settings};
 use plith_core::theme::colour::Rgb;
 use plith_core::theme::registry::{AccentPick, Picks, Registry, ResolvedTheme, ThemeId};
@@ -85,6 +88,9 @@ pub struct App {
     pub(super) collapse: CollapseTimer,
     /// Scene steps from the demo thread, applied on the next wake.
     pub(super) demo: Option<Receiver<DemoStep>>,
+    /// The island is away (`Island::Away`, set by `apply_island`); the shell cannot carry it in
+    /// its own suppression cell, so every suppression update merges it back in.
+    pub(super) away: bool,
     /// The weather wiring of the run, to start the weather when the user turns it on.
     weather: Option<WeatherWiring>,
     /// The OSD side of a normal run, switched by the settings.
@@ -124,6 +130,10 @@ pub struct App {
     pub(super) parity: ParityHost,
     /// Moves the island to another monitor (a device path, empty for the primary).
     display_choice: Option<Box<dyn Fn(String)>>,
+    /// The classifier's last facts and the games Windows knows.
+    pub(super) situation: SituationState,
+    /// Whether the island is on screen, and the window it hides.
+    pub(super) presence: PresenceHost,
 }
 
 impl App {
@@ -148,6 +158,7 @@ impl App {
             now: Box::new(move || origin.elapsed().as_secs_f64()),
             collapse: CollapseTimer::default(),
             demo: None,
+            away: false,
             drag: None,
             shelf: ShelfHost::default(),
             weather: None,
@@ -168,6 +179,8 @@ impl App {
             accent_reader: None,
             parity: ParityHost::default(),
             display_choice: None,
+            situation: SituationState::default(),
+            presence: PresenceHost::default(),
         }
     }
 
@@ -269,6 +282,21 @@ impl App {
         }
     }
 
+    /// Publishes the suppression the shell reported, with the presence's `away` merged back in
+    /// (the shell does not carry it).
+    pub(super) fn on_suppression(&mut self, mut suppression: Suppression) {
+        suppression.away |= self.away;
+        let _ = self.mailbox.update(|scene| Scene {
+            suppression,
+            ..scene
+        });
+        self.scene_changed();
+        self.log.line(&format!(
+            "suppression: display_off={} locked={} away={}",
+            suppression.display_off, suppression.locked, suppression.away
+        ));
+    }
+
     /// Handles one shell event. On `Closing` (`WM_CLOSE`, before the window is destroyed) it sets
     /// `closing`, then stops and joins the render thread, which presents to the window about to
     /// be destroyed.
@@ -294,6 +322,7 @@ impl App {
             ShellEvent::Leave => self.on_leave(),
             ShellEvent::Timer(COLLAPSE_TIMER) => self.on_collapse_tick(),
             ShellEvent::Timer(SHELF_TIMER) => self.on_shelf_tick(),
+            ShellEvent::Timer(HINT_TIMER) => self.on_hint_tick(),
             ShellEvent::DragEnter {
                 x,
                 y,
@@ -307,17 +336,10 @@ impl App {
             ShellEvent::Timer(CARET_TIMER) => self.on_caret_tick(),
             ShellEvent::Tray(item) => self.on_tray(item),
             ShellEvent::TrayNotice => self.on_tray_notice(),
-            ShellEvent::Suppression(suppression) => {
-                let _ = self.mailbox.update(|scene| Scene {
-                    suppression,
-                    ..scene
-                });
-                self.scene_changed();
-                self.log.line(&format!(
-                    "suppression: display_off={} locked={} fullscreen={}",
-                    suppression.display_off, suppression.locked, suppression.fullscreen
-                ));
-            }
+            ShellEvent::Suppression(suppression) => self.on_suppression(suppression),
+            ShellEvent::Fullscreen(on) => self.situation_fullscreen(on),
+            ShellEvent::AwayShown { frame, ms } => self.log.line(&away_shown_line(frame, ms)),
+            ShellEvent::Foreground(facts) => self.situation_foreground(facts),
             ShellEvent::Wake => {
                 self.apply_demo_steps();
                 self.poll_osd();

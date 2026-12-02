@@ -1,10 +1,11 @@
 //! Demo scripts: a tiny step language that drives the island without any input.
 
 use crate::shapes::PAGES;
+use crate::situation::Quns;
 use std::fmt;
 
 /// One step of a demo script.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DemoStep {
     /// Expand the island.
     Expand,
@@ -21,6 +22,14 @@ pub enum DemoStep {
     /// Set the collapse delay of this run to this many milliseconds (snapped to a choice), so
     /// a demo can time each delay. Never saved.
     Delay(u32),
+    /// A fullscreen window opened (`on`) or closed, as the shell reports it.
+    Fullscreen(bool),
+    /// The foreground is this process image (lower case), or nothing known (`none`).
+    Foreground(Option<String>),
+    /// The notification state the foreground facts carry; the last facts are fed again.
+    Quns(Quns),
+    /// Press the action of the summon hotkey.
+    Summon,
 }
 
 /// A sequence of steps and how many times to run it.
@@ -62,6 +71,7 @@ const BASIC: &str = "expand; wait 1500; page 1; wait 1200; page 2; wait 1200; pa
 const PAGES_DEMO: &str = "content 0; expand; wait 1500; page 1; wait 1200; page 2; wait 1200; page 3; wait 1200; page 0; wait 600; content 1; wait 900; page 1; wait 200; content 2; wait 1300; collapse; wait 1500; repeat 3";
 /// The highest content variant a `content` step may name.
 const MAX_CONTENT: u64 = 3;
+const GAME: &str = "foreground demo.exe; fullscreen on; wait 4000; summon; wait 1500; collapse; wait 1500; fullscreen off; repeat 3";
 const INTERRUPT: &str = "expand; wait 200; collapse; wait 150; expand; wait 1500; page 1; wait 120; page 0; wait 1500; collapse; wait 100; expand; wait 1500; collapse; wait 1500; repeat 3";
 
 /// A parsed step line: either a real step or the repeat count.
@@ -84,12 +94,14 @@ fn parse_step(text: &str) -> Result<Parsed, DemoError> {
         }
     };
     match name {
-        "expand" | "collapse" | "leave" if arg.is_some() => {
+        "expand" | "collapse" | "leave" | "summon" if arg.is_some() => {
             Err(DemoError::UnknownStep(text.to_string()))
         }
         "expand" => Ok(Parsed::Step(DemoStep::Expand)),
         "collapse" => Ok(Parsed::Step(DemoStep::Collapse)),
         "leave" => Ok(Parsed::Step(DemoStep::Leave)),
+        "summon" => Ok(Parsed::Step(DemoStep::Summon)),
+        "fullscreen" | "foreground" | "quns" => parse_game_step(name, arg, extra, text),
         "page" => {
             let index = usize::try_from(number(arg)?)
                 .map_err(|_| DemoError::PageOutOfRange(text.to_string()))?;
@@ -115,6 +127,28 @@ fn parse_step(text: &str) -> Result<Parsed, DemoError> {
         },
         _ => Err(DemoError::UnknownStep(text.to_string())),
     }
+}
+
+/// The game-mode steps: `fullscreen on|off`, `foreground <exe>|none`, `quns clear|d3d|busy`.
+fn parse_game_step(
+    name: &str,
+    arg: Option<&str>,
+    extra: bool,
+    text: &str,
+) -> Result<Parsed, DemoError> {
+    let bad = || DemoError::UnknownStep(text.to_string());
+    let arg = arg.filter(|_| !extra).ok_or_else(bad)?;
+    let step = match (name, arg) {
+        ("fullscreen", "on") => DemoStep::Fullscreen(true),
+        ("fullscreen", "off") => DemoStep::Fullscreen(false),
+        ("foreground", "none") => DemoStep::Foreground(None),
+        ("foreground", exe) => DemoStep::Foreground(Some(exe.to_lowercase())),
+        ("quns", "clear") => DemoStep::Quns(Quns::Clear),
+        ("quns", "d3d") => DemoStep::Quns(Quns::D3dFullscreen),
+        ("quns", "busy") => DemoStep::Quns(Quns::Busy),
+        _ => return Err(bad()),
+    };
+    Ok(Parsed::Step(step))
 }
 
 impl DemoScript {
@@ -148,6 +182,7 @@ impl DemoScript {
             "basic" => Self::parse(BASIC).ok(),
             "pages" => Self::parse(PAGES_DEMO).ok(),
             "interrupt" => Self::parse(INTERRUPT).ok(),
+            "game" => Self::parse(GAME).ok(),
             _ => None,
         }
     }

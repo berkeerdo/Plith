@@ -4,6 +4,7 @@
 use super::feed::{COLLAPSE_TIMER, Feed};
 use super::state::App;
 use plith_core::demo::DemoStep;
+use plith_core::hotkey::HotkeyId;
 use plith_core::input::{ClickResult, route_click, toggle_pick};
 use plith_core::page::PageLayers;
 use plith_core::pages::audio::PickMode;
@@ -20,9 +21,13 @@ impl App {
     }
 
     /// A click at `(x, y)` island DIP: expands a collapsed island, runs the action of the page
-    /// target under it, or does nothing on empty page space.
+    /// target under it, or does nothing on empty page space. A click queued before the window
+    /// went away, or one that reaches a hint, is dropped: it never opens the island over a game.
     pub(super) fn on_click(&mut self, x: f64, y: f64) {
         self.forget_wagon_press();
+        if self.input_blocked() {
+            return;
+        }
         let expanded = self.mailbox.latest().scene.expanded;
         let layers = self
             .shapes
@@ -100,6 +105,21 @@ impl App {
                 DemoStep::Delay(ms) => self.change(SettingChange::Collapse(
                     CollapseDelay::nearest(i64::from(ms)),
                 )),
+                // The game steps feed the same handlers a shell event reaches.
+                // The shell's foreground report after a flip is not scripted: classify here.
+                DemoStep::Fullscreen(on) => {
+                    self.situation_fullscreen(on);
+                    self.situation_reclassify();
+                }
+                DemoStep::Foreground(exe) => {
+                    let facts = self.situation.demo_foreground(exe);
+                    self.situation_foreground(facts);
+                }
+                DemoStep::Quns(quns) => {
+                    let facts = self.situation.demo_quns(quns);
+                    self.situation_foreground(facts);
+                }
+                DemoStep::Summon => self.on_hotkey(HotkeyId::Summon),
                 DemoStep::Wait(_) | DemoStep::Content(_) => {}
             }
         }
@@ -119,8 +139,11 @@ impl App {
 
     /// The pointer moved inside the island shape. A shown collapsed island restarts a finished
     /// title scroll. An open island showing the welcome view reads the hour under the pointer
-    /// as the probe. No timer, no hover-open.
+    /// as the probe. No timer, no hover-open. Nothing while away or while a hint shows.
     pub(super) fn on_move(&mut self, x: f64, y: f64) {
+        if self.input_blocked() {
+            return;
+        }
         let scene = self.mailbox.latest().scene;
         if !scene.expanded {
             if let (false, Some(feed)) = (scene.suppression.any(), self.feed.as_mut()) {
@@ -200,7 +223,7 @@ impl App {
         self.collapse_now();
     }
 
-    /// Collapses an expanded island now and ends a pick.
+    /// Collapses an expanded island now and ends a pick; a summoned island then goes away.
     pub(super) fn collapse_now(&mut self) {
         if !self.mailbox.latest().scene.expanded {
             return;
@@ -214,6 +237,7 @@ impl App {
             ..scene
         });
         self.scene_changed();
+        self.presence_collapsed();
     }
 }
 

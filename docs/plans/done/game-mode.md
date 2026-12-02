@@ -1,10 +1,14 @@
 # Game mode and the hotkey hint Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> A ticked box means the step was taken, not that nothing deviated. Deviations, deliberate
+> omissions and decisions are in STATUS / journal and `quality/2026-12-02-game-mode.md`.
+> Task 7 Step 4 ran the suite locally, not on the office VM (the crates are Windows-only).
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** In a game the island really gets out of the way (no frame on top, no click taken),
-the summon hotkey can still open it, the first time a game starts the pill names that hotkey for
-a few seconds, and a per-game list (hotkey plus Settings > Osd) marks processes as games.
+the summon hotkey can still open it, every entry into a game from a non-game names that hotkey
+on the pill for a few seconds, and a per-game list (hotkey plus Settings > Osd) marks processes as games.
 
 **Architecture:** A pure `Situation` (desktop, game, other fullscreen) is classified in
 `plith-core` from raw signals the shell reports (fullscreen flag, notification state, foreground
@@ -57,7 +61,14 @@ measured 2026-12-01, summarized in "Today in code" below.
   is on the per-game list, or the notification state is `QUNS_RUNNING_D3D_FULL_SCREEN`, or the
   window is fullscreen and its exe is in Windows' own known-games list
   (`HKCU\System\GameConfigStore\Children\*\MatchedExeFullPath`, what Game Bar recognises). A
-  listed game counts even windowed. Only a game on the island's monitor counts.
+  listed game counts even windowed. Only a game on the island's monitor counts, and nothing on another monitor hides the island
+  (changed 2026-12-02 at the console: another monitor keeps the island).
+- **The fullscreen flag is `ABN_FULLSCREENAPP` only** (changed 2026-12-02 at the console):
+  `QUNS_BUSY` and `QUNS_PRESENTATION_MODE` feed nothing in `classify`; only `QUNS_RUNNING_D3D_FULL_SCREEN`
+  does. The flag is monitor-wide, so the foreground must also cover its monitor (visible
+  bounds contain the monitor rect and it is not an ordinary maximized window). That check gates
+  only an exe that is neither known nor listed: a known or listed game under the flag stays a
+  game. A foreground that cannot be read or has no window is unsure and counts as covering.
 - **Hint copy** is a template with `{keys}`; Turkish is Berke's own words "AÇMAK İÇİN {keys}".
   Shown 3 s, centred on the 200 x 32 rest pill whatever the idle look, and click-through.
   Skipped (logged) when the line would be wider than 184 DIP.
@@ -69,16 +80,18 @@ measured 2026-12-01, summarized in "Today in code" below.
 
 ## Review Focus
 1. Alt-tab out of a borderless game and back: the island returns on the desktop, and the hint
-   is not shown a second time for that exe in this run (Task 4 test
-   `alt_tab_back_does_not_hint_again`).
+   is shown again on every return from a non-game (Task 4 tests
+   `every_entry_from_the_desktop_hints`, `every_entry_from_another_window_hints`); game to
+   game gives none.
 2. The game exits or loses focus while the hint is up: the hint ends at once, no timer later
    flips a desktop island to away (Task 4 `situation_change_cancels_hint`).
 3. Summon bound but `Taken` or `Failed`: no hint promising it (Task 4
    `no_hint_without_working_summon`).
 4. A volume key held in a game: the OSD seal still shows every level; game mode never mutes
    the OSD feed (Task 6 `away_island_still_feeds_osd`).
-5. Game on the other monitor than the island: the island stays shown (Task 2
-   `game_on_other_monitor_is_desktop`). Owed by hand until a second monitor exists.
+5. Game or any fullscreen window on the other monitor than the island: the island stays shown
+   (Task 2 `game_on_other_monitor_is_desktop`; changed 2026-12-02 at the console: another
+   monitor keeps the island). Owed by hand until a second monitor exists.
 
 ---
 
@@ -103,7 +116,7 @@ measured 2026-12-01, summarized in "Today in code" below.
     `iter(&self) -> impl Iterator<Item = &str>` (sorted), `games::apply(&mut Games, key, value) -> Option<bool>`, `games::lines(&Games) -> String`
   - Setting line: `games=a.exe|b.exe` (lower-cased, sorted, `|` separated; empty = none).
 
-- [ ] **Step 1: Write the failing tests** in `situation/tests.rs`:
+- [x] **Step 1: Write the failing tests** in `situation/tests.rs`:
   `desktop_by_default` (`Signals::default()` -> `Desktop`); `exclusive_d3d_is_game_exclusive`
   (`quns: D3dFullscreen, exe: Some("cs2.exe")` -> `Game { exe: "cs2.exe", exclusive: true }`);
   `known_game_fullscreen_is_game` (`fullscreen, known_game, same_monitor` -> `Game {.., exclusive: false}`);
@@ -115,16 +128,17 @@ measured 2026-12-01, summarized in "Today in code" below.
   In `games/tests.rs`: `round_trip` (`apply` of `games=B.exe|a.exe` then `lines` gives
   `games=a.exe|b.exe\n`), `contains_ignores_case`, `toggle_adds_then_removes`,
   `rejects_bad_names` (empty, contains `=`, `\n` or `|` are dropped), `empty_line_means_none`.
-- [ ] **Step 2: Run** `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith-core situation games`; expected FAIL (unresolved).
-- [ ] **Step 3: Implement** `classify` and `Games`. Rule: no exe or `!same_monitor` -> desktop
-  unless `fullscreen` (then other); `listed` -> game; `D3dFullscreen` -> game exclusive;
+- [x] **Step 2: Run** `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith-core situation games`; expected FAIL (unresolved).
+- [x] **Step 3: Implement** `classify` and `Games`. Rule: `!same_monitor` -> desktop whatever
+  else is set (changed 2026-12-02 at the console: another monitor keeps the island); no exe ->
+  desktop unless `fullscreen` (then other); `listed` -> game; `D3dFullscreen` -> game exclusive;
   `fullscreen && known_game` -> game; `fullscreen` -> other; else desktop. Wire `games` into
   `Settings`.
-- [ ] **Step 4: Run** the same command; expected PASS. Then `node scripts/structure-check.mjs`; expected no new debt (`settings.rs` <= 500).
-- [ ] **Step 5: Write ADR 0027** (context: suppression did not hide; decision: core
+- [x] **Step 4: Run** the same command; expected PASS. Then `node scripts/structure-check.mjs`; expected no new debt (`settings.rs` <= 500).
+- [x] **Step 5: Write ADR 0027** (context: suppression did not hide; decision: core
   `Situation` + `Presence`, app owns `Suppression.away`, any fullscreen hides the window;
   narrows nothing in ADR 0004 yet).
-- [ ] **Step 6: Commit** `feat(core): situation classifier and game list`.
+- [x] **Step 6: Commit** `feat(core): situation classifier and game list`.
 
 ### Task 2: Foreground and fullscreen signals from the shell
 
@@ -149,15 +163,15 @@ measured 2026-12-01, summarized in "Today in code" below.
     `HKCU\System\GameConfigStore\Children`, keeps lower-case base names) and `contains(&self, exe: &str) -> bool`; loaded once at start and again when a game toggle or a `Fullscreen(true)` names an exe it does not hold
   - `Shell::foreground_now(&self) -> ForegroundFacts` for the hotkey handler
 
-- [ ] **Step 1: Failing tests** for pure parts: `base_name_from_full_path`
+- [x] **Step 1: Failing tests** for pure parts: `base_name_from_full_path`
   (`C:\Games\CS2\cs2.EXE` -> `cs2.exe`), `known_games_parse_ignores_empty_values`
   (feed a `Vec<String>` of paths to `KnownGames::from_paths`).
-- [ ] **Step 2: Run** `cargo test -p plith-shell foreground known_games`; expected FAIL.
-- [ ] **Step 3: Implement.** Plith's own process and `explorer.exe` with class
+- [x] **Step 2: Run** `cargo test -p plith-shell foreground known_games`; expected FAIL.
+- [x] **Step 3: Implement.** Plith's own process and `explorer.exe` with class
   `Progman`/`WorkerW` report `exe: None`. `same_monitor` = `MonitorFromWindow(foreground)` equals
   the island window's monitor.
-- [ ] **Step 4: Run** the tests, then `cargo clippy --workspace --all-targets -- -D warnings`; expected PASS / clean. The rename compiles everywhere.
-- [ ] **Step 5: Commit** `feat(shell): foreground and fullscreen signals`.
+- [x] **Step 4: Run** the tests, then `cargo clippy --workspace --all-targets -- -D warnings`; expected PASS / clean. The rename compiles everywhere.
+- [x] **Step 5: Commit** `feat(shell): foreground and fullscreen signals`.
 
 ### Task 3: Measure detection on this PC (gate before any UI)
 
@@ -171,17 +185,17 @@ Watch-only; Berke plays, nothing moves the mouse. Console session (`query sessio
 **Interfaces:**
 - Consumes: Task 1 `classify`, Task 2 events.
 - Produces: `App::on_signals(&mut self)`; log line on every change of the classified result:
-  `situation: <desktop|game|other> exe=<name|-> quns=<state> fullscreen=<b> known=<b> listed=<b> monitor=<same|other>`.
+  `situation: <desktop|game|other> exe=<name|-> quns=<state> flag=<b> covers=<b> fullscreen=<b> known=<b> listed=<b> monitor=<same|other>`.
 
-- [ ] **Step 1:** Implement the handler (no behaviour change yet: `away` stays what raw
+- [x] **Step 1:** Implement the handler (no behaviour change yet: `away` stays what raw
   fullscreen was, so today's behaviour holds). Build release.
-- [ ] **Step 2: Berke runs, Plith from the release build:** two of his games in borderless,
+- [x] **Step 2: Berke runs, Plith from the release build:** (2026-12-02: one borderless game that also went exclusive, F11, videos; a second game and a windowed game not run) two of his games in borderless,
   one in exclusive fullscreen (if any offers it), a browser in F11, a fullscreen video, a
   windowed game. Read the `situation:` lines.
-- [ ] **Step 3: Record** in the quality file: per case the expected and logged situation. If a
+- [x] **Step 3: Record** in the quality file: per case the expected and logged situation. If a
   game is misclassified, change the rule in `classify` (with a test for that case) before Task 4.
   If `known` is false for his games, ask Berke whether the list alone is enough.
-- [ ] **Step 4: Commit** `feat(app): log the situation` plus the record.
+- [x] **Step 4: Commit** `feat(app): log the situation` plus the record.
 
 ### Task 4: Presence state machine with the hint in core
 
@@ -201,10 +215,11 @@ Watch-only; Berke plays, nothing moves the mouse. Console session (`query sessio
     `island(&self) -> &Island`, `wants_hint_timer(&self) -> bool`.
   - `pub fn hint_fits(text: &str) -> bool` (`chars * 7.6 <= 184.0`, the pill's text box).
 
-- [ ] **Step 1: Failing tests:** `desktop_is_shown`; `other_fullscreen_is_away`;
+- [x] **Step 1: Failing tests:** `desktop_is_shown`; `other_fullscreen_is_away`;
   `first_game_hints_then_away` (game, `can_hint` -> `Hint(Open)`, `on_hint_timeout` -> `Away`);
-  `alt_tab_back_does_not_hint_again` (game a -> desktop -> game a -> `Away`);
-  `second_game_hints` (game b after a -> `Hint(Open)`); `exclusive_game_never_hints`;
+  `every_entry_from_the_desktop_hints` and `every_entry_from_another_window_hints` (game a ->
+  desktop or other -> game a -> `Hint(Open)` again);
+  `game_to_another_game_does_not_hint`; `exclusive_game_never_hints`;
   `no_hint_without_working_summon` (`can_hint: false` -> `Away`);
   `situation_change_cancels_hint` (hint, then desktop -> `Shown`, `wants_hint_timer` false);
   `summon_in_game_then_collapse_is_away`; `summon_refused_in_exclusive`;
@@ -212,10 +227,10 @@ Watch-only; Berke plays, nothing moves the mouse. Console session (`query sessio
   `toggle_in_exclusive_stays_away`; `hint_fits_ctrl_alt_n_turkish`
   (`"AÇMAK İÇİN CTRL+ALT+N"` fits), `hint_too_long_is_refused`
   (`"AÇMAK İÇİN CTRL+ALT+SHIFT+PAGE DOWN"` does not).
-- [ ] **Step 2: Run** `cargo test -p plith-core presence`; expected FAIL.
-- [ ] **Step 3: Implement.** The hinted set is per run (a `BTreeSet<String>`), keyed by exe.
-- [ ] **Step 4: Run**; expected PASS.
-- [ ] **Step 5: Commit** `feat(core): presence with the game hint`.
+- [x] **Step 2: Run** `cargo test -p plith-core presence`; expected FAIL.
+- [x] **Step 3: Implement.** The hint shows on every entry into a non-exclusive game from a non-game window, the desktop or another window (changed 2026-12-02 at the console: on every entry into the game from a non-game window; the per-run hinted set is gone). A game after another game gives none.
+- [x] **Step 4: Run**; expected PASS.
+- [x] **Step 5: Commit** `feat(core): presence with the game hint`.
 
 ### Task 5: Away hides the window; summon in game
 
@@ -234,13 +249,13 @@ Watch-only; Berke plays, nothing moves the mouse. Console session (`query sessio
   only if Step 4 shows the press does not pass), `App::apply_island(&mut self, island: &Island)`
   which sets `Suppression.away` = `matches!(island, Away)` and calls the two shell setters.
 
-- [ ] **Step 1: Failing test** in `plith/src/app/tests.rs` with the fake shell: `away_hides_and_stops_feed`
+- [x] **Step 1: Failing test** in `plith/src/app/tests.rs` with the fake shell: `away_hides_and_stops_feed`
   (other fullscreen -> fake `set_away(true)`, scene `away`); `summon_while_away_shows_open`;
   `collapse_after_summon_goes_away`; `click_while_away_never_expands`.
-- [ ] **Step 2: Run** `cargo test -p plith app::tests`; expected FAIL.
-- [ ] **Step 3: Implement.** `summon()` drops its suppression gate for `away` only (lock and
+- [x] **Step 2: Run** `cargo test -p plith app::tests`; expected FAIL.
+- [x] **Step 3: Implement.** `summon()` drops its suppression gate for `away` only (lock and
   display off still block) and asks `Presence::on_summon`.
-- [ ] **Step 4: Run** tests and clippy; expected PASS / clean. Commit `feat(app): away hides the island, summon in game`.
+- [x] **Step 4: Run** tests and clippy; expected PASS / clean. Commit `feat(app): away hides the island, summon in game`.
 
 ### Task 6: The hint line on the pill, eight languages
 
@@ -272,15 +287,15 @@ Watch-only; Berke plays, nothing moves the mouse. Console session (`query sessio
   `{name}` is the exe without `.exe`, upper-cased; a game name longer than fits is cut with
   `…` by the existing fit helper, never wrapped.
 
-- [ ] **Step 1: Failing tests:** `every_language_has_every_string` and
+- [x] **Step 1: Failing tests:** `every_language_has_every_string` and
   `own_copy_is_upper_case` cover the new texts once added to `ALL`; new
   `idle_pill/tests.rs::hint_replaces_look_and_uses_rest` (Hidden look + hint -> `REST` shape, one
   text node); `feed` test `hint_timer_clears_line`; `away_island_still_feeds_osd` (away scene,
   a volume change still reaches the sink).
-- [ ] **Step 2: Run** `cargo test -p plith-core lang idle_pill` and `cargo test -p plith feed`; expected FAIL.
-- [ ] **Step 3: Implement.** The app builds the line: `fill(text(OpenWith, lang), "keys", &upper(&key_label(k), lang))`, only when summon is `Bound::Ok`, and passes `can_hint = hint_fits(&line)`.
-- [ ] **Step 4: Run** the tests plus `cargo test -p plith-render --test fit`; expected PASS.
-- [ ] **Step 5: Commit** `feat(pill): game hint line`.
+- [x] **Step 2: Run** `cargo test -p plith-core lang idle_pill` and `cargo test -p plith feed`; expected FAIL.
+- [x] **Step 3: Implement.** The app builds the line: `fill(text(OpenWith, lang), "keys", &upper(&key_label(k), lang))`, only when summon is `Bound::Ok`, and passes `can_hint = hint_fits(&line)`.
+- [x] **Step 4: Run** the tests plus `cargo test -p plith-render --test fit`; expected PASS.
+- [x] **Step 5: Commit** `feat(pill): game hint line`.
 
 ### Task 7: Game hotkey and the list in Settings > Osd
 
@@ -312,15 +327,15 @@ Watch-only; Berke plays, nothing moves the mouse. Console session (`query sessio
 
   (Sheet strings follow the sheet's own case rules; captions are upper-cased by style.)
 
-- [ ] **Step 1: Failing tests:** `hotkey/tests.rs::game_id_round_trips`; `parity/tests.rs::hotkey_game_round_trip`;
+- [x] **Step 1: Failing tests:** `hotkey/tests.rs::game_id_round_trips`; `parity/tests.rs::hotkey_game_round_trip`;
   `change/tests.rs::game_toggle_and_remove`; `sheet/tests.rs::osd_lists_games_with_remove`,
   `osd_shows_empty_games_line`, `osd_caps_games_at_four_plus_more`; `keys_section` test for the
   fourth row; `lang/sheet/tests.rs` fit and coverage pick up the new ids.
-- [ ] **Step 2: Run** `cargo test -p plith-core`; expected FAIL.
-- [ ] **Step 3: Implement**; the Osd `build` stays under 80 lines (rows in `games_rows.rs`).
+- [x] **Step 2: Run** `cargo test -p plith-core`; expected FAIL.
+- [x] **Step 3: Implement**; the Osd `build` stays under 80 lines (rows in `games_rows.rs`).
   The `Game` hotkey with `exe: None` (desktop, Plith, shell) does nothing and logs `hotkey: game (no app)`.
-- [ ] **Step 4: Run** full suite on the office VM (skill `server-ofis`, "Test runner") and clippy locally; expected all PASS, clean.
-- [ ] **Step 5: Commit** `feat(settings): game list and game key`.
+- [x] **Step 4: Run** full suite on the office VM (skill `server-ofis`, "Test runner") and clippy locally; expected all PASS, clean.
+- [x] **Step 5: Commit** `feat(settings): game list and game key`.
 
 ### Task 8: Demo steps and the console measurement
 
@@ -332,13 +347,13 @@ Watch-only; Berke plays, nothing moves the mouse. Console session (`query sessio
 - Modify: `crates/plith/src/app/input.rs` (`apply_demo_steps` arms feed the same `on_signals` path)
 - Create: `docs/quality/2026-12-XX-game-mode.md`
 
-- [ ] **Step 1: Failing tests** `parse_fullscreen_foreground_quns` and `builtin_game_parses`; run, FAIL; implement; PASS; commit `feat(demo): game mode steps`.
-- [ ] **Step 2: Console run** (`--demo game`, release, `query session` shows console): every
-  hint and summon motion 240 fps, 0 to 1 hitches; log shows hint once per run for `demo.exe`.
-- [ ] **Step 3: Berke by hand, in his games:** the island is gone in borderless (no frame, a
-  click at the top reaches the game); the hint shows once with his summon combination and takes
+- [x] **Step 1: Failing tests** `parse_fullscreen_foreground_quns` and `builtin_game_parses`; run, FAIL; implement; PASS; commit `feat(demo): game mode steps`.
+- [x] **Step 2: Console run** (`--demo game`, release, `query session` shows console): every
+  hint and summon motion 240 fps, 0 to 1 hitches; log shows the hint on every entry into `demo.exe` from a non-game window (changed 2026-12-02 at the console).
+- [ ] **Step 3: Berke by hand, in his games:** (partly measured 2026-12-02: borderless, hint, click-through, summon, exclusive; the game key, the Osd list and the OSD seal in a game are owed, see `quality/2026-12-02-game-mode.md`) the island is gone in borderless (no frame, a
+  click at the top reaches the game); the hint shows on every entry into the game from a non-game window (changed 2026-12-02 at the console) with his summon combination and takes
   no click; summon opens over the game and collapse leaves; the game key adds and removes with
   the line; Settings > Osd lists and removes; volume keys still show the OSD seal; exclusive
   fullscreen shows only the OSD and no hint.
-- [ ] **Step 4: Record** both halves in the quality file; STATUS, ROADMAP, journal; opus review
+- [x] **Step 4: Record** both halves in the quality file; STATUS, ROADMAP, journal; opus review
   of the branch (`superpowers:requesting-code-review`); ask Berke before merge.

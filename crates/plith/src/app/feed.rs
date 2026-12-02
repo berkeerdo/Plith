@@ -3,6 +3,7 @@
 //! time and the seek are live nodes, so no timer rebuilds the media page.
 
 pub mod drag;
+pub mod hint;
 mod idle;
 mod osd;
 mod settings;

@@ -5,7 +5,7 @@
 use super::{Dirty, Feed, PAGE_COUNT, WeatherLink, is_open};
 use crate::app::idle_facts::Idle;
 use plith_core::pages::PageId;
-use plith_core::pages::idle_pill::{IdleFacts, rest_shape};
+use plith_core::pages::idle_pill::IdleFacts;
 use plith_core::scene::{Scene, SceneMailbox};
 use plith_core::settings::{IdleLook, OpenOn};
 
@@ -13,7 +13,7 @@ impl Feed {
     /// Attaches the idle look model: publishes the resting shape, builds the pill and the
     /// welcome view from it and sets the timers it needs.
     pub fn set_idle(&mut self, idle: Idle, mailbox: &SceneMailbox) {
-        let rest = rest_shape(idle.look());
+        let rest = idle.rest();
         self.idle = Some(idle);
         let _ = mailbox.update(|scene| Scene { rest, ..scene });
         self.observe_plays();

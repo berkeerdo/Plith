@@ -146,9 +146,14 @@ fn build_unreserved(page: PageId, inputs: &Inputs) -> PageBuild {
 /// The quick page's facts: the picked look and the resting pill of every look, built from the
 /// same idle facts the pill uses.
 fn quick_facts(look: IdleLook, facts: &IdleFacts, lang: Lang) -> QuickFacts {
+    // The previews show the looks, never the hint line that may cover the pill meanwhile.
+    let facts = IdleFacts {
+        hint: None,
+        ..facts.clone()
+    };
     QuickFacts {
         look,
-        previews: IdleLook::ALL.map(|each| Arc::new(idle_pill(each, facts))),
+        previews: IdleLook::ALL.map(|each| Arc::new(idle_pill(each, &facts))),
         lang,
     }
 }

@@ -5,7 +5,6 @@ use super::{Armed, Dirty, Feed, PAGE_COUNT, WeatherLink, wanted};
 use crate::app::idle_facts::PlaySaver;
 use plith_core::lang::Lang;
 use plith_core::pages::PageId;
-use plith_core::pages::idle_pill::rest_shape;
 use plith_core::plays::PlayLog;
 use plith_core::scene::{Scene, SceneMailbox};
 use plith_core::settings::Settings;
@@ -34,8 +33,12 @@ impl Feed {
                 idle.clear_forecast();
             }
         }
-        if let Some(look) = self.look().filter(|look| Some(*look) != look_before) {
-            let rest = rest_shape(look);
+        if let Some(idle) = self
+            .idle
+            .as_ref()
+            .filter(|idle| Some(idle.look()) != look_before)
+        {
+            let rest = idle.rest();
             let _ = mailbox.update(|scene| Scene { rest, ..scene });
         }
         let named = if effects.lang {
