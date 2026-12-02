@@ -1,8 +1,6 @@
 //! Whether the island is on screen while the user plays or watches something fullscreen.
 //! Pure logic: the app feeds it the situation and the hotkey events, and applies the answer.
 
-use std::collections::BTreeSet;
-
 use crate::situation::Situation;
 
 /// How long a hint stays up, in milliseconds.
@@ -16,7 +14,7 @@ const HINT_GLYPH_PX: f32 = 7.6;
 /// The short message the island shows when it is otherwise hidden.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Hint {
-    /// First game of the run: tells how to open the island.
+    /// A return to a game from the desktop: tells how to open the island.
     Open,
     /// The exe was added to the game list.
     Added(String),
@@ -42,7 +40,6 @@ pub enum Island {
 pub struct Presence {
     situation: Situation,
     island: Island,
-    hinted: BTreeSet<String>,
     hint_serial: u32,
 }
 
@@ -59,13 +56,13 @@ impl Presence {
         Self {
             situation: Situation::Desktop,
             island: Island::Shown,
-            hinted: BTreeSet::new(),
             hint_serial: 0,
         }
     }
 
     /// The situation changed (or was re-measured). `can_hint` says the summon hotkey works, so
-    /// the open hint is truthful. The same situation twice changes nothing.
+    /// the open hint is truthful. The same situation twice changes nothing. The open hint shows
+    /// on every entry into a game from the desktop (see `would_hint`).
     pub fn on_situation(&mut self, s: &Situation, can_hint: bool) -> Island {
         if *s == self.situation {
             return self.island.clone();
@@ -73,23 +70,30 @@ impl Presence {
         let hint = self.would_hint(s, can_hint);
         self.situation = s.clone();
         match s {
-            Situation::Game { exe, .. } if hint => {
-                self.hinted.insert(exe.clone());
-                self.enter_hint(Hint::Open);
-            }
+            Situation::Game { .. } if hint => self.enter_hint(Hint::Open),
             _ => self.island = self.settled(),
         }
         self.island.clone()
     }
 
     /// Whether `on_situation(s, can_hint)` would enter the open hint: a new situation that is a
-    /// game in a window or borderless, not hinted yet. The app measures again before it lets
-    /// that happen, so a stale reading never puts the hint over an exclusive game.
+    /// game in a window or borderless, entered straight from the desktop (by launch or by
+    /// Alt+Tab back). From another game or from a fullscreen reading of another window (Alt+Tab
+    /// passes through those) there is no hint, and they do not count as a desktop. The app
+    /// measures again before it lets that happen, so a stale reading never puts the hint over an
+    /// exclusive game.
     #[must_use]
     pub fn would_hint(&self, s: &Situation, can_hint: bool) -> bool {
         can_hint
             && *s != self.situation
-            && matches!(s, Situation::Game { exe, exclusive: false } if !self.hinted.contains(exe))
+            && self.situation == Situation::Desktop
+            && matches!(
+                s,
+                Situation::Game {
+                    exclusive: false,
+                    ..
+                }
+            )
     }
 
     /// The user asked for the island. `false` means refused (exclusive fullscreen cannot show it).

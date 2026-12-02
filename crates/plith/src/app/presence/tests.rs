@@ -71,7 +71,7 @@ fn hint_uses_a_fresh_exclusive_reading() {
     assert_eq!(*rig.app.island_now(), Island::Away);
     rig.app.on_event(report(None, Quns::Clear));
     assert_eq!(*rig.app.island_now(), Island::Shown);
-    // Back in a window for real: the once-per-game hint is still there.
+    // Back in a window for real: straight from the desktop, the hint shows.
     rig.app.attach_quns(|| Quns::Clear);
     rig.app.on_event(report(Some("doom.exe"), Quns::Clear));
     assert_eq!(*rig.app.island_now(), Island::Hint(Hint::Open));

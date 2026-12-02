@@ -35,23 +35,46 @@ fn first_game_hints_then_away() {
 }
 
 #[test]
-fn alt_tab_back_does_not_hint_again() {
+fn every_return_from_the_desktop_hints() {
     let mut p = Presence::new();
-    p.on_situation(&game("a.exe", false), true);
+    assert_eq!(
+        p.on_situation(&game("a.exe", false), true),
+        Island::Hint(Hint::Open)
+    );
+    assert_eq!(p.hint_serial(), 1);
     p.on_hint_timeout();
     p.on_situation(&Situation::Desktop, true);
-    assert_eq!(p.on_situation(&game("a.exe", false), true), Island::Away);
+    assert_eq!(
+        p.on_situation(&game("a.exe", false), true),
+        Island::Hint(Hint::Open)
+    );
+    assert_eq!(p.hint_serial(), 2);
 }
 
 #[test]
-fn second_game_hints() {
+fn passing_through_other_fullscreen_does_not_hint_again() {
     let mut p = Presence::new();
     p.on_situation(&game("a.exe", false), true);
     p.on_hint_timeout();
-    assert_eq!(
-        p.on_situation(&game("b.exe", false), true),
-        Island::Hint(Hint::Open)
-    );
+    p.on_situation(&Situation::OtherFullscreen, true);
+    assert_eq!(p.on_situation(&game("a.exe", false), true), Island::Away);
+    assert_eq!(p.hint_serial(), 1);
+}
+
+#[test]
+fn game_to_another_game_does_not_hint() {
+    let mut p = Presence::new();
+    p.on_situation(&game("a.exe", false), true);
+    p.on_hint_timeout();
+    assert_eq!(p.on_situation(&game("b.exe", false), true), Island::Away);
+    assert_eq!(p.hint_serial(), 1);
+}
+
+#[test]
+fn exclusive_game_from_the_desktop_never_hints() {
+    let mut p = Presence::new();
+    assert_eq!(p.on_situation(&game("a.exe", true), true), Island::Away);
+    assert_eq!(p.hint_serial(), 0);
 }
 
 #[test]
@@ -75,11 +98,14 @@ fn situation_change_cancels_hint() {
 }
 
 #[test]
-fn cancelled_hint_still_counts_as_shown() {
+fn cancelled_hint_does_not_stop_the_next_one() {
     let mut p = Presence::new();
     p.on_situation(&game("a.exe", false), true);
     p.on_situation(&Situation::Desktop, true);
-    assert_eq!(p.on_situation(&game("a.exe", false), true), Island::Away);
+    assert_eq!(
+        p.on_situation(&game("a.exe", false), true),
+        Island::Hint(Hint::Open)
+    );
 }
 
 #[test]
@@ -203,14 +229,11 @@ fn unchanged_situation_keeps_summoned() {
 }
 
 #[test]
-fn summoned_in_a_then_game_b_hints() {
+fn summoned_in_a_then_game_b_is_away() {
     let mut p = Presence::new();
     p.on_situation(&game("a.exe", false), false);
     p.on_summon();
-    assert_eq!(
-        p.on_situation(&game("b.exe", false), true),
-        Island::Hint(Hint::Open)
-    );
+    assert_eq!(p.on_situation(&game("b.exe", false), true), Island::Away);
 }
 
 #[test]
@@ -222,7 +245,7 @@ fn collapse_when_not_summoned_is_noop() {
 }
 
 #[test]
-fn would_hint_answers_without_using_up_the_hint() {
+fn would_hint_answers_without_changing_anything() {
     let mut p = Presence::new();
     assert!(p.would_hint(&game("a.exe", false), true));
     assert!(!p.would_hint(&game("a.exe", false), false));
@@ -233,8 +256,12 @@ fn would_hint_answers_without_using_up_the_hint() {
         "asking changed nothing"
     );
     p.on_situation(&game("a.exe", false), true);
+    assert!(
+        !p.would_hint(&game("b.exe", false), true),
+        "not from a game"
+    );
     p.on_situation(&Situation::Desktop, true);
-    assert!(!p.would_hint(&game("a.exe", false), true), "hinted once");
+    assert!(p.would_hint(&game("a.exe", false), true), "every return");
 }
 
 #[test]
