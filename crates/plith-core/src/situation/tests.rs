@@ -105,6 +105,43 @@ fn game_on_other_monitor_is_desktop() {
 }
 
 #[test]
+fn fullscreen_game_on_another_monitor_is_desktop() {
+    let s = Signals {
+        listed: true,
+        known_game: true,
+        same_monitor: false,
+        fullscreen: true,
+        exe: Some("game.exe".to_owned()),
+        ..Signals::default()
+    };
+    assert_eq!(classify(&s), Situation::Desktop);
+}
+
+#[test]
+fn exclusive_game_on_another_monitor_is_desktop() {
+    let s = Signals {
+        quns: Quns::D3dFullscreen,
+        same_monitor: false,
+        fullscreen: true,
+        exe: Some("game.exe".to_owned()),
+        ..Signals::default()
+    };
+    assert_eq!(classify(&s), Situation::Desktop);
+}
+
+#[test]
+fn unknown_fullscreen_app_on_another_monitor_is_desktop() {
+    let s = Signals {
+        quns: Quns::Busy,
+        same_monitor: false,
+        fullscreen: true,
+        exe: Some("player.exe".to_owned()),
+        ..Signals::default()
+    };
+    assert_eq!(classify(&s), Situation::Desktop);
+}
+
+#[test]
 fn no_exe_is_never_game() {
     let s = Signals {
         quns: Quns::D3dFullscreen,

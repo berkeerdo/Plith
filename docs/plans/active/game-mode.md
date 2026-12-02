@@ -57,7 +57,8 @@ measured 2026-12-01, summarized in "Today in code" below.
   is on the per-game list, or the notification state is `QUNS_RUNNING_D3D_FULL_SCREEN`, or the
   window is fullscreen and its exe is in Windows' own known-games list
   (`HKCU\System\GameConfigStore\Children\*\MatchedExeFullPath`, what Game Bar recognises). A
-  listed game counts even windowed. Only a game on the island's monitor counts.
+  listed game counts even windowed. Only a game on the island's monitor counts, and nothing on another monitor hides the island
+  (changed 2026-12-02 at the console: another monitor keeps the island).
 - **Hint copy** is a template with `{keys}`; Turkish is Berke's own words "AÇMAK İÇİN {keys}".
   Shown 3 s, centred on the 200 x 32 rest pill whatever the idle look, and click-through.
   Skipped (logged) when the line would be wider than 184 DIP.
@@ -77,8 +78,9 @@ measured 2026-12-01, summarized in "Today in code" below.
    `no_hint_without_working_summon`).
 4. A volume key held in a game: the OSD seal still shows every level; game mode never mutes
    the OSD feed (Task 6 `away_island_still_feeds_osd`).
-5. Game on the other monitor than the island: the island stays shown (Task 2
-   `game_on_other_monitor_is_desktop`). Owed by hand until a second monitor exists.
+5. Game or any fullscreen window on the other monitor than the island: the island stays shown
+   (Task 2 `game_on_other_monitor_is_desktop`; changed 2026-12-02 at the console: another
+   monitor keeps the island). Owed by hand until a second monitor exists.
 
 ---
 
@@ -116,8 +118,9 @@ measured 2026-12-01, summarized in "Today in code" below.
   `games=a.exe|b.exe\n`), `contains_ignores_case`, `toggle_adds_then_removes`,
   `rejects_bad_names` (empty, contains `=`, `\n` or `|` are dropped), `empty_line_means_none`.
 - [ ] **Step 2: Run** `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith-core situation games`; expected FAIL (unresolved).
-- [ ] **Step 3: Implement** `classify` and `Games`. Rule: no exe or `!same_monitor` -> desktop
-  unless `fullscreen` (then other); `listed` -> game; `D3dFullscreen` -> game exclusive;
+- [ ] **Step 3: Implement** `classify` and `Games`. Rule: `!same_monitor` -> desktop whatever
+  else is set (changed 2026-12-02 at the console: another monitor keeps the island); no exe ->
+  desktop unless `fullscreen` (then other); `listed` -> game; `D3dFullscreen` -> game exclusive;
   `fullscreen && known_game` -> game; `fullscreen` -> other; else desktop. Wire `games` into
   `Settings`.
 - [ ] **Step 4: Run** the same command; expected PASS. Then `node scripts/structure-check.mjs`; expected no new debt (`settings.rs` <= 500).

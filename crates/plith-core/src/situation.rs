@@ -52,16 +52,21 @@ pub enum Situation {
     OtherFullscreen,
 }
 
-/// Classifies the signals. A failed query never makes a game; a missing exe or another monitor
-/// is the desktop unless something covers the screen.
+/// Classifies the signals. A failed query never makes a game. A foreground window on another
+/// monitor is the desktop whatever it is doing: the island stays shown (changed 2026-12-02 at
+/// the console: another monitor keeps the island). A missing exe on the island's monitor is the
+/// desktop unless something covers the screen.
 #[must_use]
 pub fn classify(s: &Signals) -> Situation {
+    if !s.same_monitor {
+        return Situation::Desktop;
+    }
     let other = if s.fullscreen {
         Situation::OtherFullscreen
     } else {
         Situation::Desktop
     };
-    let Some(exe) = s.exe.as_ref().filter(|_| s.same_monitor) else {
+    let Some(exe) = s.exe.as_ref() else {
         return other;
     };
     let game = |exclusive| Situation::Game {

@@ -387,6 +387,7 @@ const SUMMON: ShellEvent = ShellEvent::Hotkey(plith_core::hotkey::HotkeyId::Summ
 fn covering() -> plith_shell::ForegroundFacts {
     plith_shell::ForegroundFacts {
         covers: true,
+        same_monitor: true,
         ..plith_shell::ForegroundFacts::default()
     }
 }
@@ -534,6 +535,22 @@ fn a_start_with_a_game_in_front_ends_away() {
     );
     assert!(rig.app.mailbox.latest().scene.suppression.away);
     assert_eq!(calls(&window), vec!["away true"]);
+}
+
+#[test]
+fn a_covering_window_on_another_monitor_keeps_the_island() {
+    let (mut rig, window) = windowed("flag-other-monitor");
+    rig.app.on_event(ShellEvent::Fullscreen(true));
+    rig.app
+        .on_event(ShellEvent::Foreground(plith_shell::ForegroundFacts {
+            exe: Some(String::from("player.exe")),
+            same_monitor: false,
+            covers: true,
+            quns: plith_core::situation::Quns::Busy,
+            ..plith_shell::ForegroundFacts::default()
+        }));
+    assert!(!rig.app.mailbox.latest().scene.suppression.away);
+    assert!(calls(&window).is_empty());
 }
 
 #[test]
