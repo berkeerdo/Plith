@@ -37,6 +37,11 @@ Updated 2026-12-01. Rewritten, not appended; old content goes to `journal/`.
   every ruling: `journal/2026-12.md`. Owed: the game key and Osd list, the OSD seal in a game,
   a windowed and a second game, a second monitor. Follow-up: a sign when summon is refused in
   exclusive (OSD note, protocol change).
+- **Island at the monitor top merged** (2026-12-03, ADR 0028): the island sits at rcMonitor.top,
+  over top bars (Muelle's menu bar, a top taskbar); a keep-on-top guard every 100 ms re-raises
+  it over unowned, non-transparent windows that touch the monitor top, with a fight brake
+  (30 s doubling to 300 s). Berke checked with Muelle: above the bar, shelf drag and the snap
+  bar fine. Owed: Magnifier or another higher-band window (brake path) on screen.
 - **Order:** part B picker next.
 - Builds and runs from the tool shell start under one hidden console (`Start-Process -WindowStyle
   Hidden`, then `WaitForExit`): the shell has no console, each child opened a window over games.
