@@ -9,7 +9,7 @@ use crate::layout::{RectPx, SurfaceLayout};
 use std::collections::VecDeque;
 
 /// Time between two looks at the z-order, in milliseconds.
-pub const TICK_MS: u32 = 250;
+pub const TICK_MS: u32 = 100;
 /// More raises than this inside [`WINDOW_MS`] make a fight.
 pub const MAX_RAISES: usize = 8;
 /// The span the raises are counted over.
