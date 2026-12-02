@@ -133,19 +133,24 @@ pub(crate) fn on_island_monitor(monitor_known: bool, same: bool) -> bool {
     !monitor_known || same
 }
 
+/// The facts when there is no foreground window to measure: unsure, so on the island's monitor
+/// and covering. Under the fullscreen flag that stays other fullscreen instead of flashing the
+/// island.
+pub(crate) fn unsure_facts(quns: Quns) -> ForegroundFacts {
+    ForegroundFacts {
+        same_monitor: on_island_monitor(false, false),
+        covers: cover::covers_or_unsure(None),
+        quns,
+        ..ForegroundFacts::default()
+    }
+}
+
 /// The facts for `foreground` as seen from the island window.
 pub(crate) fn facts_for(inner: &Inner, foreground: HWND) -> ForegroundFacts {
     let started = Instant::now();
-    let mut facts = ForegroundFacts {
-        quns: quns_now(),
-        ..ForegroundFacts::default()
-    };
-    if foreground.0.is_null() {
-        // No window is unsure: on the island's monitor and covering, so under the fullscreen
-        // flag it stays other fullscreen instead of flashing the island.
-        facts.same_monitor = on_island_monitor(false, false);
-        facts.covers = true;
-    } else {
+    let quns = quns_now();
+    let mut facts = unsure_facts(quns);
+    if !foreground.0.is_null() {
         // SAFETY: both calls accept any handle value; a stale one gives no monitor.
         let (theirs, ours) = unsafe {
             (
@@ -155,7 +160,8 @@ pub(crate) fn facts_for(inner: &Inner, foreground: HWND) -> ForegroundFacts {
         };
         facts.exe = exe_of_window(foreground);
         facts.same_monitor = on_island_monitor(!theirs.is_invalid(), theirs == ours);
-        facts.covers = cover::covers_now(foreground);
+        // A window that cannot be measured is unsure too, and unsure covers.
+        facts.covers = cover::covers_or_unsure(cover::covers_now(foreground));
     }
     facts.report_us = u32::try_from(started.elapsed().as_micros()).unwrap_or(u32::MAX);
     facts
@@ -185,11 +191,13 @@ impl ForegroundHandle {
     }
 
     /// Whether the foreground window covers its whole monitor now (not the desktop, the
-    /// taskbar or Plith): the fullscreen flag at start. `false` when unsure.
+    /// taskbar or Plith): the fullscreen flag at start. `false` when unsure, so a start over a
+    /// window that cannot be read never hides the island on a guess.
     #[must_use]
     pub fn covers_its_monitor(&self) -> bool {
         // SAFETY: the call has no arguments.
-        self.inner.upgrade().is_some() && cover::covers_now(unsafe { GetForegroundWindow() })
+        let foreground = unsafe { GetForegroundWindow() };
+        self.inner.upgrade().is_some() && cover::covers_now(foreground).unwrap_or(false)
     }
 }
 
