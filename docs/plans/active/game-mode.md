@@ -203,7 +203,7 @@ Watch-only; Berke plays, nothing moves the mouse. Console session (`query sessio
 
 - [ ] **Step 1: Failing tests:** `desktop_is_shown`; `other_fullscreen_is_away`;
   `first_game_hints_then_away` (game, `can_hint` -> `Hint(Open)`, `on_hint_timeout` -> `Away`);
-  `every_return_from_the_desktop_hints` (game a -> desktop -> game a -> `Hint(Open)` again);
+  `every_entry_from_a_non_game_hints` (game a -> desktop or other -> game a -> `Hint(Open)` again);
   `game_to_another_game_does_not_hint`; `exclusive_game_never_hints`;
   `no_hint_without_working_summon` (`can_hint: false` -> `Away`);
   `situation_change_cancels_hint` (hint, then desktop -> `Shown`, `wants_hint_timer` false);
@@ -213,7 +213,7 @@ Watch-only; Berke plays, nothing moves the mouse. Console session (`query sessio
   (`"AÇMAK İÇİN CTRL+ALT+N"` fits), `hint_too_long_is_refused`
   (`"AÇMAK İÇİN CTRL+ALT+SHIFT+PAGE DOWN"` does not).
 - [ ] **Step 2: Run** `cargo test -p plith-core presence`; expected FAIL.
-- [ ] **Step 3: Implement.** The hint shows on every entry into a non-exclusive game straight from the desktop (changed 2026-12-02 at the console: on every return from the desktop; the per-run hinted set is gone).
+- [ ] **Step 3: Implement.** The hint shows on every entry into a non-exclusive game from a non-game window, the desktop or another window (changed 2026-12-02 at the console: on every entry into the game from a non-game window; the per-run hinted set is gone). A game after another game gives none.
 - [ ] **Step 4: Run**; expected PASS.
 - [ ] **Step 5: Commit** `feat(core): presence with the game hint`.
 
@@ -334,9 +334,9 @@ Watch-only; Berke plays, nothing moves the mouse. Console session (`query sessio
 
 - [ ] **Step 1: Failing tests** `parse_fullscreen_foreground_quns` and `builtin_game_parses`; run, FAIL; implement; PASS; commit `feat(demo): game mode steps`.
 - [ ] **Step 2: Console run** (`--demo game`, release, `query session` shows console): every
-  hint and summon motion 240 fps, 0 to 1 hitches; log shows the hint on every return to `demo.exe` from the desktop (changed 2026-12-02 at the console: on every return from the desktop).
+  hint and summon motion 240 fps, 0 to 1 hitches; log shows the hint on every entry into `demo.exe` from a non-game window (changed 2026-12-02 at the console).
 - [ ] **Step 3: Berke by hand, in his games:** the island is gone in borderless (no frame, a
-  click at the top reaches the game); the hint shows on every return from the desktop (changed 2026-12-02 at the console: on every return from the desktop) with his summon combination and takes
+  click at the top reaches the game); the hint shows on every entry into the game from a non-game window (changed 2026-12-02 at the console) with his summon combination and takes
   no click; summon opens over the game and collapse leaves; the game key adds and removes with
   the line; Settings > Osd lists and removes; volume keys still show the OSD seal; exclusive
   fullscreen shows only the OSD and no hint.

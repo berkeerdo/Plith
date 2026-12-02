@@ -35,7 +35,7 @@ fn first_game_hints_then_away() {
 }
 
 #[test]
-fn every_return_from_the_desktop_hints() {
+fn every_entry_from_the_desktop_hints() {
     let mut p = Presence::new();
     assert_eq!(
         p.on_situation(&game("a.exe", false), true),
@@ -52,13 +52,34 @@ fn every_return_from_the_desktop_hints() {
 }
 
 #[test]
-fn passing_through_other_fullscreen_does_not_hint_again() {
+fn every_entry_from_another_window_hints() {
     let mut p = Presence::new();
     p.on_situation(&game("a.exe", false), true);
     p.on_hint_timeout();
     p.on_situation(&Situation::OtherFullscreen, true);
-    assert_eq!(p.on_situation(&game("a.exe", false), true), Island::Away);
-    assert_eq!(p.hint_serial(), 1);
+    assert_eq!(
+        p.on_situation(&game("a.exe", false), true),
+        Island::Hint(Hint::Open)
+    );
+    assert_eq!(p.hint_serial(), 2);
+}
+
+#[test]
+fn a_game_straight_from_another_window_hints() {
+    let mut p = Presence::new();
+    p.on_situation(&Situation::OtherFullscreen, true);
+    assert_eq!(
+        p.on_situation(&game("a.exe", false), true),
+        Island::Hint(Hint::Open)
+    );
+}
+
+#[test]
+fn an_exclusive_game_from_another_window_never_hints() {
+    let mut p = Presence::new();
+    p.on_situation(&Situation::OtherFullscreen, true);
+    assert_eq!(p.on_situation(&game("a.exe", true), true), Island::Away);
+    assert_eq!(p.hint_serial(), 0);
 }
 
 #[test]
@@ -262,6 +283,8 @@ fn would_hint_answers_without_changing_anything() {
     );
     p.on_situation(&Situation::Desktop, true);
     assert!(p.would_hint(&game("a.exe", false), true), "every return");
+    p.on_situation(&Situation::OtherFullscreen, true);
+    assert!(p.would_hint(&game("a.exe", false), true), "from other");
 }
 
 #[test]

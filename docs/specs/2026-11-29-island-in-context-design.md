@@ -144,7 +144,7 @@ Berke on the game problem: the island covers the top of the screen and takes cli
 and "oyunlar açıldığı zaman yukarıda yazabilir belki kısayol tuşu ... notchta yazdığını düşün,
 bu şekilde açabilirsin diye". Goal 4 gains one rule: when game mode starts and a summon hotkey
 is bound, the pill shows one short line with the combination ("AÇMAK İÇİN CTRL+ALT+N") for a
-few seconds, then gets out of the way as goal 4 says. On every return to a game from the desktop, by launch or by Alt+Tab back (changed 2026-12-02 at the console: on every return from the desktop), never
+few seconds, then gets out of the way as goal 4 says. On every entry into the game from a non-game window, by launch or by Alt+Tab back (changed 2026-12-02 at the console), never
 while the game has exclusive fullscreen (only the OSD draws there), never when no hotkey is
 bound (then the line would promise nothing). The summon hotkey is the one part A of the parity
 builds shipped, so game mode reuses it instead of adding a second one. Pass-through (goal 2)
