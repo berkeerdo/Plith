@@ -91,6 +91,17 @@ pub fn route_output_text(route: &RouteFacts, default_text: Option<String>) -> Op
     own.or(default_text)
 }
 
+/// Whether the app is routed to an output that is not active (unplugged): Windows then plays it
+/// on the default output, and the picker says why no station is filled.
+#[must_use]
+pub fn route_gone(route: &RouteFacts) -> bool {
+    route.found
+        && route
+            .current
+            .as_deref()
+            .is_some_and(|id| !route.outputs.iter().any(|o| o.id.eq_ignore_ascii_case(id)))
+}
+
 /// The click zone of the route's output: the text and the end station.
 pub(super) fn trigger(y: f64) -> HitTarget {
     HitTarget {
@@ -195,6 +206,14 @@ pub(super) fn pick_body(
     }
     if pick == RoutePick::Failed {
         nodes.push(unchanged_caption(y, lang));
+    } else if route_gone(route) {
+        nodes.push(text(
+            rect(30.0, y + CAPTION_DY - 6.0, CAPTION_W, 12.0),
+            word(Text::RouteGone, lang),
+            TextStyle::Label,
+            Ink::Muted,
+            Align::Start,
+        ));
     }
 }
 

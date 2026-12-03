@@ -14,7 +14,7 @@ use crate::lang::{Lang, Text, text as word};
 use crate::shapes;
 pub use route::{
     CAPTION_W as ROUTE_CAPTION_W, MORE_W as ROUTE_MORE_W, RouteFacts, RoutePick, route_facts,
-    route_output_text, stations_of,
+    route_gone, route_output_text, stations_of,
 };
 use std::time::SystemTime;
 

@@ -50,6 +50,7 @@ pub fn text(t: Text) -> &'static str {
         Text::RouteMore => "MÁS",
         Text::RouteUnchanged => "SALIDA SIN CAMBIOS",
         Text::RouteNoApp => "NO SE ENCUENTRA LA APP",
+        Text::RouteGone => "SALIDA ELEGIDA NO CONECTADA",
         Text::Unused => "Sin usar",
         Text::ShelfDrop => "Arrastra los archivos aquí",
         Text::Brightness => "Brillo",

@@ -151,6 +151,8 @@ pub enum Text {
     RouteUnchanged,
     /// The media output picker caption when the playing app has no audio session.
     RouteNoApp,
+    /// The media output picker caption when the app is routed to an output that is not connected.
+    RouteGone,
     /// A Voicemeeter bus that is not in use. The one mixed-case string: it stands in for a bus name.
     Unused,
     /// The empty shelf's drop caption. Sentence case, not upper case.
@@ -187,7 +189,7 @@ pub enum Text {
 
 impl Text {
     /// Every variant, for exhaustive checks.
-    pub const ALL: [Text; 53] = [
+    pub const ALL: [Text; 54] = [
         Text::LookKarot,
         Text::LookClock,
         Text::LookPlaying,
@@ -225,6 +227,7 @@ impl Text {
         Text::RouteMore,
         Text::RouteUnchanged,
         Text::RouteNoApp,
+        Text::RouteGone,
         Text::Unused,
         Text::ShelfDrop,
         Text::Brightness,

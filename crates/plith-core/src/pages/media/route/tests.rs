@@ -239,3 +239,52 @@ fn the_route_text_names_the_apps_own_output_else_the_default() {
     f.route.current = Some("gone".into());
     assert_eq!(route_output_text(&f.route, None), None);
 }
+
+fn filled_stations(page: &crate::pages::PageBuild) -> usize {
+    page.list
+        .nodes
+        .iter()
+        .filter(|n| {
+            // Only the branch row (below the route row); the route itself has its own stations.
+            matches!(
+                n,
+                Node::Station {
+                    y,
+                    mark: StationMark::Filled,
+                    ..
+                } if *y > 200.0
+            )
+        })
+        .count()
+}
+
+#[test]
+fn route_gone_means_a_routed_output_that_is_not_active() {
+    assert!(route_gone(&facts(2, Some("id9")).route));
+    assert!(!route_gone(&facts(2, None).route));
+    assert!(!route_gone(&facts(2, Some("ID2")).route));
+    let mut f = facts(2, Some("id9"));
+    f.route.found = false;
+    assert!(!route_gone(&f.route));
+}
+
+#[test]
+fn a_gone_route_says_so_and_offers_the_default() {
+    let f = facts(2, Some("id9"));
+    let page = media_page_with(&f, RoutePick::Open, "21:47", Lang::Tr);
+    assert!(texts(&page).contains(&word(Text::RouteGone, Lang::Tr).to_string()));
+    assert_eq!(filled_stations(&page), 0);
+    assert!(actions(&page).contains(&Action::RouteTo(None)));
+    let failed = media_page_with(&f, RoutePick::Failed, "21:47", Lang::Tr);
+    assert!(texts(&failed).contains(&word(Text::RouteUnchanged, Lang::Tr).to_string()));
+    assert!(!texts(&failed).contains(&word(Text::RouteGone, Lang::Tr).to_string()));
+}
+
+#[test]
+fn a_gone_route_names_the_default_output() {
+    let f = facts(2, Some("id9"));
+    assert_eq!(
+        route_output_text(&f.route, Some("A1 \u{b7} DEF".into())).as_deref(),
+        Some("A1 \u{b7} DEF")
+    );
+}

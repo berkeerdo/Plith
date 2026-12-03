@@ -127,6 +127,7 @@ fn route_places(lang: Lang) -> Vec<Place> {
     let caption = Budget::Dip(ROUTE_CAPTION_W);
     vec![
         place("route no app", t(Text::RouteNoApp), label, caption),
+        place("route gone", t(Text::RouteGone), label, caption),
         place("route unchanged", t(Text::RouteUnchanged), label, caption),
         place(
             "route more",

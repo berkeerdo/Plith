@@ -49,6 +49,7 @@ pub fn text(t: Text) -> &'static str {
         Text::RouteMore => "DAHA FAZLA",
         Text::RouteUnchanged => "ÇIKIŞ DEĞİŞMEDİ",
         Text::RouteNoApp => "ÇALAN UYGULAMA BULUNAMADI",
+        Text::RouteGone => "SEÇİLİ ÇIKIŞ BAĞLI DEĞİL",
         Text::Unused => "Kullanılmıyor",
         Text::ShelfDrop => "Dosyaları buraya sürükle",
         Text::Brightness => "Parlaklık",
