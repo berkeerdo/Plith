@@ -1,5 +1,5 @@
 > Status 2026-12-03: I1 and M2 fixed in 5f12ec0 (M2 re-graded Important: two publishes start the
-> height animation twice). M1 and M3 to M12 wait, by Berke's word, for a follow-up.
+> height animation twice). M1 and M3 to M12 wait for a follow-up; Berke decides which.
 
 # Final review: feature/output-picker, 6da3c90..82964eb
 
