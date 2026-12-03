@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-01. Rewritten, not appended; old content goes to `journal/`.
+Updated 2026-12-03. Rewritten, not appended; old content goes to `journal/`.
 
 ## Now
 - R0 to R3, R5, R7 languages, theme switch, settings window, identity r3 and the app icon are
@@ -15,8 +15,7 @@ Updated 2026-12-01. Rewritten, not appended; old content goes to `journal/`.
   Windows or Voicemeeter with invariant rules ("DISPLAY", never "DİSPLAY").
 - Engine: frame latency 2 (ADR 0008), tune `brisk`. R3 direction Ray Paneli (ADR 0007).
 - **Theme worlds done** (ADR 0022, 0023; Gece, Halka, Firn, Kablo, Şerit as data packs),
-  merged `a1621ad` 2026-11-29; details moved to `journal/2026-12.md`.
-- Theme worlds console 2026-11-29 and its open checks: `journal/2026-12.md` (moved from here).
+  merged `a1621ad` 2026-11-29; details, console run and open checks in `journal/2026-12.md`.
 - Open: Berke's word on the matte collapsed Halka pill (`make-halka.ps1` writes dropped files).
 - Şerit tape (`41c8426`) and display and timing (`070601f`, ADR 0026) merged 2026-12-01;
   details and owed checks (a second monitor) in `journal/2026-12.md`.
@@ -37,10 +36,11 @@ Updated 2026-12-01. Rewritten, not appended; old content goes to `journal/`.
   it over unowned, non-transparent windows that touch the monitor top, with a fight brake
   (30 s doubling to 300 s). Berke checked with Muelle: above the bar, shelf drag and the snap
   bar fine. Owed: Magnifier or another higher-band window (brake path) on screen.
-- **Order:** part B picker next. Idea: check for updates at every start too (a running Plith
-  learns of a release up to a day late).
-- Builds and runs from the tool shell start under one hidden console (`Start-Process -WindowStyle
-  Hidden`, then `WaitForExit`): the shell has no console, each child opened a window over games.
+- **Order:** release 0.4.3 with the picker (a separate job), then island in context. Idea: check
+  for updates at every start too (a running Plith learns of a release up to a day late).
+- Builds and runs from the tool shell start with `CreateNoWindow` (`ProcessStartInfo`, no `pwsh
+  -File` wrapper): `Start-Process -WindowStyle Hidden` still opened Windows Terminal windows.
+  Motion runs: minimize Warp first (54% of the GPU spoiled a run on both builds, 2026-12-03).
 - **Parity builds** (ADR 0024): endpoint pinning (with the `config.ini` import), the R4b
   output picker, brightness hotkeys with a step, a summon hotkey. Spec approved 2026-11-29:
   `specs/2026-11-29-parity-builds-design.md` (Voicemeeter bus pin dropped). Part A (pin,
@@ -50,11 +50,12 @@ Updated 2026-12-01. Rewritten, not appended; old content goes to `journal/`.
   row text and fullscreen suppress measured 2026-11-30), taken row text, pin (Step 5).
   Follow-up: the settings card hover preview.
 - 0.4.0 (ADR 0025, 2026-11-30) shipped without the picker; its gates in `journal/2026-12.md`.
-- **Part B (output picker): probe PASS** 2026-11-30 over RDP with sound "On remote PC" (real
-  outputs, Set S_OK, read-back matches): branch `worktree-agent-afd1c836624792461` (`9291a35`
-  plus the record `7d6e9a7`, `quality/2026-11-30-r4b-probe-pass.md`), based on `86ee610`, 60
-  commits behind main on 2026-12-03, not pushed. Plan `plans/active/output-picker.md` (rebase,
-  refused write, gone device, review, console route switch), running.
+- **Part B (output picker) merged** `c016d4d` 2026-12-03 (plan `plans/done/output-picker.md`,
+  2262 tests): a click on the media route opens stations, every write is read back, a refused
+  write turns the route read-only (`ÇIKIŞ DEĞİŞMEDİ`). Console record
+  `quality/2026-12-03-output-picker-console.md`; review and deferred minors
+  `quality/2026-12-03-output-picker-review.md`. Owed: the picker's own resize motion with Warp
+  minimized, the G733 unplug (`SEÇİLİ ÇIKIŞ BAĞLI DEĞİL`). Not in a release yet.
 - **Island in context** (`specs/2026-11-29-island-in-context-design.md`): brief changes, click
   pass-through (new ADR narrowing 0004), film mode, quiet dot (game mode and the hint are done).
 - **Idea (Berke 2026-11-24), not started:** Hidden idle look, hover slides down an info strip.
@@ -68,7 +69,7 @@ Updated 2026-12-01. Rewritten, not appended; old content goes to `journal/`.
 - Still owed on screen, another day: weather on to `OKUMA`; osd Task 9 over a game (`--flyout
   hide`); 20 s ambient on the audio and media page (pages Task 18 Step 3) and the square-top look
   (Task 7a Step 5); audio-clarity Task 8 box; an Explorer restart with the tray icon; the tray
-  icon look. Later: the guarded route write session.
+  icon look.
 - Console how-to: `query session` first; start release `plith.exe`, close it with `WM_CLOSE` to `Plith.Notch`.
 
 ## Open risks

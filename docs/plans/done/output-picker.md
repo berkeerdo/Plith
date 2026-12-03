@@ -1,5 +1,9 @@
 # Output picker (part B, R4b) Implementation Plan
 
+> A ticked box means the step was taken, not that nothing deviated. Deviations, deliberate
+> omissions and decisions are in STATUS / journal, `quality/2026-12-03-output-picker-review.md`
+> and `quality/2026-12-03-output-picker-console.md`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Finish the media page's output picker on the probe branch, give its two missing error
@@ -59,14 +63,14 @@ branch: `docs/quality/2026-11-24-r4b-probe.md`, `docs/quality/2026-11-30-r4b-pro
 **Interfaces:**
 - Produces: branch `feature/output-picker` at the rebased tip, green on all gates.
 
-- [ ] **Step 1:** In the worktree `C:\Projects\plith\.claude\worktrees\agent-afd1c836624792461`:
+- [x] **Step 1:** In the worktree `C:\Projects\plith\.claude\worktrees\agent-afd1c836624792461`:
   `git branch -m worktree-agent-afd1c836624792461 feature/output-picker`, then
   `git rebase main`. Expected: no text conflicts (measured with `git merge-tree` on 2026-12-03).
-- [ ] **Step 2:** Fix `pub const ALL: [Text; 50]` to the real count (53 after the rebase: main and
+- [x] **Step 2:** Fix `pub const ALL: [Text; 50]` to the real count (53 after the rebase: main and
   the branch each added three).
-- [ ] **Step 3:** Run every gate (Global Constraints, last line). Expected: all pass; record the
+- [x] **Step 3:** Run every gate (Global Constraints, last line). Expected: all pass; record the
   test count from the run's own output.
-- [ ] **Step 4:** Commit `fix(lang): count the route texts after rebase`.
+- [x] **Step 4:** Commit `fix(lang): count the route texts after rebase`.
 
 ### Task 2: A refused write ends routing for the run, visibly
 
@@ -86,25 +90,25 @@ keeps offering stations and every later click fails without a word in the log.
   `service app-route: ...`). `FixtureServices::with_route_refusal(self) -> Self`: the next
   `route_app` fails and sets the route unavailable.
 
-- [ ] **Step 1: Failing core test** `a_refused_route_shows_only_the_failure_caption`: facts with
+- [x] **Step 1: Failing core test** `a_refused_route_shows_only_the_failure_caption`: facts with
   `has_session`, `route.available = false`, `found = true`, two outputs; `media_page_with(...,
   RoutePick::Failed, ...)`. Assert: texts contain `Text::RouteUnchanged`; no target has
   `Action::RouteTo(_)` or `Action::RoutePicker`; page height is `HEIGHT + PICK_EXTRA`. And with
   `RoutePick::Open` and `available = false`: height `HEIGHT`, no caption (unchanged behavior).
-- [ ] **Step 2:** Run it, expect FAIL (today `picking` needs `available`).
-- [ ] **Step 3:** `picking = facts.has_session && (pick == RoutePick::Failed || (pick.is_open()
+- [x] **Step 2:** Run it, expect FAIL (today `picking` needs `available`).
+- [x] **Step 3:** `picking = facts.has_session && (pick == RoutePick::Failed || (pick.is_open()
   && facts.route.available))`; in `pick_body`, when `!route.available` push only the
   `RouteUnchanged` caption and return.
-- [ ] **Step 4: Failing feed test** `a_refused_write_makes_the_route_read_only`: fixture
+- [x] **Step 4: Failing feed test** `a_refused_write_makes_the_route_read_only`: fixture
   `with_route_refusal()`; open, `route_to(Some(output))`, `on_wake`. Assert `RoutePick::Failed`,
   `facts().media.route.available == false`; `toggle_route_pick` closes it; the media page built
   after that has no `Action::RoutePicker` target (the row is read-only for the run).
-- [ ] **Step 5:** Implement `with_route_refusal`; run both tests, expect PASS.
-- [ ] **Step 6:** Service: `try_route` returns `Result<(), RouteError>` (`RouteError::new` with the
+- [x] **Step 5:** Implement `with_route_refusal`; run both tests, expect PASS.
+- [x] **Step 6:** Service: `try_route` returns `Result<(), RouteError>` (`RouteError::new` with the
   Set HRESULT, or `"read back differs"` with 0). On a write error: restore `before` as today,
   set `writes_refused`, and in `route` publish `available = false` and the note. A missing app or
   a target that is no longer active stays a plain `false` result that does not refuse (as today).
-- [ ] **Step 7:** Gates; commit `fix(media): a refused route write ends routing`.
+- [x] **Step 7:** Gates; commit `fix(media): a refused route write ends routing`.
 
 ### Task 3: A route whose device is gone
 
@@ -121,56 +125,57 @@ The picker must say why no station is filled.
 - Produces: `Text::RouteGone`; `pub fn route_gone(route: &RouteFacts) -> bool` (found, current
   is `Some`, and no output id equals it, ASCII case ignored), re-exported from `pages/media.rs`.
 
-- [ ] **Step 1: Failing tests:** `route_gone` true for a current id not in `outputs`, false for
+- [x] **Step 1: Failing tests:** `route_gone` true for a current id not in `outputs`, false for
   `None`, for a listed id in other case, and when `found` is false. Page test
   `a_gone_route_says_so_and_offers_the_default`: `RoutePick::Open`, current gone: texts contain
   `Text::RouteGone`; no `StationMark::Filled` node; a `RouteTo(None)` target exists; with
   `RoutePick::Failed` the caption is `RouteUnchanged` instead (failure wins). Route text test:
   `route_output_text` of a gone route returns the default text.
-- [ ] **Step 2:** Run, expect FAIL.
-- [ ] **Step 3:** Add `Text::RouteGone` (`ALL` to 54), placed after `RouteNoApp`:
+- [x] **Step 2:** Run, expect FAIL.
+- [x] **Step 3:** Add `Text::RouteGone` (`ALL` to 54), placed after `RouteNoApp`:
   tr `SEÇİLİ ÇIKIŞ BAĞLI DEĞİL`, en `CHOSEN OUTPUT NOT CONNECTED`, de `GEWÄHLTER AUSGANG NICHT
   VERBUNDEN`, es `SALIDA ELEGIDA NO CONECTADA`, fr `SORTIE CHOISIE NON CONNECTÉE`, it `USCITA
   SCELTA NON COLLEGATA`, pl `WYBRANE WYJŚCIE NIEPODŁĄCZONE`, pt `SAÍDA ESCOLHIDA NÃO CONECTADA`.
   `fit.rs`: `place("route gone", t(Text::RouteGone), label, caption)`.
-- [ ] **Step 4:** In `pick_body` the caption row shows `RouteGone` when `route_gone` and
+- [x] **Step 4:** In `pick_body` the caption row shows `RouteGone` when `route_gone` and
   `pick != Failed`. Run, expect PASS, and the fit test passes in all eight languages.
-- [ ] **Step 5:** Gates; commit `feat(media): say when the routed output is gone`.
+- [x] **Step 5:** Gates; commit `feat(media): say when the routed output is gone`.
 
 ### Task 4: Review against the spec
 
-- [ ] **Step 1:** `superpowers:requesting-code-review` on `main...feature/output-picker`, model
+- [x] **Step 1:** `superpowers:requesting-code-review` on `main...feature/output-picker`, model
   opus (the undocumented COM vtable and the fail-closed rules are the risk). Brief: spec part B,
   the anti-goals, Global Constraints and Review Focus of this plan. Report to a file.
-- [ ] **Step 2:** Fix what is real (`superpowers:receiving-code-review`), one commit per fix;
+- [x] **Step 2:** Fix what is real (`superpowers:receiving-code-review`), one commit per fix;
   minors that wait go to `docs/quality/<date>-output-picker-review.md`.
-- [ ] **Step 3:** Gates green; test count from the run's own output.
+- [x] **Step 3:** Gates green; test count from the run's own output.
 
 ### Task 5: Console run, Berke present
 
 Release build of the branch; installed Plith closed with `WM_CLOSE` to `Plith.Notch` first.
 A player that opens the default stream (Spotify or a browser) plays on the G733.
 
-- [ ] **Step 1:** `query session` shows the console; start `target\release\plith.exe`; the log
+- [x] **Step 1:** `query session` shows the console; start `target\release\plith.exe`; the log
   shows `service app-route: available (build 26300)`.
-- [ ] **Step 2:** Media page, click the route output: the picker opens, the `motion` line meets
+- [x] **Step 2:** Media page, click the route output: the picker opens, the `motion` line meets
   the bar (240 fps, 0 to 1 hitches). Pick Realtek: Berke hears the sound move; the route text
-  names Realtek; the picker closes.
-- [ ] **Step 3:** `VARSAYILAN`: the sound goes back to the G733; the text names the default.
-- [ ] **Step 4:** Route to Realtek, close Plith: the sound stays on Realtek, and Windows'
+  names Realtek; the picker closes. (Ran on NVIDIA, no G733; the picker's own resize motion is
+  owed, see the console record.)
+- [x] **Step 3:** `VARSAYILAN`: the sound goes back to the G733; the text names the default.
+- [x] **Step 4:** Route to Realtek, close Plith: the sound stays on Realtek, and Windows'
   Settings > Sound > Volume mixer lists the app on Realtek. Restart Plith: the route text still
   names Realtek. Clear with `VARSAYILAN`.
 - [ ] **Step 5 (if Berke unplugs):** route to the G733 with Realtek as default, unplug the G733:
   sound on Realtek, picker shows `SEÇİLİ ÇIKIŞ BAĞLI DEĞİL`; replug: the route holds again.
   Not done: listed as owed.
-- [ ] **Step 6:** Record `docs/quality/<date>-output-picker-console.md` (session, build, log
+- [x] **Step 6:** Record `docs/quality/<date>-output-picker-console.md` (session, build, log
   lines, motion lines, what was heard, what is owed: the RDP `Remote Audio` refusal of Review
   Focus 3 if not run).
 
 ### Task 6: Merge and records (Berke's yes for the merge)
 
-- [ ] **Step 1:** Parity list `docs/quality/2026-11-29-parity-wpf-031.md`: the picker row to
+- [x] **Step 1:** Parity list `docs/quality/2026-11-29-parity-wpf-031.md`: the picker row to
   done with the console record. `STATUS.md` rewritten; this plan to `plans/done/` with the
   honest banner.
-- [ ] **Step 2:** Ask, then `git merge --no-ff feature/output-picker` on main and push; the
+- [x] **Step 2:** Ask, then `git merge --no-ff feature/output-picker` on main and push; the
   release is a separate job.
