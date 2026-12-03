@@ -8,6 +8,16 @@ All notable changes to Plith are documented here. Format loosely follows
 > were reconstructed rather than kept as the work happened. The tags are authoritative for what
 > each release actually contains.
 
+## [0.4.3] - 2026-12-03
+
+### Added
+- **Pick the output for the playing app.** A click on the output line of the media page opens
+  your outputs: send the app that is playing (Spotify, a browser) to another output, or back to
+  `VARSAYILAN` to follow the Windows default. Windows keeps the choice after Plith closes and
+  after a restart.
+- When Windows refuses the change, the page says `ÇIKIŞ DEĞİŞMEDİ` and the line stays read-only;
+  when the chosen output is unplugged, it says `SEÇİLİ ÇIKIŞ BAĞLI DEĞİL`.
+
 ## [0.4.2] - 2026-12-03
 
 ### Added
