@@ -123,6 +123,11 @@ pub(super) fn pick_body(
     nodes: &mut Vec<Node>,
     targets: &mut Vec<HitTarget>,
 ) {
+    if !route.available {
+        // A failed write ended routing for the run: no stations to offer, only the result.
+        nodes.push(unchanged_caption(y, lang));
+        return;
+    }
     let row = y + BRANCH_DY;
     let stations = stations_of(route);
     if stations.items.is_empty() {
@@ -189,14 +194,19 @@ pub(super) fn pick_body(
         });
     }
     if pick == RoutePick::Failed {
-        nodes.push(text(
-            rect(30.0, y + CAPTION_DY - 6.0, CAPTION_W, 12.0),
-            word(Text::RouteUnchanged, lang),
-            TextStyle::Label,
-            Ink::Ink,
-            Align::Start,
-        ));
+        nodes.push(unchanged_caption(y, lang));
     }
+}
+
+/// The caption `ÇIKIŞ DEĞİŞMEDİ` on the caption row below the route row at `y`.
+fn unchanged_caption(y: f64, lang: Lang) -> Node {
+    text(
+        rect(30.0, y + CAPTION_DY - 6.0, CAPTION_W, 12.0),
+        word(Text::RouteUnchanged, lang),
+        TextStyle::Label,
+        Ink::Ink,
+        Align::Start,
+    )
 }
 
 #[cfg(test)]

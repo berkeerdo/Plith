@@ -74,6 +74,10 @@ pub struct FixtureServices {
     pending: Changes,
     /// The output the playing app is routed to; `None` follows the default.
     route_current: Option<String>,
+    /// The next route write fails and ends routing for the run (as a refused Windows write).
+    route_refuse: bool,
+    /// Whether routing is still offered.
+    route_available: bool,
     /// A route write result nobody took yet.
     route_result: Option<bool>,
     origin: Instant,
@@ -134,6 +138,8 @@ impl FixtureServices {
             pending: Changes::NONE,
             route_current: None,
             route_result: None,
+            route_refuse: false,
+            route_available: true,
             origin: Instant::now(),
             wake: None,
             calls: None,
@@ -159,6 +165,16 @@ impl FixtureServices {
     pub fn with_calls(self, calls: Rc<RefCell<Calls>>) -> Self {
         Self {
             calls: Some(calls),
+            ..self
+        }
+    }
+
+    /// The next route write fails the way a refused Windows write does: routing ends for the run.
+    #[cfg(test)]
+    #[must_use]
+    pub fn with_route_refusal(self) -> Self {
+        Self {
+            route_refuse: true,
             ..self
         }
     }
@@ -349,7 +365,7 @@ impl Services for FixtureServices {
         let mut media = self.media.clone();
         let output = (!pill.output.is_empty()).then(|| pill.output.clone());
         media.route = RouteFacts {
-            available: true,
+            available: self.route_available,
             found: media.has_session,
             current: self.route_current.clone(),
             outputs: audio
@@ -477,9 +493,12 @@ impl Services for FixtureServices {
     }
 
     fn route_app(&mut self, endpoint_id: Option<String>) {
-        let known = endpoint_id
-            .as_deref()
-            .is_none_or(|id| self.audio.endpoints.iter().any(|e| e.id == id));
+        let refused = std::mem::take(&mut self.route_refuse) || !self.route_available;
+        self.route_available &= !refused;
+        let known = !refused
+            && endpoint_id
+                .as_deref()
+                .is_none_or(|id| self.audio.endpoints.iter().any(|e| e.id == id));
         self.route_result = Some(known);
         if known && self.route_current != endpoint_id {
             self.route_current = endpoint_id;

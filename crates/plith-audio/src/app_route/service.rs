@@ -3,7 +3,8 @@
 //!
 //! Fail closed: the feature is `available` only when the factory activated and answered a read
 //! on this process's own id. Every write is read back; one failed write refuses all later writes
-//! for the run (the page then shows `ÇIKIŞ DEĞİŞMEDİ` on each try, with no retry storm).
+//! for the run and turns the feature unavailable (the page shows `ÇIKIŞ DEĞİŞMEDİ` once, then the
+//! route is read-only; the note names the refused call).
 
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -12,7 +13,7 @@ use std::thread::{self, JoinHandle};
 use plith_core::app_route::matching::Candidate;
 use plith_core::app_route::stations::readback_matches;
 
-use super::{PolicyFactory, RouteSnapshot, pids_of, sessions, windows_build};
+use super::{PolicyFactory, RouteError, RouteSnapshot, pids_of, sessions, windows_build};
 use crate::endpoints::com::{ComGuard, create_enumerator, list_active};
 use crate::waker::{Waker, publish_with};
 
@@ -223,8 +224,10 @@ impl Worker<'_> {
         });
     }
 
+    /// Routes `source` and publishes the result. A write Windows refused ends routing for the
+    /// run: the snapshot turns unavailable and its note (logged by the app) names the failure.
     fn route(&mut self, source: &str, to: Option<&str>) {
-        let done = self.try_route(source, to);
+        let result = self.try_route(source, to);
         let pids = Self::matched(source);
         let current = self.current_of(&pids);
         self.shared.publish(|s| {
@@ -232,17 +235,24 @@ impl Worker<'_> {
             s.found = !pids.is_empty();
             s.current = current;
             s.write_seq += 1;
-            s.write_ok = done;
+            s.write_ok = matches!(result, Ok(true));
+            if let Err(error) = &result {
+                s.available = false;
+                s.note = format!("writes refused: {error}");
+            }
         });
     }
 
     /// The write itself: only an active endpoint, every matched process, a read back for each.
-    fn try_route(&mut self, source: &str, to: Option<&str>) -> bool {
+    /// `Ok(false)` is a write that was not tried (no app, a target no longer active, writes
+    /// already refused); `Err` is a write Windows refused, after which every process got its
+    /// old route back.
+    fn try_route(&mut self, source: &str, to: Option<&str>) -> Result<bool, RouteError> {
         let Some(factory) = self.factory.as_ref().filter(|_| !self.writes_refused) else {
-            return false;
+            return Ok(false);
         };
         let Ok(en) = create_enumerator() else {
-            return false;
+            return Ok(false);
         };
         let target = match to {
             Some(id) => match list_active(&en)
@@ -250,7 +260,7 @@ impl Worker<'_> {
                 .find(|e| e.id.eq_ignore_ascii_case(id))
             {
                 Some(endpoint) => Some(endpoint.id),
-                None => return false,
+                None => return Ok(false),
             },
             None => None,
         };
@@ -260,23 +270,33 @@ impl Worker<'_> {
             .collect();
         let pids = plith_core::app_route::matching::matching_pids(source, &candidates);
         if pids.is_empty() {
-            return false;
+            return Ok(false);
         }
         let before: Vec<(u32, Option<String>)> = pids
             .iter()
             .map(|pid| (*pid, factory.get(*pid).ok().flatten()))
             .collect();
-        let took = pids.iter().all(|pid| {
-            let wrote = factory.set(*pid, target.as_deref()).is_ok();
-            let read = factory.get(*pid).ok();
-            wrote && read.is_some_and(|r| readback_matches(target.as_deref(), r.as_deref()))
-        });
-        if !took {
+        let written = pids
+            .iter()
+            .try_for_each(|pid| write_one(factory, *pid, target.as_deref()));
+        if let Err(error) = written {
             self.writes_refused = true;
             for (pid, route) in before {
                 let _ = factory.set(pid, route.as_deref());
             }
+            return Err(error);
         }
-        took
+        Ok(true)
+    }
+}
+
+/// Sets the route of `pid` and reads it back.
+fn write_one(factory: &PolicyFactory, pid: u32, target: Option<&str>) -> Result<(), RouteError> {
+    factory.set(pid, target)?;
+    let read = factory.get(pid)?;
+    if readback_matches(target, read.as_deref()) {
+        Ok(())
+    } else {
+        Err(RouteError::new("read back differs", 0))
     }
 }

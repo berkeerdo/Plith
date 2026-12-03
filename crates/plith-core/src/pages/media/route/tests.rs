@@ -136,6 +136,23 @@ fn a_failed_route_shows_the_caption_and_keeps_the_stations() {
 }
 
 #[test]
+fn a_refused_route_shows_only_the_failure_caption() {
+    let mut f = facts(2, None);
+    f.route.available = false;
+    let page = media_page_with(&f, RoutePick::Failed, "21:47", Lang::Tr);
+    assert!(texts(&page).contains(&word(Text::RouteUnchanged, Lang::Tr).to_string()));
+    assert!(
+        !actions(&page)
+            .iter()
+            .any(|a| matches!(a, Action::RouteTo(_) | Action::RoutePicker))
+    );
+    assert_eq!(page.list.size.1, 232.0 + PICK_EXTRA);
+    let open = media_page_with(&f, RoutePick::Open, "21:47", Lang::Tr);
+    assert_eq!(open.list.size.1, 232.0);
+    assert!(!texts(&open).contains(&word(Text::RouteUnchanged, Lang::Tr).to_string()));
+}
+
+#[test]
 fn no_audio_session_shows_only_the_no_app_caption() {
     let mut f = facts(2, None);
     f.route.found = false;

@@ -113,11 +113,13 @@ pub fn media_page(facts: &MediaFacts, clock: &str, lang: Lang) -> PageBuild {
 }
 
 /// The media page with the output picker in state `pick`. The picker only exists on a page with
-/// a session whose routing is available; elsewhere `pick` is ignored.
+/// a session whose routing is available, or after a write that ended routing for the run (then
+/// only the failure caption shows); elsewhere `pick` is ignored.
 #[must_use]
 pub fn media_page_with(facts: &MediaFacts, pick: RoutePick, clock: &str, lang: Lang) -> PageBuild {
     let (mut nodes, mut targets) = tabbar(Some(PageId::Media), clock, lang);
-    let picking = pick.is_open() && facts.has_session && facts.route.available;
+    let picking = facts.has_session
+        && (pick == RoutePick::Failed || (pick.is_open() && facts.route.available));
     let height = if facts.has_session {
         session_body(
             facts,

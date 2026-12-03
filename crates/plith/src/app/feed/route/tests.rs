@@ -3,6 +3,7 @@ use crate::app::feed::{Clock, Stamp, Timers};
 use crate::services::fixture::FixtureServices;
 use plith_core::lang::Lang;
 use plith_core::launch::Fixture;
+use plith_core::pages::Action;
 use plith_core::pages::audio::PickMode;
 use plith_core::scene::Scene;
 use std::sync::Arc;
@@ -101,4 +102,27 @@ fn ending_any_pick_closes_the_picker() {
     feed.toggle_route_pick(&mailbox);
     feed.set_pick(PickMode::None, &mailbox);
     assert_eq!(feed.route_pick(), RoutePick::Closed);
+}
+
+#[test]
+fn a_refused_write_makes_the_route_read_only() {
+    let mailbox = SceneMailbox::new(Scene::default(), Arc::default());
+    let services = FixtureServices::new(Fixture::Bare).with_route_refusal();
+    let mut feed = Feed::new(
+        Box::new(services),
+        Box::new(NoTimers),
+        clock(),
+        Lang::Tr,
+        &mailbox,
+    );
+    let target = a_known_output(&feed);
+    feed.toggle_route_pick(&mailbox);
+    feed.route_to(Some(target), &mailbox);
+    feed.on_wake(&mailbox);
+    assert_eq!(feed.route_pick(), RoutePick::Failed);
+    assert!(!feed.facts().media.route.available);
+    feed.toggle_route_pick(&mailbox);
+    assert_eq!(feed.route_pick(), RoutePick::Closed);
+    let media = &feed.targets()[PageId::Media.index()];
+    assert!(!media.iter().any(|t| t.action == Action::RoutePicker));
 }
