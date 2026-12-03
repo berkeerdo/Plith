@@ -19,10 +19,10 @@ Updated 2026-12-03. Rewritten, not appended; old content goes to `journal/`.
 - Open: Berke's word on the matte collapsed Halka pill (`make-halka.ps1` writes dropped files).
 - Şerit tape (`41c8426`) and display and timing (`070601f`, ADR 0026) merged 2026-12-01;
   details and owed checks (a second monitor) in `journal/2026-12.md`.
-- **0.4.2 published** 2026-12-03 (`282c1fa`, tag `v0.4.2`, release Latest, signed setup, CI
-  green): game mode, hotkey hint, game list, island at the monitor top. 0.4.1 (2026-12-01)
-  carried Şerit plus display and timing. In-app update 0.4.0 to 0.4.2 measured here, 6 s from
-  install to the new island (`quality/2026-12-03-in-app-update.md`); this PC runs 0.4.2.
+- **0.4.3 published** 2026-12-03 (`c636fc7`, tag `v0.4.3`, Latest, signed setup, CI green): the
+  output picker, its two console checks still owed (Berke's call). In-app update 0.4.2 to 0.4.3
+  measured 2026-12-04: 5.9 s to the new island, installed hash equals the build, both exes
+  `Valid` (`quality/2026-12-03-in-app-update.md`); this PC runs 0.4.3. Older: `journal/2026-12.md`.
 - **Game mode merged** `66bdf90` (2026-12-02, plan `plans/done/game-mode.md`, ADR 0027): in a
   game the island hides, clicks never open it, Ctrl+Alt+N summons it (refused in exclusive),
   the hint "AÇMAK İÇİN <keys>" shows for 3 s on every entry into a game and lets clicks through;
@@ -36,8 +36,8 @@ Updated 2026-12-03. Rewritten, not appended; old content goes to `journal/`.
   it over unowned, non-transparent windows that touch the monitor top, with a fight brake
   (30 s doubling to 300 s). Berke checked with Muelle: above the bar, shelf drag and the snap
   bar fine. Owed: Magnifier or another higher-band window (brake path) on screen.
-- **Order:** release 0.4.3 with the picker (a separate job), then island in context. Idea: check
-  for updates at every start too (a running Plith learns of a release up to a day late).
+- **Next:** island in context. Idea: check for updates at every start too (a running Plith
+  learns of a release up to a day late; both updates so far were started by hand).
 - Builds and runs from the tool shell start with `CreateNoWindow` (`ProcessStartInfo`, no `pwsh
   -File` wrapper): `Start-Process -WindowStyle Hidden` still opened Windows Terminal windows.
   Motion runs: minimize Warp first (54% of the GPU spoiled a run on both builds, 2026-12-03).
@@ -55,7 +55,7 @@ Updated 2026-12-03. Rewritten, not appended; old content goes to `journal/`.
   write turns the route read-only (`ÇIKIŞ DEĞİŞMEDİ`). Console record
   `quality/2026-12-03-output-picker-console.md`; review and deferred minors
   `quality/2026-12-03-output-picker-review.md`. Owed: the picker's own resize motion with Warp
-  minimized, the G733 unplug (`SEÇİLİ ÇIKIŞ BAĞLI DEĞİL`). Not in a release yet.
+  minimized, the G733 unplug (`SEÇİLİ ÇIKIŞ BAĞLI DEĞİL`). Shipped in 0.4.3.
 - **Island in context** (`specs/2026-11-29-island-in-context-design.md`): brief changes, click
   pass-through (new ADR narrowing 0004), film mode, quiet dot (game mode and the hint are done).
 - **Idea (Berke 2026-11-24), not started:** Hidden idle look, hover slides down an info strip.
