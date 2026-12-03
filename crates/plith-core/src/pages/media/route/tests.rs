@@ -152,6 +152,45 @@ fn a_refused_route_shows_only_the_failure_caption() {
     assert!(!texts(&open).contains(&word(Text::RouteUnchanged, Lang::Tr).to_string()));
 }
 
+fn top_of(page: &crate::pages::PageBuild, wanted: &str) -> Option<f64> {
+    page.list.nodes.iter().find_map(|n| match n {
+        Node::Text { rect, text, .. } if &**text == wanted => Some(rect.y),
+        _ => None,
+    })
+}
+
+#[test]
+fn a_refused_route_puts_its_caption_on_the_first_row() {
+    let mut refused = facts(2, None);
+    refused.route.available = false;
+    let failed = media_page_with(&refused, RoutePick::Failed, "21:47", Lang::Tr);
+    let mut no_app = facts(2, None);
+    no_app.route.found = false;
+    let empty = media_page_with(&no_app, RoutePick::Open, "21:47", Lang::Tr);
+    let unchanged = top_of(&failed, word(Text::RouteUnchanged, Lang::Tr));
+    assert!(unchanged.is_some());
+    assert_eq!(unchanged, top_of(&empty, word(Text::RouteNoApp, Lang::Tr)));
+}
+
+#[test]
+fn station_names_sit_under_the_branch_line() {
+    let page = media_page_with(&facts(2, None), RoutePick::Failed, "21:47", Lang::Tr);
+    let row = page
+        .list
+        .nodes
+        .iter()
+        .find_map(|n| match n {
+            Node::Station { y, .. } if *y > 200.0 => Some(*y),
+            _ => None,
+        })
+        .expect("a station on the branch");
+    let name = top_of(&page, "A2 \u{b7} DEV").expect("a station name");
+    assert!(name >= row + 4.0, "name top {name} on the line at {row}");
+    let caption = top_of(&page, word(Text::RouteUnchanged, Lang::Tr)).expect("caption");
+    assert!(caption >= name + 12.0, "caption {caption} over the names at {name}");
+    assert!(caption + 12.0 <= page.list.size.1, "caption below the page");
+}
+
 #[test]
 fn no_audio_session_shows_only_the_no_app_caption() {
     let mut f = facts(2, None);

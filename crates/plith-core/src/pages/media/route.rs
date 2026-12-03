@@ -42,12 +42,15 @@ impl RoutePick {
     }
 }
 
-/// Extra page height while picking: the branch row and the caption row.
-pub(super) const PICK_EXTRA: f64 = 36.0;
+/// Extra page height while picking: the branch row, its names and the caption row.
+pub(super) const PICK_EXTRA: f64 = 48.0;
 /// Branch row offset below the route row.
 const BRANCH_DY: f64 = 26.0;
+/// Top of the station names below the branch line (a metro map: the line runs free, every name
+/// hangs under its station).
+const NAME_DY: f64 = 7.0;
 /// Caption row offset below the route row.
-const CAPTION_DY: f64 = 50.0;
+const CAPTION_DY: f64 = 62.0;
 /// Where the branch leaves the route (mock x 300).
 const BRANCH_FROM_X: f64 = 300.0;
 /// Width of one cell on the branch row and the x where the row starts.
@@ -135,8 +138,9 @@ pub(super) fn pick_body(
     targets: &mut Vec<HitTarget>,
 ) {
     if !route.available {
-        // A failed write ended routing for the run: no stations to offer, only the result.
-        nodes.push(unchanged_caption(y, lang));
+        // A failed write ended routing for the run: no stations to offer, so the result takes
+        // their row.
+        nodes.push(unchanged_caption(y + BRANCH_DY, lang));
         return;
     }
     let row = y + BRANCH_DY;
@@ -175,7 +179,7 @@ pub(super) fn pick_body(
             Target::Output(output) => output.label.as_str(),
         };
         nodes.push(text(
-            rect(cell(i) + 18.0, row - 6.0, CELL_W - 22.0, 12.0),
+            rect(cell(i), row + NAME_DY, CELL_W - 10.0, 12.0),
             label,
             TextStyle::Label,
             text_ink,
@@ -186,26 +190,26 @@ pub(super) fn pick_body(
             Target::Output(output) => Some(output.id.clone()),
         };
         targets.push(HitTarget {
-            rect: rect(cell(i), row - 10.0, CELL_W, 20.0),
+            rect: rect(cell(i), row - 10.0, CELL_W, 30.0),
             action: Action::RouteTo(to),
         });
     }
     if stations.more {
         let i = stations.items.len();
         nodes.push(text(
-            rect(cell(i) + 6.0, row - 6.0, MORE_W, 12.0),
+            rect(cell(i), row + NAME_DY, MORE_W, 12.0),
             word(Text::RouteMore, lang),
             TextStyle::Label,
             Ink::Muted,
             Align::Start,
         ));
         targets.push(HitTarget {
-            rect: rect(cell(i), row - 10.0, CELL_W, 20.0),
+            rect: rect(cell(i), row - 10.0, CELL_W, 30.0),
             action: Action::OpenMixerSettings,
         });
     }
     if pick == RoutePick::Failed {
-        nodes.push(unchanged_caption(y, lang));
+        nodes.push(unchanged_caption(y + CAPTION_DY, lang));
     } else if route_gone(route) {
         nodes.push(text(
             rect(30.0, y + CAPTION_DY - 6.0, CAPTION_W, 12.0),
@@ -217,10 +221,10 @@ pub(super) fn pick_body(
     }
 }
 
-/// The caption `ÇIKIŞ DEĞİŞMEDİ` on the caption row below the route row at `y`.
-fn unchanged_caption(y: f64, lang: Lang) -> Node {
+/// The caption `ÇIKIŞ DEĞİŞMEDİ` centred on the row at `row`.
+fn unchanged_caption(row: f64, lang: Lang) -> Node {
     text(
-        rect(30.0, y + CAPTION_DY - 6.0, CAPTION_W, 12.0),
+        rect(30.0, row - 6.0, CAPTION_W, 12.0),
         word(Text::RouteUnchanged, lang),
         TextStyle::Label,
         Ink::Ink,
