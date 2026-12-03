@@ -1,4 +1,5 @@
 use super::*;
+use plith_audio::app_route::RouteSnapshot;
 use plith_audio::endpoints::{AttachedState, Endpoint};
 use plith_audio::voicemeeter::{Rail, VmKind};
 use plith_core::pages::audio::DeviceKind;
@@ -217,6 +218,7 @@ fn facts_compose_the_pages_and_the_pill() {
         mic: None,
         media: playing(),
         brightness: Vec::new(),
+        route: RouteSnapshot::default(),
     };
     let facts = facts(&readings);
     assert_eq!(facts.pill.output, "Logitech G733");
@@ -239,4 +241,52 @@ fn facts_compose_the_pages_and_the_pill() {
         ..quiet
     };
     assert_eq!(super::facts(&mixing).pill.state, PillState::Live);
+}
+
+#[test]
+fn the_route_names_the_apps_own_output_and_lists_the_endpoints() {
+    let endpoints = endpoints();
+    let own = endpoints.active[1].id.clone();
+    let readings = Readings {
+        vm: None,
+        endpoints,
+        mic: None,
+        media: playing(),
+        brightness: Vec::new(),
+        route: RouteSnapshot {
+            available: true,
+            source_id: "Spotify.exe".to_string(),
+            found: true,
+            current: Some(own.clone()),
+            ..RouteSnapshot::default()
+        },
+    };
+    let media = super::facts(&readings).media;
+    assert!(media.route.available && media.route.found);
+    assert_eq!(media.route.current.as_deref(), Some(own.as_str()));
+    assert_eq!(media.route.outputs.len(), 2);
+    assert_ne!(media.output.as_deref(), Some("Logitech G733"));
+    assert_eq!(
+        media.output.as_deref(),
+        Some(media.route.outputs[1].label.as_str())
+    );
+}
+
+#[test]
+fn a_reading_for_another_app_leaves_the_default_route_text() {
+    let readings = Readings {
+        endpoints: endpoints(),
+        media: playing(),
+        route: RouteSnapshot {
+            available: true,
+            source_id: "Other.exe".to_string(),
+            found: true,
+            current: Some("x".to_string()),
+            ..RouteSnapshot::default()
+        },
+        ..Readings::default()
+    };
+    let media = super::facts(&readings).media;
+    assert!(!media.route.found);
+    assert_eq!(media.output.as_deref(), Some("Logitech G733"));
 }

@@ -2,12 +2,13 @@
 //! and its levels come from a deterministic generator.
 
 use super::{Changes, Facts, LevelSource, Levels, Services};
+use plith_core::app_route::stations::Output;
 use plith_core::draw::{ArtPixels, SeekTimeline};
 use plith_core::launch::Fixture;
 use plith_core::pages::audio::{AudioFacts, MicFacts};
 use plith_core::pages::derive;
 use plith_core::pages::fixtures;
-use plith_core::pages::media::MediaFacts;
+use plith_core::pages::media::{MediaFacts, RouteFacts, route_output_text};
 use plith_core::pages::system::{self, SystemFacts};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -71,6 +72,14 @@ pub struct FixtureServices {
     brightness: Option<(String, u8)>,
     art: Arc<ArtPixels>,
     pending: Changes,
+    /// The output the playing app is routed to; `None` follows the default.
+    route_current: Option<String>,
+    /// The next route write fails and ends routing for the run (as a refused Windows write).
+    route_refuse: bool,
+    /// Whether routing is still offered.
+    route_available: bool,
+    /// A route write result nobody took yet.
+    route_result: Option<bool>,
     origin: Instant,
     wake: Option<Box<dyn Fn()>>,
     calls: Option<Rc<RefCell<Calls>>>,
@@ -85,6 +94,8 @@ pub struct Calls {
     pub brightness: Vec<u8>,
     /// When set, `set_brightness` records the call but does not apply it (a slow readback).
     pub hold: bool,
+    /// How often the route was asked again.
+    pub route_refreshes: usize,
 }
 
 impl FixtureServices {
@@ -127,6 +138,10 @@ impl FixtureServices {
             brightness,
             art,
             pending: Changes::NONE,
+            route_current: None,
+            route_result: None,
+            route_refuse: false,
+            route_available: true,
             origin: Instant::now(),
             wake: None,
             calls: None,
@@ -152,6 +167,16 @@ impl FixtureServices {
     pub fn with_calls(self, calls: Rc<RefCell<Calls>>) -> Self {
         Self {
             calls: Some(calls),
+            ..self
+        }
+    }
+
+    /// The next route write fails the way a refused Windows write does: routing ends for the run.
+    #[cfg(test)]
+    #[must_use]
+    pub fn with_route_refusal(self) -> Self {
+        Self {
+            route_refuse: true,
             ..self
         }
     }
@@ -340,7 +365,21 @@ impl Services for FixtureServices {
         }
         let pill = derive::pill_facts(&audio, self.media.playing);
         let mut media = self.media.clone();
-        media.output = (!pill.output.is_empty()).then(|| pill.output.clone());
+        let output = (!pill.output.is_empty()).then(|| pill.output.clone());
+        media.route = RouteFacts {
+            available: self.route_available,
+            found: media.has_session,
+            current: self.route_current.clone(),
+            outputs: audio
+                .endpoints
+                .iter()
+                .map(|e| Output {
+                    id: e.id.clone(),
+                    label: e.name.clone(),
+                })
+                .collect(),
+        };
+        media.output = route_output_text(&media.route, output);
         let system = SystemFacts {
             brightness: self.brightness.clone(),
             mic: self.audio.mic.as_ref().map(|m| system::MicFacts {
@@ -404,6 +443,12 @@ impl Services for FixtureServices {
         }
     }
 
+    fn refresh_route(&mut self) {
+        if let Some(calls) = &self.calls {
+            calls.borrow_mut().route_refreshes += 1;
+        }
+    }
+
     fn set_output_pin(&mut self, id: Option<String>) {
         if let Some(calls) = &self.calls {
             calls.borrow_mut().pins.push(id);
@@ -453,6 +498,24 @@ impl Services for FixtureServices {
             position_s: position.as_secs_f64().min(timeline.duration_s),
             ..timeline
         });
+    }
+
+    fn route_app(&mut self, endpoint_id: Option<String>) {
+        let refused = std::mem::take(&mut self.route_refuse) || !self.route_available;
+        self.route_available &= !refused;
+        let known = !refused
+            && endpoint_id
+                .as_deref()
+                .is_none_or(|id| self.audio.endpoints.iter().any(|e| e.id == id));
+        self.route_result = Some(known);
+        if known && self.route_current != endpoint_id {
+            self.route_current = endpoint_id;
+        }
+        self.mark(Changes::MEDIA);
+    }
+
+    fn take_route_result(&mut self) -> Option<bool> {
+        self.route_result.take()
     }
 
     fn stop(&mut self) {

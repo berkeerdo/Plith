@@ -12,6 +12,10 @@ use crate::draw::{
 };
 use crate::lang::{Lang, Text, text as word};
 use crate::shapes;
+pub use route::{
+    CAPTION_W as ROUTE_CAPTION_W, MORE_W as ROUTE_MORE_W, RouteFacts, RoutePick, route_facts,
+    route_gone, route_output_text, stations_of,
+};
 use std::time::SystemTime;
 
 /// Everything the media page needs to know.
@@ -40,6 +44,8 @@ pub struct MediaFacts {
     pub timeline: Option<SeekTimeline>,
     /// The output route text after the arrow (for example `A1 · G733`).
     pub output: Option<String>,
+    /// The playing app's output route and the outputs it can move to.
+    pub route: RouteFacts,
 }
 
 /// The ruler rectangle, used for the seek hit area and the seek fraction.
@@ -103,10 +109,30 @@ fn whole_secs(s: f64) -> u64 {
 /// The media page nodes, hit targets and island shape.
 #[must_use]
 pub fn media_page(facts: &MediaFacts, clock: &str, lang: Lang) -> PageBuild {
+    media_page_with(facts, RoutePick::Closed, clock, lang)
+}
+
+/// The media page with the output picker in state `pick`. The picker only exists on a page with
+/// a session whose routing is available, or after a write that ended routing for the run (then
+/// only the failure caption shows); elsewhere `pick` is ignored.
+#[must_use]
+pub fn media_page_with(facts: &MediaFacts, pick: RoutePick, clock: &str, lang: Lang) -> PageBuild {
     let (mut nodes, mut targets) = tabbar(Some(PageId::Media), clock, lang);
+    let picking = facts.has_session
+        && (pick == RoutePick::Failed || (pick.is_open() && facts.route.available));
     let height = if facts.has_session {
-        session_body(facts, &mut nodes, &mut targets);
-        HEIGHT
+        session_body(
+            facts,
+            picking.then_some(pick),
+            lang,
+            &mut nodes,
+            &mut targets,
+        );
+        if picking {
+            HEIGHT + route::PICK_EXTRA
+        } else {
+            HEIGHT
+        }
     } else {
         empty_body(facts, lang, &mut nodes);
         HEIGHT_EMPTY
@@ -179,7 +205,13 @@ fn empty_body(facts: &MediaFacts, lang: Lang, nodes: &mut Vec<Node>) {
     }
 }
 
-fn session_body(facts: &MediaFacts, nodes: &mut Vec<Node>, targets: &mut Vec<HitTarget>) {
+fn session_body(
+    facts: &MediaFacts,
+    pick: Option<RoutePick>,
+    lang: Lang,
+    nodes: &mut Vec<Node>,
+    targets: &mut Vec<HitTarget>,
+) {
     let art = rect(30.0, 62.0, 96.0, 96.0);
     nodes.push(match facts.art {
         Some(art_id) => Node::Image {
@@ -228,6 +260,12 @@ fn session_body(facts: &MediaFacts, nodes: &mut Vec<Node>, targets: &mut Vec<Hit
             output,
             facts.playing,
         );
+        if facts.route.available {
+            targets.push(route::trigger(ROUTE_Y));
+        }
+        if let Some(pick) = pick {
+            route::pick_body(&facts.route, pick, ROUTE_Y, lang, nodes, targets);
+        }
     }
 }
 
@@ -365,6 +403,8 @@ fn transport(facts: &MediaFacts, nodes: &mut Vec<Node>, targets: &mut Vec<HitTar
         add(cx + 34.0, 20.0, Action::Next);
     }
 }
+
+mod route;
 
 #[cfg(test)]
 mod tests;

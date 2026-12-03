@@ -13,6 +13,7 @@ use crate::pages::audio::{
     CUT_LABEL_W, DeviceKind, OUTPUT_NAME_W, SOURCE_NAME_W, VALUE_CHAR_W, VALUE_SLACK,
 };
 use crate::pages::idle_pill::{GLYPH_ROOM, TURN_W, sound_words};
+use crate::pages::media::{ROUTE_CAPTION_W, ROUTE_MORE_W};
 use crate::pages::system::{CUT_FROM, CUT_TO, LABEL_W, RIGHT, VALUE_W as VALUE_BOX_W, X0};
 use crate::pages::tabbar::LABEL_W as TAB_W;
 use crate::pages::welcome::{LINE_W, RUN_LABEL_W};
@@ -113,9 +114,28 @@ pub fn places(lang: Lang) -> Vec<Place> {
     out.extend(pill_places(lang));
     out.extend(welcome_places(lang));
     out.extend(shelf_places(lang));
+    out.extend(route_places(lang));
     out.extend(sheet::fit::places(lang));
     out.extend(setup::fit::places(lang));
     out
+}
+
+/// The media output picker's own copy: the caption row words and the last word of the branch.
+fn route_places(lang: Lang) -> Vec<Place> {
+    let label = TextStyle::Label;
+    let t = |id| text(id, lang);
+    let caption = Budget::Dip(ROUTE_CAPTION_W);
+    vec![
+        place("route no app", t(Text::RouteNoApp), label, caption),
+        place("route gone", t(Text::RouteGone), label, caption),
+        place("route unchanged", t(Text::RouteUnchanged), label, caption),
+        place(
+            "route more",
+            t(Text::RouteMore),
+            label,
+            Budget::Dip(ROUTE_MORE_W),
+        ),
+    ]
 }
 
 /// The shelf's own copy: the slot word, the undo word and the footer line.

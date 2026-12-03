@@ -6,12 +6,13 @@ use crate::services::{Facts, Readings};
 use plith_audio::endpoints::EndpointState;
 use plith_audio::microphone::MicSnapshot;
 use plith_audio::voicemeeter::{ChannelSnapshot, VmSnapshot};
+use plith_core::app_route::stations::Output;
 use plith_core::draw::{ArtId, ArtPixels, SeekTimeline};
 use plith_core::pages::audio::{
     AudioFacts, ChannelFacts, EndpointFacts, MicFacts, VmFacts, device_kind,
 };
 use plith_core::pages::derive;
-use plith_core::pages::media::MediaFacts;
+use plith_core::pages::media::{MediaFacts, route_facts, route_output_text};
 use plith_core::pages::system::{self, SystemFacts};
 use plith_media::MediaSnapshot;
 use plith_system::DeviceLevel;
@@ -95,6 +96,7 @@ pub fn media_facts(media: &MediaSnapshot, output: Option<String>) -> MediaFacts 
         can_prev: media.can_prev,
         timeline,
         output,
+        ..MediaFacts::default()
     }
 }
 
@@ -142,8 +144,27 @@ pub fn facts(readings: &Readings) -> Facts {
         readings.mic.as_ref(),
         audio.vm.as_ref(),
     );
+    let route = route_facts(
+        readings.route.available,
+        (
+            &readings.route.source_id,
+            readings.route.found,
+            readings.route.current.as_deref(),
+        ),
+        &readings.media.source_id,
+        audio
+            .endpoints
+            .iter()
+            .map(|e| Output {
+                id: e.id.clone(),
+                label: e.name.clone(),
+            })
+            .collect(),
+    );
+    let mut media = media_facts(&readings.media, route_output_text(&route, output));
+    media.route = route;
     Facts {
-        media: media_facts(&readings.media, output),
+        media,
         art: art_pixels(&readings.media),
         audio,
         system,

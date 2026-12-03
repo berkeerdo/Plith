@@ -116,6 +116,12 @@ pub enum Action {
     PickOutput(usize),
     /// Leave pick mode without setting a route.
     CancelPick,
+    /// Open the media output picker, or close it when it is open (a click on the route).
+    RoutePicker,
+    /// Route the playing app to this endpoint id; `None` follows the Windows default.
+    RouteTo(Option<String>),
+    /// Open the Windows volume mixer (the picker's last word).
+    OpenMixerSettings,
     /// Make the Windows endpoint with this id the default output.
     SetDefaultEndpoint(String),
     /// Set the volume of the default output to this percentage (0 to 100).

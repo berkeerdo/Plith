@@ -7,7 +7,7 @@ use plith_core::geometry::IslandShape;
 use plith_core::lang::Lang;
 use plith_core::pages::audio::{PickMode, audio_page_reserved, audio_view};
 use plith_core::pages::idle_pill::{IdleFacts, idle_pill};
-use plith_core::pages::media::media_page;
+use plith_core::pages::media::{RoutePick, media_page_with};
 use plith_core::pages::pill::pill;
 use plith_core::pages::quick::{QuickFacts, quick_page};
 use plith_core::pages::reserve::clear;
@@ -26,6 +26,8 @@ pub struct Inputs<'a> {
     pub facts: &'a Facts,
     /// The audio page's pick mode.
     pub pick: PickMode,
+    /// The media page's output picker.
+    pub route_pick: RoutePick,
     /// The tab bar clock, `HH:MM`.
     pub clock: &'a str,
     /// The welcome view's facts; `None` builds the placeholder (set by the app wiring).
@@ -129,7 +131,9 @@ fn build_unreserved(page: PageId, inputs: &Inputs) -> PageBuild {
             let view = audio_view(&facts.audio, inputs.pick, inputs.lang);
             audio_page_reserved(&view, inputs.clock, inputs.lang, inputs.reserve_bottom)
         }
-        PageId::Media => media_page(&facts.media, inputs.clock, inputs.lang),
+        PageId::Media => {
+            media_page_with(&facts.media, inputs.route_pick, inputs.clock, inputs.lang)
+        }
         PageId::Shelf => shelf_page_with(&inputs.shelf, inputs.clock, inputs.lang),
         PageId::System => system_page(&facts.system, inputs.clock, inputs.lang),
         PageId::Welcome => inputs.welcome.map_or_else(

@@ -145,6 +145,14 @@ pub enum Text {
     FooterPicking,
     /// The audio footer of the outputs view.
     FooterOutputs,
+    /// The last word of the media output picker: more outputs than fit, opens the Windows mixer.
+    RouteMore,
+    /// The media output picker caption after a route that did not take.
+    RouteUnchanged,
+    /// The media output picker caption when the playing app has no audio session.
+    RouteNoApp,
+    /// The media output picker caption when the app is routed to an output that is not connected.
+    RouteGone,
     /// A Voicemeeter bus that is not in use. The one mixed-case string: it stands in for a bus name.
     Unused,
     /// The empty shelf's drop caption. Sentence case, not upper case.
@@ -181,7 +189,7 @@ pub enum Text {
 
 impl Text {
     /// Every variant, for exhaustive checks.
-    pub const ALL: [Text; 50] = [
+    pub const ALL: [Text; 54] = [
         Text::LookKarot,
         Text::LookClock,
         Text::LookPlaying,
@@ -216,6 +224,10 @@ impl Text {
         Text::FooterNormal,
         Text::FooterPicking,
         Text::FooterOutputs,
+        Text::RouteMore,
+        Text::RouteUnchanged,
+        Text::RouteNoApp,
+        Text::RouteGone,
         Text::Unused,
         Text::ShelfDrop,
         Text::Brightness,

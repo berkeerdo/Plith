@@ -23,6 +23,7 @@ dependencies = [
 name = "plith-audio"
 version = "0.4.2"
 dependencies = [
+ "plith-core",
  "windows",
  "windows-core",
 ]

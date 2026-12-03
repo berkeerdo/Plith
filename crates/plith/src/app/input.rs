@@ -8,6 +8,7 @@ use plith_core::hotkey::HotkeyId;
 use plith_core::input::{ClickResult, route_click, toggle_pick};
 use plith_core::page::PageLayers;
 use plith_core::pages::audio::PickMode;
+use plith_core::pages::media::RoutePick;
 use plith_core::pages::{Action, HitTarget, PAGE_COUNT, PageId};
 use plith_core::scene::{Scene, SceneMailbox};
 use plith_core::settings::change::SettingChange;
@@ -75,7 +76,16 @@ impl App {
             page: page.map_or(scene.page, PageId::index),
             ..scene
         });
+        self.page_shown();
         self.scene_changed();
+    }
+
+    /// Tells the feed which page the island shows now.
+    fn page_shown(&mut self) {
+        let shown = PageId::from_index(self.mailbox.latest().scene.page);
+        if let (Some(page), Some(feed)) = (shown, self.feed.as_mut()) {
+            feed.page_shown(page);
+        }
     }
 
     /// Applies the demo's queued scene steps through the click paths: expand and page steps
@@ -130,10 +140,14 @@ impl App {
         if let (true, Some(feed)) = (page != PageId::Audio, self.feed.as_mut()) {
             feed.set_pick(PickMode::None, &self.mailbox);
         }
+        if let (true, Some(feed)) = (page != PageId::Media, self.feed.as_mut()) {
+            feed.set_route_pick(RoutePick::Closed, &self.mailbox);
+        }
         let _ = self.mailbox.update(|scene| Scene {
             page: page.index(),
             ..scene
         });
+        self.page_shown();
         self.scene_changed();
     }
 
@@ -275,6 +289,9 @@ fn dispatch(feed: &mut Feed, mailbox: &SceneMailbox, action: Action) {
         Action::ShelfUndo => {
             feed.shelf_undo(mailbox);
         }
+        Action::RoutePicker => feed.toggle_route_pick(mailbox),
+        Action::RouteTo(endpoint) => feed.route_to(endpoint, mailbox),
+        Action::OpenMixerSettings => super::feed::open_volume_mixer(),
         Action::SetDefaultEndpoint(id) => feed.services().set_default_endpoint(&id),
         Action::ToggleMic => feed.services().toggle_mic(),
         Action::SetVolume(percent) => feed.services().set_volume(percent),

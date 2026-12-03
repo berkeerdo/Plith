@@ -5,9 +5,10 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use crate::ambient::{LiveValues, TraceSamples};
+use crate::app_route::stations::Output;
 use crate::draw::{ArtId, ArtPixels, SeekTimeline};
 use crate::pages::audio::{AudioFacts, ChannelFacts, DeviceKind, EndpointFacts, VmFacts};
-use crate::pages::media::MediaFacts;
+use crate::pages::media::{MediaFacts, RouteFacts};
 use crate::pages::pill::{PillFacts, PillState};
 use crate::pages::system::{MicFacts, SystemFacts};
 
@@ -208,6 +209,29 @@ pub fn media_playing() -> MediaFacts {
             playing: true,
         }),
         output: Some("A1 \u{b7} G733".to_string()),
+        route: RouteFacts::default(),
+    }
+}
+
+/// The playing session with output routing available: A1 G733 is where Spotify plays, A2
+/// EDIFIER is reachable (the mock's picker, `ray-paneli.html:207-214`).
+#[must_use]
+pub fn media_routable() -> MediaFacts {
+    let output = |id: &str, label: &str| Output {
+        id: id.to_string(),
+        label: label.to_string(),
+    };
+    MediaFacts {
+        route: RouteFacts {
+            available: true,
+            found: true,
+            current: Some("a1".to_string()),
+            outputs: vec![
+                output("a1", "A1 \u{b7} G733"),
+                output("a2", "A2 \u{b7} EDIFIER"),
+            ],
+        },
+        ..media_playing()
     }
 }
 
