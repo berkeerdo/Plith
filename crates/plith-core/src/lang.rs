@@ -187,7 +187,7 @@ pub enum Text {
 
 impl Text {
     /// Every variant, for exhaustive checks.
-    pub const ALL: [Text; 50] = [
+    pub const ALL: [Text; 53] = [
         Text::LookKarot,
         Text::LookClock,
         Text::LookPlaying,
