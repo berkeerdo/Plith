@@ -52,3 +52,18 @@ fn factory_iid_switches_at_build_21390() {
     assert!(factory_iid_is_21h2(21390));
     assert!(factory_iid_is_21h2(26300));
 }
+
+#[test]
+fn the_self_check_waits_for_a_process_with_a_session() {
+    assert_eq!(session_check(&[]), None);
+}
+
+#[test]
+fn one_answered_read_proves_the_factory() {
+    assert_eq!(session_check(&[false, true]), Some(true));
+}
+
+#[test]
+fn every_read_failing_on_sessions_keeps_routing_off() {
+    assert_eq!(session_check(&[false, false]), Some(false));
+}

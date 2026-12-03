@@ -2,9 +2,9 @@
 //! blocks the UI thread and no two writes overlap.
 //!
 //! Fail closed: the feature is `available` only when the factory activated and answered a read
-//! on this process's own id. Every write is read back; one failed write refuses all later writes
-//! for the run and turns the feature unavailable (the page shows `ÇIKIŞ DEĞİŞMEDİ` once, then the
-//! route is read-only; the note names the refused call).
+//! on a process that has a render session. Every write is read back; one failed write refuses
+//! all later writes for the run and turns the feature unavailable (the page shows `ÇIKIŞ
+//! DEĞİŞMEDİ` once, then the route is read-only; the note names the refused call).
 
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -144,6 +144,8 @@ impl AppRouteService {
 struct Worker<'a> {
     shared: &'a Shared,
     factory: Option<PolicyFactory>,
+    /// Whether a read on a process with a render session was answered (the self check).
+    checked: bool,
     /// Set by the first failed write: no more writes this run.
     writes_refused: bool,
 }
@@ -153,19 +155,18 @@ fn run(shared: &Shared, rx: &Receiver<Cmd>) {
     let mut worker = Worker {
         shared,
         factory: None,
+        checked: false,
         writes_refused: false,
     };
     let note = match &com {
         Ok(_) => worker.activate(),
         Err(e) => format!("unavailable: COM initialization failed: {e}"),
     };
-    shared.publish(|s| {
-        s.available = worker.factory.is_some();
-        s.note = note;
-    });
+    shared.publish(|s| s.note = note);
     if com.is_err() {
         return;
     }
+    worker.self_check();
     while let Ok(first) = rx.recv() {
         // Everything queued behind the first command; a refresh followed by another command
         // of the same source is redundant (the later one re-reads).
@@ -184,20 +185,52 @@ fn run(shared: &Shared, rx: &Receiver<Cmd>) {
 }
 
 impl Worker<'_> {
-    /// Activates the factory and proves it answers a read on this process's own id.
+    /// Activates the factory. Routing is not offered yet: [`Self::self_check`] decides.
     fn activate(&mut self) -> String {
         let build = windows_build();
-        let factory = match PolicyFactory::activate(build) {
-            Ok(f) => f,
-            Err(e) => return format!("unavailable (build {build}): {e}"),
+        match PolicyFactory::activate(build) {
+            Ok(f) => {
+                self.factory = Some(f);
+                format!("activated (build {build}), checked at the first audio session")
+            }
+            Err(e) => format!("unavailable (build {build}): {e}"),
+        }
+    }
+
+    /// Proves the factory answers a read, on processes that have a render session (a read on a
+    /// process without one fails with `E_INVALIDARG`, so this process's own id proves nothing).
+    /// With no session it waits for a later refresh; if every read fails routing stays off.
+    fn self_check(&mut self) {
+        let Some(factory) = self.factory.as_ref().filter(|_| !self.checked) else {
+            return;
         };
-        match factory.get(std::process::id()) {
-            Ok(_) => {
-                self.factory = Some(factory);
+        let Ok(en) = create_enumerator() else {
+            return;
+        };
+        let reads: Vec<Result<Option<String>, RouteError>> = sessions::render_sessions(&en)
+            .iter()
+            .map(|s| factory.get(s.process.pid))
+            .collect();
+        let answered: Vec<bool> = reads.iter().map(Result::is_ok).collect();
+        let build = windows_build();
+        let note = match plith_core::app_route::session_check(&answered) {
+            None => return,
+            Some(true) => {
+                self.checked = true;
                 format!("available (build {build})")
             }
-            Err(e) => format!("unavailable (build {build}): self check failed: {e}"),
-        }
+            Some(false) => {
+                self.factory = None;
+                let first = reads.into_iter().find_map(Result::err);
+                let why = first.map(|e| e.to_string()).unwrap_or_default();
+                format!("unavailable (build {build}): self check failed on sessions: {why}")
+            }
+        };
+        let available = self.checked;
+        self.shared.publish(|s| {
+            s.available = available;
+            s.note = note;
+        });
     }
 
     fn matched(source: &str) -> Vec<u32> {
@@ -214,7 +247,8 @@ impl Worker<'_> {
             .find_map(|route| route)
     }
 
-    fn refresh(&self, source: &str) {
+    fn refresh(&mut self, source: &str) {
+        self.self_check();
         let pids = Self::matched(source);
         let current = self.current_of(&pids);
         self.shared.publish(|s| {
@@ -248,7 +282,11 @@ impl Worker<'_> {
     /// already refused); `Err` is a write Windows refused, after which every process got its
     /// old route back.
     fn try_route(&mut self, source: &str, to: Option<&str>) -> Result<bool, RouteError> {
-        let Some(factory) = self.factory.as_ref().filter(|_| !self.writes_refused) else {
+        let Some(factory) = self
+            .factory
+            .as_ref()
+            .filter(|_| self.checked && !self.writes_refused)
+        else {
             return Ok(false);
         };
         let Ok(en) = create_enumerator() else {

@@ -39,5 +39,13 @@ pub fn unwrap_render_id(wrapped: &str) -> Option<&str> {
     (!inner.is_empty()).then_some(inner)
 }
 
+/// The factory's self check from reads on processes that have a render session (a process
+/// without one gets `E_INVALIDARG`, measured 2026-12-03): `None` while there was nothing to
+/// read, else whether any read was answered. `answered` holds one entry per process read.
+#[must_use]
+pub fn session_check(answered: &[bool]) -> Option<bool> {
+    (!answered.is_empty()).then(|| answered.iter().any(|a| *a))
+}
+
 #[cfg(test)]
 mod tests;
