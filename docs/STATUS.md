@@ -52,8 +52,9 @@ Updated 2026-12-01. Rewritten, not appended; old content goes to `journal/`.
 - 0.4.0 (ADR 0025, 2026-11-30) shipped without the picker; its gates in `journal/2026-12.md`.
 - **Part B (output picker): probe PASS** 2026-11-30 over RDP with sound "On remote PC" (real
   outputs, Set S_OK, read-back matches): branch `worktree-agent-afd1c836624792461` (`9291a35`
-  plus the record `7d6e9a7`, `quality/2026-11-30-r4b-probe-pass.md`), based on `86ee610`, 18
-  commits behind main on 2026-12-03 (59), not pushed; rebase or redo on main. Next: plan, rows, error states, review, a real route switch.
+  plus the record `7d6e9a7`, `quality/2026-11-30-r4b-probe-pass.md`), based on `86ee610`, 60
+  commits behind main on 2026-12-03, not pushed. Plan `plans/active/output-picker.md` (rebase,
+  refused write, gone device, review, console route switch), running.
 - **Island in context** (`specs/2026-11-29-island-in-context-design.md`): brief changes, click
   pass-through (new ADR narrowing 0004), film mode, quiet dot (game mode and the hint are done).
 - **Idea (Berke 2026-11-24), not started:** Hidden idle look, hover slides down an info strip.
