@@ -170,7 +170,7 @@ pub struct RealServices {
     /// Per-app output routing; its own thread, outside the start board.
     route: Arc<AppRouteService>,
     /// What the route was last asked about: the source and the endpoints it can reach.
-    route_key: Option<(String, Option<String>, Vec<String>)>,
+    route_key: Option<RouteKey>,
     /// The newest route write result already handed out.
     route_seen: u64,
     feeds: Feeds,
@@ -268,15 +268,10 @@ impl RealServices {
         }
     }
 
-    /// Asks the route service about the playing app again when the app, the default output or
-    /// the set of outputs changed since the last ask: the route text must follow all three.
+    /// Asks the route service about the playing app again when what [`route_key`] follows
+    /// changed since the last ask.
     fn sync_route(&mut self) {
-        let r = &self.readings;
-        let key = (
-            r.media.source_id.clone(),
-            r.endpoints.default_id.clone(),
-            r.endpoints.active.iter().map(|e| e.id.clone()).collect(),
-        );
+        let key = route_key(&self.readings);
         if self.route_key.as_ref() == Some(&key) {
             return;
         }
@@ -497,3 +492,20 @@ fn spawn_writer(set: start::Set, log: &LogFile) -> Option<Writer> {
         }
     }
 }
+
+/// What the route reading follows: the app, whether it plays (a player often opens its audio
+/// stream only when play starts), the default output and the set of outputs.
+type RouteKey = (String, bool, Option<String>, Vec<String>);
+
+/// The [`RouteKey`] of `r`.
+fn route_key(r: &Readings) -> RouteKey {
+    (
+        r.media.source_id.clone(),
+        r.media.playing,
+        r.endpoints.default_id.clone(),
+        r.endpoints.active.iter().map(|e| e.id.clone()).collect(),
+    )
+}
+
+#[cfg(test)]
+mod tests;

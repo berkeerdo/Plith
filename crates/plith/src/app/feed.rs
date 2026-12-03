@@ -255,7 +255,7 @@ impl Feed {
     /// publish it. While closed only the pill is rebuilt; the pages wait for the opening.
     pub fn on_wake(&mut self, mailbox: &SceneMailbox) {
         let changes = self.services.drain();
-        self.take_route_result(mailbox);
+        let route = self.take_route_result();
         let forecast = self.take_forecast();
         if changes.any() || forecast {
             let facts = self.services.facts();
@@ -266,9 +266,12 @@ impl Feed {
                 self.observe_plays();
             }
             let dirty = dirty
+                .union(route)
                 .union(self.refresh_idle())
                 .union(self.settle_override());
             self.apply(dirty, mailbox);
+        } else {
+            self.apply(route, mailbox);
         }
         // The first drain takes the baseline even when no change is reported; later drains
         // read only after a reported change.

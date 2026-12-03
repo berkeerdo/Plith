@@ -94,6 +94,8 @@ pub struct Calls {
     pub brightness: Vec<u8>,
     /// When set, `set_brightness` records the call but does not apply it (a slow readback).
     pub hold: bool,
+    /// How often the route was asked again.
+    pub route_refreshes: usize,
 }
 
 impl FixtureServices {
@@ -438,6 +440,12 @@ impl Services for FixtureServices {
         if let Some((volume, _)) = self.audio.attached.as_mut() {
             *volume = f32::from(percent.min(100)) / 100.0;
             self.mark(Changes::AUDIO);
+        }
+    }
+
+    fn refresh_route(&mut self) {
+        if let Some(calls) = &self.calls {
+            calls.borrow_mut().route_refreshes += 1;
         }
     }
 

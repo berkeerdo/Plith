@@ -76,7 +76,16 @@ impl App {
             page: page.map_or(scene.page, PageId::index),
             ..scene
         });
+        self.page_shown();
         self.scene_changed();
+    }
+
+    /// Tells the feed which page the island shows now.
+    fn page_shown(&mut self) {
+        let shown = PageId::from_index(self.mailbox.latest().scene.page);
+        if let (Some(page), Some(feed)) = (shown, self.feed.as_mut()) {
+            feed.page_shown(page);
+        }
     }
 
     /// Applies the demo's queued scene steps through the click paths: expand and page steps
@@ -138,6 +147,7 @@ impl App {
             page: page.index(),
             ..scene
         });
+        self.page_shown();
         self.scene_changed();
     }
 

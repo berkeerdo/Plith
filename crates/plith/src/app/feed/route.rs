@@ -23,6 +23,15 @@ impl Feed {
         }
     }
 
+    /// The island now shows `page` (a page turn or an opening). On the media page the route is
+    /// asked again: a route changed in Windows' mixer, or an app whose session appeared after
+    /// the last ask, would else leave the route text stale.
+    pub fn page_shown(&mut self, page: PageId) {
+        if page == PageId::Media {
+            self.services.refresh_route();
+        }
+    }
+
     /// A click on the route's output: opens the picker (asking the service again, so the
     /// stations match what Windows says now), or closes it.
     pub fn toggle_route_pick(&mut self, mailbox: &SceneMailbox) {
@@ -46,19 +55,22 @@ impl Feed {
     }
 
     /// Takes a finished route write: a route that took leaves pick mode, one that did not keeps
-    /// it with the failure caption.
-    pub(super) fn take_route_result(&mut self, mailbox: &SceneMailbox) {
+    /// it with the failure caption. Returns what to rebuild, so the caller publishes the new
+    /// picker state and the facts the write changed in one rebuild.
+    pub(super) fn take_route_result(&mut self) -> Dirty {
         let Some(took) = self.services.take_route_result() else {
-            return;
+            return Dirty::default();
         };
         let next = if took {
             RoutePick::Closed
         } else {
             RoutePick::Failed
         };
-        if self.route_pick.is_open() {
-            self.set_route_pick(next, mailbox);
+        if !self.route_pick.is_open() || self.route_pick == next {
+            return Dirty::default();
         }
+        self.route_pick = next;
+        Dirty::page(PageId::Media)
     }
 }
 
