@@ -18,14 +18,8 @@ Updated 2026-12-01. Rewritten, not appended; old content goes to `journal/`.
   merged `a1621ad` 2026-11-29; details moved to `journal/2026-12.md`.
 - Theme worlds console 2026-11-29 and its open checks: `journal/2026-12.md` (moved from here).
 - Open: Berke's word on the matte collapsed Halka pill (`make-halka.ps1` writes dropped files).
-- **Şerit tape merged** `41c8426` (2026-12-01), console 54 of 54 in the bar
-  (`quality/2026-11-30-serit-tape-motion.md`).
-- **Display and timing merged** `070601f` (2026-12-01, plan `plans/done/display-and-timing.md`):
-  Ekran puts the island and the OSD on a chosen monitor (device path; primary when gone or over
-  RDP), Kapanma 0.4/1/2/5 s, Ekranda kalma 1.5/3/5 s; protocol v3 `Prefs` (ADR 0026), crate
-  `plith-monitor`. 2044 tests, clippy, opus review (Important fixed). Console: every delay and
-  hold within 13 ms, 240 fps, 0 hitches (`quality/2026-12-01-display-and-timing.md`). Installed
-  here from the branch setup. Owed: a second monitor. Rulings and minors: `journal/2026-12.md`.
+- Şerit tape (`41c8426`) and display and timing (`070601f`, ADR 0026) merged 2026-12-01;
+  details and owed checks (a second monitor) in `journal/2026-12.md`.
 - **0.4.2 published** 2026-12-03 (`282c1fa`, tag `v0.4.2`, release Latest, signed setup, CI
   green): game mode, hotkey hint, game list, island at the monitor top. 0.4.1 (2026-12-01)
   carried Şerit plus display and timing. In-app update 0.4.0 to 0.4.2 measured here, 6 s from
@@ -43,7 +37,8 @@ Updated 2026-12-01. Rewritten, not appended; old content goes to `journal/`.
   it over unowned, non-transparent windows that touch the monitor top, with a fight brake
   (30 s doubling to 300 s). Berke checked with Muelle: above the bar, shelf drag and the snap
   bar fine. Owed: Magnifier or another higher-band window (brake path) on screen.
-- **Order:** part B picker next.
+- **Order:** part B picker next. Idea: check for updates at every start too (a running Plith
+  learns of a release up to a day late).
 - Builds and runs from the tool shell start under one hidden console (`Start-Process -WindowStyle
   Hidden`, then `WaitForExit`): the shell has no console, each child opened a window over games.
 - **Parity builds** (ADR 0024): endpoint pinning (with the `config.ini` import), the R4b
@@ -54,19 +49,13 @@ Updated 2026-12-01. Rewritten, not appended; old content goes to `journal/`.
   hand: recorder edge keys (armed own combo, Alt+Space, F10, Esc, Delete; recording, the taken
   row text and fullscreen suppress measured 2026-11-30), taken row text, pin (Step 5).
   Follow-up: the settings card hover preview.
-- **0.4.0 release (ADR 0025, Berke 2026-11-30): ships without the picker**, the owed console
-  checks move after it. Gates: 1992 tests and clippy on `86ee610`; signed setup; the update from
-  WPF 0.3.3 in Windows Sandbox (`quality/2026-11-30-sandbox-update-test.md`), which found and
-  fixed two release blockers: every exe imported `VCRUNTIME140.dll` (static CRT now,
-  `.cargo/config.toml`) and the elevated-start hand-over to medium failed on every PC
-  (`IDispatch` first, `medium.rs`). Signing key backed up in 1Password `Projects`. CHANGELOG
-  0.4.0 is the release body. Then 0.4.1 tests the in-app update.
+- 0.4.0 (ADR 0025, 2026-11-30) shipped without the picker; its gates in `journal/2026-12.md`.
 - **Part B (output picker): probe PASS** 2026-11-30 over RDP with sound "On remote PC" (real
   outputs, Set S_OK, read-back matches): branch `worktree-agent-afd1c836624792461` (`9291a35`
   plus the record `7d6e9a7`, `quality/2026-11-30-r4b-probe-pass.md`), based on `86ee610`, 18
-  commits behind main on 2026-12-01, not pushed. Next: plan, rows, error states, review, a real route switch.
+  commits behind main on 2026-12-03 (59), not pushed; rebase or redo on main. Next: plan, rows, error states, review, a real route switch.
 - **Island in context** (`specs/2026-11-29-island-in-context-design.md`): brief changes, click
-  pass-through (new ADR narrowing 0004), film and game modes, quiet dot, the game hotkey hint.
+  pass-through (new ADR narrowing 0004), film mode, quiet dot (game mode and the hint are done).
 - **Idea (Berke 2026-11-24), not started:** Hidden idle look, hover slides down an info strip.
 - **Owed on the console, Berke present** (any day): the relayout check (plan
   `display-relayout.md` Task 5: resolution and scale, RDP to console switch, resize over RDP,
