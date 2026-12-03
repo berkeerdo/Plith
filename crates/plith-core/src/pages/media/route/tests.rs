@@ -187,7 +187,10 @@ fn station_names_sit_under_the_branch_line() {
     let name = top_of(&page, "A2 \u{b7} DEV").expect("a station name");
     assert!(name >= row + 4.0, "name top {name} on the line at {row}");
     let caption = top_of(&page, word(Text::RouteUnchanged, Lang::Tr)).expect("caption");
-    assert!(caption >= name + 12.0, "caption {caption} over the names at {name}");
+    assert!(
+        caption >= name + 12.0,
+        "caption {caption} over the names at {name}"
+    );
     assert!(caption + 12.0 <= page.list.size.1, "caption below the page");
 }
 
