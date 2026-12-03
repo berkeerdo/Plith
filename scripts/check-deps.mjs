@@ -12,7 +12,7 @@ const RULES = {
   'plith-render': { plith: ['plith-core'], dev: ['plith-media'], windows: true },
   'plith-shell': { plith: ['plith-core', 'plith-monitor'], windows: true },
   'plith-monitor': { plith: ['plith-core'], windows: true },
-  'plith-audio': { plith: [], windows: true },
+  'plith-audio': { plith: ['plith-core'], windows: true },
   'plith-media': { plith: [], windows: true },
   'plith-system': { plith: [], windows: true },
   'plith-ipc': { plith: [], windows: true },

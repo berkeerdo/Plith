@@ -142,6 +142,9 @@ also use `plith-host`; `plith-setup` may use `plith-core`, `plith-host`, `plith-
 `plith` may not depend on each other beyond these rules (`scripts/check-deps.mjs` enforces them).
 Exception: `plith-render` may use `plith-media` as a dev-dependency only (tests and examples
 decode real art); a normal dependency stays forbidden.
+Added 2026-12-03 with the output picker (R4b): `plith-audio` may use `plith-core`, so the pure
+route rules (process matching, the read-back compare, the self check) stay unit tested there.
+`plith-core` depends on nothing of ours, so the edge cannot make a cycle.
 
 ## 8. Visual design
 

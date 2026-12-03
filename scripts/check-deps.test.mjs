@@ -17,7 +17,7 @@ const real = {
   'plith-core': [],
   'plith-render': ['plith-core'],
   'plith-shell': ['plith-core'],
-  'plith-audio': [],
+  'plith-audio': ['plith-core'],
   'plith-media': [],
   'plith-system': [],
   'plith-ipc': [],
@@ -38,9 +38,9 @@ test('plith-core may not depend on windows', () => {
   ]);
 });
 
-test('a service crate may not depend on plith-core', () => {
-  assert.deepEqual(violations(metadata({ ...real, 'plith-audio': ['plith-core'] })), [
-    'plith-audio may not depend on plith-core',
+test('a service crate other than plith-audio may not depend on plith-core', () => {
+  assert.deepEqual(violations(metadata({ ...real, 'plith-media': ['plith-core'] })), [
+    'plith-media may not depend on plith-core',
   ]);
 });
 
