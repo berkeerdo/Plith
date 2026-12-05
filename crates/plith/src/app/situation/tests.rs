@@ -92,7 +92,7 @@ fn a_listed_game_line_names_game_and_monitor() {
             &listed(&["g.exe"]),
         )
         .unwrap();
-    let head = "situation: game exe=g.exe quns=d3d flag=false covers=true fullscreen=false";
+    let head = "situation: game exe=g.exe quns=d3d flag=false covers=true fullscreen=true";
     assert!(line.starts_with(head), "{line}");
     assert!(line.contains("known=false listed=true monitor=same"));
 }
@@ -197,10 +197,16 @@ fn the_cover_check_gates_only_exes_that_are_neither_known_nor_listed() {
     assert!(fullscreen_signal(true, true, false));
     assert!(!fullscreen_signal(true, false, false));
     assert!(fullscreen_signal(true, false, true), "known or listed");
+    assert!(!fullscreen_signal(false, true, false), "no flag, an app");
     assert!(
-        !fullscreen_signal(false, true, true),
-        "no flag, no fullscreen"
+        !fullscreen_signal(false, false, true),
+        "no flag, a game off its monitor"
     );
+}
+
+#[test]
+fn a_known_game_covering_its_monitor_is_fullscreen_without_the_flag() {
+    assert!(fullscreen_signal(false, true, true));
 }
 
 #[test]
