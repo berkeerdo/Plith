@@ -1,7 +1,7 @@
 //! Three-axis spring morph of the island: width, height and corner radius.
 
 use crate::geometry::IslandShape;
-use crate::shapes::REST;
+use crate::shapes::is_pill;
 use crate::spring::Spring;
 use crate::tuning::{Tuning, TuningSet};
 
@@ -61,10 +61,10 @@ impl IslandMotion {
     }
 
     /// Aims every axis at `target`, retuning each from its own direction. A growing width or
-    /// height uses the card-to-card tunings when neither the old nor the new target is `REST`.
+    /// height uses the card-to-card tunings when neither the old nor the new target is a pill.
     pub fn retarget(&mut self, target: IslandShape) {
         let set = self.set;
-        let card = target != REST && self.target != REST;
+        let card = !is_pill(target) && !is_pill(self.target);
         let (grow_w, grow_h) = if card {
             (set.card_grow_w, set.card_grow_h)
         } else {

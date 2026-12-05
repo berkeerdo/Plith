@@ -111,7 +111,7 @@ impl Idle {
     /// The island shape the app rests in: the look's, or the resting size while a hint shows.
     #[must_use]
     pub fn rest(&self) -> IslandShape {
-        rest_shape_for(self.settings.look, self.hint.is_some())
+        rest_shape_for(self.settings.look, self.hint.is_some(), false)
     }
 
     /// Where an expand lands.

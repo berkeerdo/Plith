@@ -439,7 +439,31 @@ fn hint_replaces_look_and_uses_rest() {
             other => panic!("{look:?}: not a text node: {other:?}"),
         }
     }
-    assert_eq!(rest_shape_for(IdleLook::Hidden, true), shapes::REST);
-    assert_eq!(rest_shape_for(IdleLook::Hidden, false), shapes::REST_HIDDEN);
-    assert_eq!(rest_shape_for(IdleLook::Karot, true), shapes::REST);
+    assert_eq!(rest_shape_for(IdleLook::Hidden, true, false), shapes::REST);
+    assert_eq!(
+        rest_shape_for(IdleLook::Hidden, false, false),
+        shapes::REST_HIDDEN
+    );
+    assert_eq!(rest_shape_for(IdleLook::Karot, true, false), shapes::REST);
+}
+
+#[test]
+fn brief_shape_for_every_look_but_hidden() {
+    for look in [
+        IdleLook::Karot,
+        IdleLook::Clock,
+        IdleLook::Playing,
+        IdleLook::Seal,
+        IdleLook::Plain,
+    ] {
+        assert_eq!(rest_shape_for(look, false, true), shapes::BRIEF, "{look:?}");
+    }
+    assert_eq!(
+        rest_shape_for(IdleLook::Hidden, false, true),
+        shapes::REST_HIDDEN
+    );
+    assert!((shapes::BRIEF.width - 300.0).abs() < f64::EPSILON);
+    assert!((shapes::BRIEF.height - shapes::REST.height).abs() < f64::EPSILON);
+    assert!(shapes::is_pill(shapes::REST) && shapes::is_pill(shapes::BRIEF));
+    assert!(!shapes::is_pill(shapes::PAGES[0]) && !shapes::is_pill(shapes::REST_HIDDEN));
 }

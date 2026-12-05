@@ -139,14 +139,18 @@ pub fn idle_pill(look: IdleLook, f: &IdleFacts) -> DisplayList {
 /// The island shape the app rests in for `look`.
 #[must_use]
 pub fn rest_shape(look: IdleLook) -> IslandShape {
-    rest_shape_for(look, false)
+    rest_shape_for(look, false, false)
 }
 
-/// The island shape for `look`, or `REST` while a hint line shows (Hidden has no room for it).
+/// The island shape for `look`: Hidden stays a sliver unless a hint line shows (it has no room
+/// for one), and never wears the brief shape. Every other look is `BRIEF` while `brief` is on,
+/// else `REST`.
 #[must_use]
-pub fn rest_shape_for(look: IdleLook, hint: bool) -> IslandShape {
+pub fn rest_shape_for(look: IdleLook, hint: bool, brief: bool) -> IslandShape {
     if look == IdleLook::Hidden && !hint {
         shapes::REST_HIDDEN
+    } else if brief && look != IdleLook::Hidden {
+        shapes::BRIEF
     } else {
         shapes::REST
     }
