@@ -133,6 +133,13 @@ impl App {
                     let facts = self.situation.demo_quns(quns);
                     self.situation_foreground(facts);
                 }
+                // The feed polls right after the steps in the same wake, and the fixture marks its
+                // own change, so the new level reaches the brief without an extra wake.
+                DemoStep::Volume(percent) => {
+                    if let Some(feed) = self.feed.as_mut() {
+                        feed.services().set_volume(percent);
+                    }
+                }
                 DemoStep::Summon => self.on_hotkey(HotkeyId::Summon),
                 DemoStep::Wait(_) | DemoStep::Content(_) => {}
             }
