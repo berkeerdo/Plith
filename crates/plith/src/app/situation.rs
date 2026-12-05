@@ -49,9 +49,11 @@ const DEMO_EXE: &str = "demo.exe";
 /// fullscreen; only a foreground that covers its monitor is it, so a terminal in front of a
 /// game on the same monitor is the desktop. The cover check gates only an exe that is neither
 /// known nor listed: a known or listed game under the flag stays a game, because its window
-/// may be a few pixels off the monitor rect or a popup of the same game.
+/// may be a few pixels off the monitor rect or a popup of the same game. A known or listed
+/// game that covers its monitor is fullscreen without the flag: the shell's notification can
+/// stop arriving for a whole session (2026-12-05, Rainbow Six: `flag=false covers=true`).
 pub(super) fn fullscreen_signal(flag: bool, covers: bool, game_listed_or_known: bool) -> bool {
-    flag && (covers || game_listed_or_known)
+    (flag && covers) || (game_listed_or_known && (flag || covers))
 }
 
 /// The signals for the last facts, the fullscreen flag and the two game lists.
