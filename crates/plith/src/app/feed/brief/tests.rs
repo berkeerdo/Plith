@@ -1,5 +1,5 @@
 use super::super::tests::{Rig, open_page, rig, rig_without_sink, set_volume};
-use super::{BRIEF_TIMER, settled};
+use super::{BRIEF_TIMER, OUTPUT_SETTLE_MS, settled, within_output_settle};
 use crate::app::idle_facts::Idle;
 use crate::services::Changes;
 use plith_core::brief::{BRIEF_HOLD_MS, Brief};
@@ -274,4 +274,72 @@ fn track_change_shows_a_brief() {
         brief_of(&rig)
     );
     assert_eq!(rig.mailbox.latest().scene.rest, shapes::BRIEF);
+}
+
+#[test]
+fn suppression_drops_the_brief_and_the_tick_is_harmless() {
+    let (mut rig, _cell) = resting(rig(), IdleLook::Karot);
+    set_volume(&rig, 0.8);
+    rig.feed.on_wake(&rig.mailbox);
+    assert!(brief_of(&rig).is_some());
+    let _ = rig.mailbox.update(|scene| plith_core::scene::Scene {
+        suppression: plith_core::scene::Suppression {
+            away: true,
+            ..Default::default()
+        },
+        ..scene
+    });
+    rig.feed.on_scene(&rig.mailbox);
+    assert_eq!(brief_of(&rig), None);
+    assert_eq!(rig.mailbox.latest().scene.rest, shapes::REST);
+    assert_eq!(brief_timer(&rig).last(), Some(&None));
+    // The tick that was armed for the brief changes nothing.
+    rig.feed.on_brief_tick(&rig.mailbox);
+    assert_eq!(brief_of(&rig), None);
+    assert_eq!(rig.mailbox.latest().scene.rest, shapes::REST);
+}
+
+#[test]
+fn a_cleared_sink_starts_no_seal_hold() {
+    let (mut rig, _cell) = resting(rig(), IdleLook::Karot);
+    // The OSD side went off: a level routed to the seal shows nowhere and holds nothing.
+    rig.feed.clear_osd();
+    open_page(&rig, 1);
+    set_volume(&rig, 0.8);
+    rig.feed.on_wake(&rig.mailbox);
+    assert!(rig.shown.borrow().is_empty());
+    let _ = rig.mailbox.update(|scene| plith_core::scene::Scene {
+        expanded: false,
+        ..scene
+    });
+    rig.feed.on_scene(&rig.mailbox);
+    set_volume(&rig, 0.6);
+    rig.feed.on_wake(&rig.mailbox);
+    assert!(brief_of(&rig).is_some());
+}
+
+#[test]
+fn level_right_after_an_output_brief_is_dropped() {
+    let mut rig = rig();
+    rig.facts.borrow_mut().audio.default_id = Some("a".to_owned());
+    rig.feed.on_wake(&rig.mailbox);
+    let (mut rig, _cell) = resting(rig, IdleLook::Karot);
+    assert_eq!(brief_of(&rig), None);
+    rig.facts.borrow_mut().audio.default_id = Some("b".to_owned());
+    rig.feed.on_wake(&rig.mailbox);
+    assert!(matches!(brief_of(&rig), Some(Brief::Output { .. })));
+    // The new device's own volume arrives in the next drain: no level brief, no seal.
+    set_volume(&rig, 0.3);
+    rig.feed.on_wake(&rig.mailbox);
+    assert!(matches!(brief_of(&rig), Some(Brief::Output { .. })));
+    assert!(rig.shown.borrow().is_empty());
+}
+
+#[test]
+fn output_settle_window_is_300_ms() {
+    assert!(!within_output_settle(None, 1000));
+    assert!(within_output_settle(Some(1000), 1000));
+    assert!(within_output_settle(Some(1000), 1299));
+    assert!(!within_output_settle(Some(1000), 1000 + OUTPUT_SETTLE_MS));
+    assert!(!within_output_settle(Some(1000), 5000));
 }

@@ -223,6 +223,11 @@ impl App {
         let sink = self.osd.as_mut().and_then(|osd| osd.slot.take_sink());
         if let Some(sink) = sink {
             self.set_osd(sink);
+        } else if self.osd.as_ref().is_some_and(|osd| !osd.slot.is_running())
+            && let Some(feed) = &mut self.feed
+        {
+            // Off, stopping or failed to start: the old sink's link is gone.
+            feed.clear_osd();
         }
     }
 

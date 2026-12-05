@@ -20,8 +20,20 @@ use std::time::Instant;
 /// A one-shot that ends the brief and shrinks the pill back.
 pub const BRIEF_TIMER: usize = FIRST_APP_TIMER + 12;
 
+/// How long after an output brief a level change is the new device's own volume, not the
+/// user's key, and shows nowhere.
+pub const OUTPUT_SETTLE_MS: u64 = 300;
+
+/// True when a level at `now` falls inside the settle window of an output brief at `output_at`.
+#[must_use]
+pub fn within_output_settle(output_at: Option<u64>, now: u64) -> bool {
+    output_at.is_some_and(|at| now.saturating_sub(at) < OUTPUT_SETTLE_MS)
+}
+
 /// The brief state of a feed.
 pub struct BriefFeed {
+    /// When the last output change was offered, on the router's clock.
+    output_at: Option<u64>,
     router: BriefRouter,
     /// The last frame the render thread drew; `None` until the app attaches it.
     shapes: Option<Arc<ShapeCell>>,
@@ -36,6 +48,7 @@ pub struct BriefFeed {
 impl Default for BriefFeed {
     fn default() -> Self {
         Self {
+            output_at: None,
             router: BriefRouter::default(),
             shapes: None,
             seal_hold_ms: u32::from(OsdHold::default().ms()),
@@ -114,6 +127,11 @@ impl Feed {
         }
     }
 
+    /// True while a level change is the new output device's initial volume.
+    pub(super) fn level_follows_output(&self) -> bool {
+        within_output_settle(self.brief.output_at, self.brief.now_ms())
+    }
+
     /// What the island is doing, for the router.
     fn stage(&self, scene: &Scene) -> Stage {
         let frame = self.brief.shapes.as_deref().and_then(ShapeCell::latest);
@@ -136,6 +154,9 @@ impl Feed {
     pub fn offer_brief(&mut self, change: Brief, scene: &Scene, mailbox: &SceneMailbox) -> Route {
         let stage = self.stage(scene);
         let now = self.brief.now_ms();
+        if matches!(change, Brief::Output { .. }) {
+            self.brief.output_at = Some(now);
+        }
         let hold = if self.osd.has_sink() {
             self.brief.seal_hold_ms
         } else {

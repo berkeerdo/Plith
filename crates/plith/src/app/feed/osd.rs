@@ -31,6 +31,11 @@ impl Feed {
         self.osd.seen = None;
     }
 
+    /// The OSD side is off: no seal can show, so a level no longer waits out a seal hold.
+    pub fn clear_osd(&mut self) {
+        self.osd.sink = None;
+    }
+
     /// Compares the facts with the last OSD reading and routes each change: the brief, the sink
     /// when there is one, or nothing. The reading is taken with or without a sink (a demo run
     /// still shows briefs); a wake that reported no change after the baseline reads nothing.
@@ -53,6 +58,9 @@ impl Feed {
         };
         self.osd.seen = Some(next);
         for level in levels {
+            if self.level_follows_output() {
+                continue;
+            }
             let scene = mailbox.latest().scene;
             let route = self.offer_brief(Brief::Level(level.clone()), &scene, mailbox);
             if route == Route::Seal
