@@ -1,0 +1,134 @@
+use super::*;
+use crate::osd::OsdMeter;
+
+fn level(percent: u8) -> Brief {
+    Brief::Level(OsdLevel {
+        meter: OsdMeter::Volume,
+        percent,
+        muted: false,
+        label: "Speakers".to_owned(),
+        muted_word: "Muted".to_owned(),
+    })
+}
+
+fn track() -> Brief {
+    Brief::Track {
+        title: "T".to_owned(),
+        artist: "A".to_owned(),
+    }
+}
+
+fn free() -> Stage {
+    Stage {
+        collapsed: true,
+        settled: true,
+        ..Stage::default()
+    }
+}
+
+fn id(title: &str) -> TrackId {
+    TrackId {
+        source: "app".to_owned(),
+        title: title.to_owned(),
+        artist: "A".to_owned(),
+    }
+}
+
+#[test]
+fn free_stage_routes_to_island() {
+    let mut r = BriefRouter::default();
+    assert_eq!(r.route(level(35), free(), 0, 1200), Route::Island);
+    assert_eq!(r.shown(), Some(&level(35)));
+}
+
+#[test]
+fn held_key_stays_in_island_mid_grow() {
+    let mut r = BriefRouter::default();
+    r.route(level(35), free(), 0, 1200);
+    let growing = Stage {
+        settled: false,
+        ..free()
+    };
+    assert_eq!(r.route(level(40), growing, 100, 1200), Route::Island);
+    assert_eq!(r.shown(), Some(&level(40)));
+}
+
+#[test]
+fn sticky_seal() {
+    let mut r = BriefRouter::default();
+    let open = Stage {
+        collapsed: false,
+        ..free()
+    };
+    assert_eq!(r.route(level(10), open, 0, 1200), Route::Seal);
+    assert_eq!(r.route(level(20), free(), 500, 1200), Route::Seal);
+    assert_eq!(r.route(level(30), free(), 1800, 1200), Route::Island);
+}
+
+#[test]
+fn hidden_look_and_hint_go_to_seal() {
+    for stage in [
+        Stage {
+            hidden_look: true,
+            ..free()
+        },
+        Stage {
+            hint: true,
+            ..free()
+        },
+    ] {
+        let mut r = BriefRouter::default();
+        assert_eq!(r.route(level(10), stage, 0, 1200), Route::Seal);
+        let mut r = BriefRouter::default();
+        assert_eq!(r.route(track(), stage, 0, 1200), Route::Drop);
+    }
+}
+
+#[test]
+fn suppressed_track_is_dropped() {
+    let mut r = BriefRouter::default();
+    let stage = Stage {
+        suppressed: true,
+        ..free()
+    };
+    assert_eq!(r.route(track(), stage, 0, 1200), Route::Drop);
+    assert_eq!(r.shown(), None);
+}
+
+#[test]
+fn expire_clears_once() {
+    let mut r = BriefRouter::default();
+    r.route(track(), free(), 0, 1200);
+    assert!(r.expire());
+    assert!(!r.expire());
+    r.route(track(), free(), 0, 1200);
+    r.drop_shown();
+    assert_eq!(r.shown(), None);
+}
+
+#[test]
+fn track_brief_needs_a_baseline() {
+    let a = id("one");
+    assert_eq!(track_brief(None, Some(&a)), None);
+    assert_eq!(track_brief(Some(&a), Some(&a)), None);
+    assert_eq!(
+        track_brief(Some(&a), Some(&id("two"))),
+        Some(Brief::Track {
+            title: "two".to_owned(),
+            artist: "A".to_owned()
+        })
+    );
+    assert_eq!(track_brief(Some(&a), Some(&id(""))), None);
+}
+
+#[test]
+fn output_brief_on_switch_only() {
+    assert_eq!(output_brief(None, Some("x"), "X"), None);
+    assert_eq!(output_brief(Some("x"), Some("x"), "X"), None);
+    assert_eq!(
+        output_brief(Some("x"), Some("y"), "Y"),
+        Some(Brief::Output {
+            name: "Y".to_owned()
+        })
+    );
+}
