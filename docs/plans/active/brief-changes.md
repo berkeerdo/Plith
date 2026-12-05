@@ -61,9 +61,9 @@ measured on 2026-12-05 and is summed up below.
 - Builds and full test runs go through `node ~/.claude/bin/heavy-run.mjs -- <cmd>`. No em dash.
 
 ## Calls made for this plan (mine, Berke may correct)
-- **One brief shape for every kind** (`BRIEF`, provisional 320 x 32 DIP, r16). A newer brief of
+- **One brief shape for every kind** (`BRIEF`, 300 x 32 DIP, r16, picked by Berke 2026-12-05). A newer brief of
   another kind then replaces the shown one with no width morph, so it is never "a second grow".
-  Task 1's mock fixes the width.
+  Task 1's comps fixed the width.
 - **The seal is sticky.** While the seal still shows from an earlier change (its hold,
   `display.osd_hold_ms`), the next level changes go to the seal too, even if the island has
   become free. The island is sticky the same way: while a brief shows, changes stay in the
@@ -100,14 +100,14 @@ measured on 2026-12-05 and is summed up below.
 - Produces: the picked width of `BRIEF` and the layout per kind. Later tasks use the
   provisional values below until this task records otherwise.
 
-- [ ] **Step 1: Create the branch** `feature/brief-changes` in a worktree (`superpowers:using-git-worktrees`).
-- [ ] **Step 2: Draw the comps** at 1x and 2x, each against `REST` (200 x 32) for scale:
+- [x] **Step 1: Create the branch** `feature/brief-changes` in a worktree (`superpowers:using-git-worktrees`).
+- [x] **Step 2: Draw the comps** at 1x and 2x, each against `REST` (200 x 32) for scale:
   level (label left, bar, percent right; the muted form with `muted_word` in place of the
   percent and a dimmed bar), track (title in Value style, artist in Label style, ellipsized),
   and output (`VARSAYILAN ÇIKIŞ` label, then the device name). Two widths: 300 and 340.
-- [ ] **Step 3: Render headless** (skill `headless-browser`), show Berke the PNGs, and
+- [x] **Step 3: Render headless** (skill `headless-browser`), show Berke the PNGs, and
   record his pick in `design/brief/README.md`.
-- [ ] **Step 4: Commit** `docs(design): brief comps and the pick`.
+- [x] **Step 4: Commit** `docs(design): brief comps and the pick`.
 
 ### Task 2: The router and change detection in core
 
