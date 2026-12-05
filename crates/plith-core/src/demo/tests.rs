@@ -212,6 +212,7 @@ fn builtin_game_parses() {
             DemoStep::Collapse,
             DemoStep::Wait(1500),
             DemoStep::Fullscreen(false),
+            DemoStep::Foreground(None),
         ]
     );
 }
