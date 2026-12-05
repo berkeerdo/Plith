@@ -617,7 +617,11 @@ fn demo_game_steps_go_away_and_summon_opens() {
     assert!(scene.expanded && !scene.suppression.away);
     demo_steps(
         &mut rig.app,
-        vec![DemoStep::Collapse, DemoStep::Fullscreen(false)],
+        vec![
+            DemoStep::Collapse,
+            DemoStep::Fullscreen(false),
+            DemoStep::Foreground(None),
+        ],
     );
     assert!(!rig.app.mailbox.latest().scene.suppression.away);
 }

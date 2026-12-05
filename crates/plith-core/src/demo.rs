@@ -71,7 +71,7 @@ const BASIC: &str = "expand; wait 1500; page 1; wait 1200; page 2; wait 1200; pa
 const PAGES_DEMO: &str = "content 0; expand; wait 1500; page 1; wait 1200; page 2; wait 1200; page 3; wait 1200; page 0; wait 600; content 1; wait 900; page 1; wait 200; content 2; wait 1300; collapse; wait 1500; repeat 3";
 /// The highest content variant a `content` step may name.
 const MAX_CONTENT: u64 = 3;
-const GAME: &str = "foreground demo.exe; fullscreen on; wait 4000; summon; wait 1500; collapse; wait 1500; fullscreen off; repeat 3";
+const GAME: &str = "foreground demo.exe; fullscreen on; wait 4000; summon; wait 1500; collapse; wait 1500; fullscreen off; foreground none; repeat 3";
 const INTERRUPT: &str = "expand; wait 200; collapse; wait 150; expand; wait 1500; page 1; wait 120; page 0; wait 1500; collapse; wait 100; expand; wait 1500; collapse; wait 1500; repeat 3";
 
 /// A parsed step line: either a real step or the repeat count.
