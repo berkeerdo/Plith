@@ -3,6 +3,7 @@
 //! when to ask.
 
 use crate::services::Facts;
+use plith_core::brief::Brief;
 use plith_core::geometry::IslandShape;
 use plith_core::lang::{Lang, Text, date_short, device_kind, text, weekday};
 use plith_core::pages::idle_pill::{
@@ -37,6 +38,8 @@ pub struct Idle {
     wall: Box<dyn Fn() -> SystemTime>,
     /// The game hint line the pill shows in place of its look, while there is one.
     hint: Option<String>,
+    /// The change the pill shows as a brief, while there is one.
+    brief: Option<Brief>,
 }
 
 /// The minute of the day and the second of `now`.
@@ -66,6 +69,7 @@ impl Idle {
             scroll_start: None,
             wall: Box::new(SystemTime::now),
             hint: None,
+            brief: None,
         }
     }
 
@@ -108,10 +112,26 @@ impl Idle {
         self.hint = hint;
     }
 
-    /// The island shape the app rests in: the look's, or the resting size while a hint shows.
+    /// True while a hint line shows.
+    #[must_use]
+    pub fn has_hint(&self) -> bool {
+        self.hint.is_some()
+    }
+
+    /// Sets or clears the brief.
+    pub fn set_brief(&mut self, brief: Option<Brief>) {
+        self.brief = brief;
+    }
+
+    /// The island shape the app rests in: the look's, the resting size while a hint shows, or
+    /// the brief size while a brief shows (see `rest_shape_for`).
     #[must_use]
     pub fn rest(&self) -> IslandShape {
-        rest_shape_for(self.settings.look, self.hint.is_some(), false)
+        rest_shape_for(
+            self.settings.look,
+            self.hint.is_some(),
+            self.brief.is_some(),
+        )
     }
 
     /// Where an expand lands.
@@ -255,7 +275,7 @@ impl Idle {
             lang: self.lang,
             scroll_start: self.scroll_start,
             hint: self.hint.clone(),
-            brief: None,
+            brief: self.brief.clone(),
         }
     }
 

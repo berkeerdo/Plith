@@ -78,6 +78,15 @@ pub(super) struct Rig {
 }
 
 pub(super) fn rig() -> Rig {
+    let mut rig = rig_without_sink();
+    let sink = Rc::clone(&rig.shown);
+    rig.feed
+        .set_osd(Box::new(move |level| sink.borrow_mut().push(level)));
+    rig
+}
+
+/// A rig with no OSD sink installed, as in a demo run.
+pub(super) fn rig_without_sink() -> Rig {
     let mut base = FixtureServices::new(Fixture::Bare).facts();
     base.audio.attached = Some((0.5, false));
     base.system.brightness = None;
@@ -85,7 +94,7 @@ pub(super) fn rig() -> Rig {
     let drained = Rc::new(Cell::new(Changes::AUDIO));
     let mailbox = SceneMailbox::new(Scene::default(), Arc::default());
     let timers = TimerLog::default();
-    let mut feed = Feed::new(
+    let feed = Feed::new(
         Box::new(FakeServices {
             facts: Rc::clone(&facts),
             drained: Rc::clone(&drained),
@@ -96,8 +105,6 @@ pub(super) fn rig() -> Rig {
         &mailbox,
     );
     let shown = Rc::new(RefCell::new(Vec::new()));
-    let sink = Rc::clone(&shown);
-    feed.set_osd(Box::new(move |level| sink.borrow_mut().push(level)));
     Rig {
         feed,
         mailbox,

@@ -33,6 +33,10 @@ impl Feed {
                 idle.clear_forecast();
             }
         }
+        // A new look ends the brief: the rest shape below is the new look's own.
+        if self.look() != look_before {
+            self.forget_brief();
+        }
         if let Some(idle) = self
             .idle
             .as_ref()

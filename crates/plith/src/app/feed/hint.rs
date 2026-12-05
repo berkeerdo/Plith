@@ -13,6 +13,10 @@ impl Feed {
     /// Shows `line` on the pill in place of the resting look, or clears it with `None`. The
     /// island takes the resting size while a line shows, and a new line arms the timer again.
     pub fn set_hint(&mut self, line: Option<String>, mailbox: &SceneMailbox) {
+        // The hint wins over a brief: the pill takes the hint shape at once.
+        if line.is_some() {
+            self.forget_brief();
+        }
         let Some(idle) = self.idle.as_mut() else {
             return;
         };

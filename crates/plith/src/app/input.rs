@@ -76,6 +76,10 @@ impl App {
             page: page.map_or(scene.page, PageId::index),
             ..scene
         });
+        // After the expand publish: the brief's shrink is never aimed on its own.
+        if let Some(feed) = &mut self.feed {
+            feed.drop_brief(&self.mailbox);
+        }
         self.page_shown();
         self.scene_changed();
     }

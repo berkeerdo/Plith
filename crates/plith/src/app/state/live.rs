@@ -198,6 +198,9 @@ impl App {
     /// Switches the OSD side to `settings` (on or off, the flyout mode, the monitor and the hold)
     /// and hands a new side's sink to the feed.
     fn apply_osd(&mut self, settings: &Settings) {
+        if let Some(feed) = &mut self.feed {
+            feed.set_seal_hold(u32::from(settings.display.osd_hold.ms()));
+        }
         if let Some(osd) = &mut self.osd {
             let display = &settings.display;
             osd.slot
