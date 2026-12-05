@@ -7,6 +7,7 @@ use super::audio::DeviceKind;
 use super::glyphs;
 use super::kit::{rect, station, text};
 use super::pill::{PillFacts, pill};
+use crate::brief::Brief;
 use crate::draw::{Align, DisplayList, Ink, LiveNode, Node, StationMark, TextStyle};
 use crate::geometry::IslandShape;
 use crate::lang::{Lang, percent};
@@ -16,9 +17,11 @@ use crate::shapes;
 use std::sync::Arc;
 use std::time::SystemTime;
 
+mod brief;
 mod hint;
 mod preview;
 mod weather;
+pub use brief::brief_pill;
 pub use preview::preview_pill;
 pub use weather::{WeatherWords, weather_words};
 
@@ -43,6 +46,8 @@ pub struct IdleFacts {
     pub scroll_start: Option<SystemTime>,
     /// The game hint line; while it is `Some` it replaces every look for its few seconds.
     pub hint: Option<String>,
+    /// A change worth a short moment; while it is `Some` it replaces every look but Hidden.
+    pub brief: Option<Brief>,
 }
 
 /// Left padding of the time.
@@ -114,6 +119,9 @@ pub fn sound_words(
 pub fn idle_pill(look: IdleLook, f: &IdleFacts) -> DisplayList {
     if let Some(line) = &f.hint {
         return hint::hint_pill(line);
+    }
+    if let Some(brief) = f.brief.as_ref().filter(|_| look != IdleLook::Hidden) {
+        return brief_pill(brief, f.lang);
     }
     let (w, h) = (shapes::REST.width, shapes::REST.height);
     let y = h / 2.0 - TEXT_H / 2.0;

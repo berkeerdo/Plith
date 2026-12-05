@@ -12,6 +12,7 @@ pub fn preview_pill(look: IdleLook, facts: &IdleFacts, weather: bool) -> Display
     // A preview shows the look itself, never the hint line that may cover the island.
     let facts = IdleFacts {
         hint: None,
+        brief: None,
         ..facts.clone()
     };
     if weather {
@@ -47,6 +48,7 @@ mod tests {
             lang: Lang::Tr,
             scroll_start: None,
             hint: None,
+            brief: None,
         }
     }
 

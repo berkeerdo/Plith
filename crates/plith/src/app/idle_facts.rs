@@ -255,6 +255,7 @@ impl Idle {
             lang: self.lang,
             scroll_start: self.scroll_start,
             hint: self.hint.clone(),
+            brief: None,
         }
     }
 
