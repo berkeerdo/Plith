@@ -147,7 +147,7 @@ measured on 2026-12-05 and is summed up below.
   3. Otherwise a `Level` goes to `Seal` with `seal_until = now + hold`; `Track` and `Output`
      are `Drop`.
 
-- [ ] **Step 1: Write the failing tests** in `brief/tests.rs`:
+- [x] **Step 1: Write the failing tests** in `brief/tests.rs`:
   - `free_stage_routes_to_island`: a free, settled stage and `Level(35%)` gives `Island`, and
     `shown()` is that level.
   - `held_key_stays_in_island_mid_grow`: after one `Island` route, a stage with
@@ -164,11 +164,12 @@ measured on 2026-12-05 and is summed up below.
     `(Some("x"), Some("y"))` gives `Some(Output { name })`.
 - [ ] **Step 2: Run them and see them fail:**
   `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith-core brief::` gives a compile error.
-- [ ] **Step 3: Implement** `brief.rs` per the Interfaces and rules above.
-- [ ] **Step 4: Run the tests and see them pass:** the same command passes 8 tests.
-- [ ] **Step 5: Write ADR 0029** (context: two indicators; decision: the three rules above, the
+  Not done: tests and code were written together, no RED run (tests pass, 4a24ad6).
+- [x] **Step 3: Implement** `brief.rs` per the Interfaces and rules above.
+- [x] **Step 4: Run the tests and see them pass:** the same command passes 8 tests.
+- [x] **Step 5: Write ADR 0029** (context: two indicators; decision: the three rules above, the
   client decides, no new channel; consequence: track and output have no fallback).
-- [ ] **Step 6: Commit** `feat(core): route each change to brief or seal`.
+- [x] **Step 6: Commit** `feat(core): route each change to brief or seal`.
 
 ### Task 3: The brief shape and its motion
 
@@ -182,20 +183,20 @@ measured on 2026-12-05 and is summed up below.
   (brief gives `BRIEF` unless the look is Hidden); `MotionKind::BriefIn` and `MotionKind::BriefOut`
   with `as_str` `"brief in"` and `"brief out"`; `pub fn is_pill(s: IslandShape) -> bool` (`REST` or `BRIEF`).
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `brief_shape_for_every_look_but_hidden`: for each look except Hidden, `rest_shape_for(look,
     false, true) == BRIEF`; for Hidden it gives `REST_HIDDEN`.
   - `classify_brief`: `REST -> BRIEF` gives `BriefIn`; `BRIEF -> REST` gives `BriefOut`;
     `BRIEF -> page` gives `Expand`; `page -> REST` still gives `Collapse`.
   - `brief_retarget_uses_pill_tunings`: `BRIEF -> page` picks the same tunings as `REST -> page`,
     not the card-to-card ones.
-- [ ] **Step 2: Run them and see them fail:** `cargo test -p plith-core shapes:: motion:: island::
+- [x] **Step 2: Run them and see them fail:** `cargo test -p plith-core shapes:: motion:: island::
   idle_pill::` (through heavy-run).
-- [ ] **Step 3: Implement.** Update every caller of `rest_shape_for` (`Idle::rest` passes
+- [x] **Step 3: Implement.** Update every caller of `rest_shape_for` (`Idle::rest` passes
   `false` until Task 5). In `classify` and `retarget`, test `is_pill` where the code compares
   with `REST` today.
-- [ ] **Step 4: Run the tests and see them pass.**
-- [ ] **Step 5: Commit** `feat(core): brief shape and its motion kinds`.
+- [x] **Step 4: Run the tests and see them pass.**
+- [x] **Step 5: Commit** `feat(core): brief shape and its motion kinds`.
 
 ### Task 4: The brief pill
 
@@ -209,7 +210,7 @@ measured on 2026-12-05 and is summed up below.
   `IdleFacts.brief: Option<Brief>`. In `idle_pill` the hint comes first, then the brief,
   then the look.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `level_brief_size_and_text`: the size is `(BRIEF.w, BRIEF.h)`, and the list holds the label and `"35"`.
   - `muted_brief_shows_the_word`: a muted level holds `muted_word` and no percent.
   - `track_brief_holds_title_and_artist` and `output_brief_holds_label_and_name`: the output
@@ -217,10 +218,10 @@ measured on 2026-12-05 and is summed up below.
   - `long_title_fits`: a 200-character title stays inside `BRIEF.w` (check against the fit
     rules in `lang/fit.rs`).
   - `idle_pill_prefers_brief_over_look`: with `brief: Some(..)`, every look but Hidden draws the brief.
-- [ ] **Step 2: Run them and see them fail.**
-- [ ] **Step 3: Implement** per Task 1's pick, with the node styles `hint_pill` uses.
-- [ ] **Step 4: Run the tests and see them pass**, then the whole `idle_pill::` set, which must not regress.
-- [ ] **Step 5: Commit** `feat(core): draw the brief pill`.
+- [x] **Step 2: Run them and see them fail.**
+- [x] **Step 3: Implement** per Task 1's pick, with the node styles `hint_pill` uses.
+- [x] **Step 4: Run the tests and see them pass**, then the whole `idle_pill::` set, which must not regress.
+- [x] **Step 5: Commit** `feat(core): draw the brief pill`.
 
 ### Task 5: Wire it in the feed
 
@@ -247,7 +248,7 @@ measured on 2026-12-05 and is summed up below.
     and offers them.
   - The tick runs `expire()`, clears `Idle.brief` and republishes `rest`, which starts the shrink.
 
-- [ ] **Step 1: Write the failing tests**, with a fake sink that counts calls:
+- [x] **Step 1: Write the failing tests**, with a fake sink that counts calls:
   - `level_goes_to_brief_not_sink`: a collapsed, settled scene gets a volume change. Then
     `idle.rest() == BRIEF`, the sink count is 0, and the timer is armed.
   - `held_key_no_republish`: three level changes in a row give one `rest` change and three pill
@@ -258,10 +259,10 @@ measured on 2026-12-05 and is summed up below.
   - `settled_reads_the_frame`: `None` gives false, a mid-motion frame gives false, and a still
     frame on target gives true.
   - `no_sink_still_briefs`: with no sink installed, the brief still shows (demo runs).
-- [ ] **Step 2: Run them and see them fail:** `cargo test -p plith feed::brief::` through heavy-run.
-- [ ] **Step 3: Implement** per the Interfaces and Behaviour above.
-- [ ] **Step 4: Run them and see them pass**, then the whole `plith` crate suite.
-- [ ] **Step 5: Commit** `feat(feed): show changes as a brief in the pill`.
+- [x] **Step 2: Run them and see them fail:** `cargo test -p plith feed::brief::` through heavy-run.
+- [x] **Step 3: Implement** per the Interfaces and Behaviour above.
+- [x] **Step 4: Run them and see them pass**, then the whole `plith` crate suite.
+- [x] **Step 5: Commit** `feat(feed): show changes as a brief in the pill`.
 
 ### Task 6: Demo steps for measuring
 
@@ -272,20 +273,22 @@ measured on 2026-12-05 and is summed up below.
 **Interfaces:**
 - Produces: `DemoStep::Volume(u8)` (calls `Services::set_volume`). Parsed from `volume <0-100>`.
   A built-in script `brief`:
-  `wait 1500; volume 30; wait 2500; volume 32; delay 80; volume 34; delay 80; volume 36; delay
+  `wait 1500; volume 30; wait 2500; volume 32; wait 80; volume 34; wait 80; volume 36; wait
   80; volume 38; wait 2500; content 1; wait 2500`.
   It is one brief-in and one brief-out per block; the held block is the middle one, and the
   track change is the last one.
 
-- [ ] **Step 1: Write the failing tests:** `parse_volume` (`volume 30` gives `Volume(30)`; `volume
+- [x] **Step 1: Write the failing tests:** `parse_volume` (`volume 30` gives `Volume(30)`; `volume
   101` is an error) and `builtin_brief_parses`.
-- [ ] **Step 2: Run them and see them fail.**
-- [ ] **Step 3: Implement**, then extend `demo/tests.rs` only (`fixture.rs` must not grow).
+- [x] **Step 2: Run them and see them fail.**
+- [x] **Step 3: Implement**, then extend `demo/tests.rs` only (`fixture.rs` must not grow).
 - [ ] **Step 4: Run them and see them pass.** Then do a local run under one hidden console:
   `plith.exe --fixture --demo brief --exit-after-demo`. The log shows `motion brief in` three
   times and `motion brief out` three times. The held block's line shows `retargets 0`
   and no second `brief in` inside it.
-- [ ] **Step 5: Commit** `feat(demo): volume steps and the brief script`.
+  The tests passed on CI; the local run moved to Task 7 Step 3 (no local runs on this PC since
+  2026-12-05, low RAM; Tasks 3 to 6 and the fix wave were verified on GitHub Actions, PR #6).
+- [x] **Step 5: Commit** `feat(demo): volume steps and the brief script`.
 
 ### Task 7: Gates, review, console
 
@@ -293,10 +296,10 @@ measured on 2026-12-05 and is summed up below.
 - Create: `docs/quality/2026-12-XX-brief-changes.md`
 - Modify: `docs/STATUS.md`, `docs/ROADMAP.md`, `docs/journal/2026-12.md`; move this plan to `plans/done/`
 
-- [ ] **Step 1: Run every CI step** (memory: fmt, clippy `-D warnings`, the whole workspace
+- [x] **Step 1: Run every CI step** (memory: fmt, clippy `-D warnings`, the whole workspace
   suite, `node scripts/structure-check.mjs`, the deps check). Expected: all green, and the
   test count is above 2262.
-- [ ] **Step 2: Review the branch** (`superpowers:requesting-code-review`), against the Review
+- [x] **Step 2: Review the branch** (`superpowers:requesting-code-review`), against the Review
   Focus list and ADR 0029.
 - [ ] **Step 3: Console run, with Berke at the PC** (`query session`, Warp minimized, release
   build, `--demo brief`). Expected: every `brief in` and `brief out` at 240 fps with 0 to 1
