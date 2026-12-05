@@ -463,6 +463,8 @@ fn brief_shape_for_every_look_but_hidden() {
         rest_shape_for(IdleLook::Hidden, false, true),
         shapes::REST_HIDDEN
     );
+    // A hint is drawn at rest size, so it wins over the brief.
+    assert_eq!(rest_shape_for(IdleLook::Karot, true, true), shapes::REST);
     assert!((shapes::BRIEF.width - 300.0).abs() < f64::EPSILON);
     assert!((shapes::BRIEF.height - shapes::REST.height).abs() < f64::EPSILON);
     assert!(shapes::is_pill(shapes::REST) && shapes::is_pill(shapes::BRIEF));

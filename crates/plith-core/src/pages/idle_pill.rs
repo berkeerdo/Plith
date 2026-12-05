@@ -151,13 +151,13 @@ pub fn rest_shape(look: IdleLook) -> IslandShape {
 }
 
 /// The island shape for `look`: Hidden stays a sliver unless a hint line shows (it has no room
-/// for one), and never wears the brief shape. Every other look is `BRIEF` while `brief` is on,
-/// else `REST`.
+/// for one), and never wears the brief shape. A hint is drawn at `REST` size, so it wins over
+/// the brief. Every other look is `BRIEF` while `brief` is on, else `REST`.
 #[must_use]
 pub fn rest_shape_for(look: IdleLook, hint: bool, brief: bool) -> IslandShape {
     if look == IdleLook::Hidden && !hint {
         shapes::REST_HIDDEN
-    } else if brief && look != IdleLook::Hidden {
+    } else if brief && !hint && look != IdleLook::Hidden {
         shapes::BRIEF
     } else {
         shapes::REST

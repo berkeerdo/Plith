@@ -66,6 +66,20 @@ fn sticky_seal() {
 }
 
 #[test]
+fn level_inside_the_seal_hold_extends_it() {
+    let mut r = BriefRouter::default();
+    let open = Stage {
+        collapsed: false,
+        ..free()
+    };
+    assert_eq!(r.route(level(10), open, 0, 1200), Route::Seal);
+    // Held until 1200; a level at 1000 moves the end to 2200.
+    assert_eq!(r.route(level(20), free(), 1000, 1200), Route::Seal);
+    assert_eq!(r.route(level(30), free(), 2000, 1200), Route::Seal);
+    assert_eq!(r.route(level(40), free(), 3300, 1200), Route::Island);
+}
+
+#[test]
 fn hidden_look_and_hint_go_to_seal() {
     for stage in [
         Stage {
@@ -119,6 +133,18 @@ fn track_brief_needs_a_baseline() {
         })
     );
     assert_eq!(track_brief(Some(&a), Some(&id(""))), None);
+}
+
+#[test]
+fn track_brief_needs_a_titled_baseline_in_one_source() {
+    // A session that only fills in its title is no track change.
+    assert_eq!(track_brief(Some(&id("")), Some(&id("two"))), None);
+    // Another app taking over the session is no track change either.
+    let other = TrackId {
+        source: "other".to_owned(),
+        ..id("two")
+    };
+    assert_eq!(track_brief(Some(&id("one")), Some(&other)), None);
 }
 
 #[test]

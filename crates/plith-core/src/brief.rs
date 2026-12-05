@@ -116,12 +116,14 @@ pub struct TrackId {
     pub artist: String,
 }
 
-/// A brief for a track change. The first track after start (no baseline), an unchanged track
-/// and a track without a title give nothing.
+/// A brief for a track change within one source. The first track after start (no baseline), a
+/// previous track without a title (a session still loading its properties), another source
+/// taking over the session, an unchanged track and a track without a title give nothing.
 #[must_use]
 pub fn track_brief(prev: Option<&TrackId>, next: Option<&TrackId>) -> Option<Brief> {
     let (prev, next) = (prev?, next?);
-    if prev == next || next.title.is_empty() {
+    if prev == next || prev.title.is_empty() || prev.source != next.source || next.title.is_empty()
+    {
         return None;
     }
     Some(Brief::Track {
