@@ -13,6 +13,7 @@ impl Feed {
     /// Attaches the idle look model: publishes the resting shape, builds the pill and the
     /// welcome view from it and sets the timers it needs.
     pub fn set_idle(&mut self, idle: Idle, mailbox: &SceneMailbox) {
+        self.forget_brief();
         let rest = idle.rest();
         self.idle = Some(idle);
         let _ = mailbox.update(|scene| Scene { rest, ..scene });

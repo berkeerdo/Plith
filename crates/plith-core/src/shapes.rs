@@ -10,6 +10,19 @@ pub const REST: IslandShape = IslandShape {
     radius: 16.0,
 };
 
+/// The collapsed island briefly widened to show a change (volume, track, output).
+pub const BRIEF: IslandShape = IslandShape {
+    width: 300.0,
+    height: 32.0,
+    radius: 16.0,
+};
+
+/// True for the two pill shapes, `REST` and `BRIEF`.
+#[must_use]
+pub fn is_pill(s: IslandShape) -> bool {
+    s == REST || s == BRIEF
+}
+
 /// The collapsed island when the look is `Hidden`: a 3 DIP sliver, no rounding.
 pub const REST_HIDDEN: IslandShape = IslandShape {
     width: 200.0,

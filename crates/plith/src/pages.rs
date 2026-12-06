@@ -153,6 +153,7 @@ fn quick_facts(look: IdleLook, facts: &IdleFacts, lang: Lang) -> QuickFacts {
     // The previews show the looks, never the hint line that may cover the pill meanwhile.
     let facts = IdleFacts {
         hint: None,
+        brief: None,
         ..facts.clone()
     };
     QuickFacts {

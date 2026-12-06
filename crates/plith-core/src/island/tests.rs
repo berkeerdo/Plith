@@ -1,5 +1,5 @@
 use super::*;
-use crate::shapes::{PAGES, REST};
+use crate::shapes::{BRIEF, PAGES, REST};
 use crate::spring::Spring;
 use crate::tuning::{BRISK, R1, Tuning};
 
@@ -164,4 +164,15 @@ fn growth_from_or_to_rest_keeps_the_plain_grow_tunings() {
     s.retarget(PAGES[0].height, BRISK.grow_h);
     s.step(H);
     assert!((back.height.spring.value() - s.value()).abs() < 1e-9);
+}
+
+#[test]
+fn brief_retarget_uses_pill_tunings() {
+    let mut m = IslandMotion::new(BRIEF, BRISK);
+    m.retarget(PAGES[0]);
+    for _ in 0..30 {
+        m.step(H);
+    }
+    let want = reference(BRIEF.height, PAGES[0].height, BRISK.grow_h, 30);
+    assert!((m.height.spring.value() - want).abs() < 1e-9);
 }

@@ -2,6 +2,7 @@
 //! the tab bar current while the island is open. Collapsed, no timer runs (G2). The elapsed
 //! time and the seek are live nodes, so no timer rebuilds the media page.
 
+pub mod brief;
 pub mod drag;
 pub mod hint;
 mod idle;
@@ -150,6 +151,8 @@ pub struct Feed {
     reserve_bottom: f64,
     /// The shelf items, the hot slot and the saver.
     shelf: shelf::ShelfState,
+    /// The brief on the resting pill and its router.
+    brief: brief::BriefFeed,
 }
 
 impl Feed {
@@ -202,6 +205,7 @@ impl Feed {
             sheet_open: false,
             reserve_bottom: 0.0,
             shelf: shelf::ShelfState::default(),
+            brief: brief::BriefFeed::default(),
         };
         feed.publish(mailbox);
         feed
@@ -261,6 +265,7 @@ impl Feed {
             let facts = self.services.facts();
             let dirty = Dirty::between(&self.facts, &facts);
             let media = self.facts.media != facts.media;
+            self.queue_briefs(&facts);
             self.facts = facts;
             if media {
                 self.observe_plays();
@@ -275,7 +280,8 @@ impl Feed {
         }
         // The first drain takes the baseline even when no change is reported; later drains
         // read only after a reported change.
-        self.feed_osd(&mailbox.latest().scene, changes.any());
+        self.feed_osd(changes.any(), mailbox);
+        self.offer_queued(mailbox);
         if self.seen != Some(key(&mailbox.latest().scene)) {
             self.on_scene(mailbox);
         } else if changes.any() {
@@ -312,6 +318,7 @@ impl Feed {
     pub fn on_scene(&mut self, mailbox: &SceneMailbox) {
         let scene = mailbox.latest().scene;
         self.seen = Some(key(&scene));
+        self.brief_on_scene(&scene, mailbox);
         if is_open(&scene) {
             self.flush(mailbox);
         } else if !scene.suppression.any() {

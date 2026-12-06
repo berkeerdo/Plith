@@ -2,6 +2,7 @@
 
 pub mod ambient;
 pub mod app_route;
+pub mod brief;
 pub mod clock_choice;
 pub mod demo;
 pub mod display;

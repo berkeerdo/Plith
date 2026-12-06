@@ -1,0 +1,217 @@
+#![allow(clippy::float_cmp)]
+
+use super::*;
+use crate::draw::{DisplayList, Ink, Node, Rect};
+use crate::lang::{Lang, Text, text};
+use crate::osd::{OsdLevel, OsdMeter};
+use crate::pages::idle_pill::{IdleFacts, idle_pill};
+use crate::pages::pill::{PillFacts, PillState};
+use crate::settings::IdleLook;
+use crate::shapes;
+
+/// The side inset of the brief, the real content edge.
+const INSET: f64 = 16.0;
+
+fn level(percent: u8, muted: bool) -> Brief {
+    Brief::Level(OsdLevel {
+        meter: OsdMeter::Volume,
+        percent,
+        muted,
+        label: "G733 KULAKLIK".into(),
+        muted_word: "SESSİZ".into(),
+    })
+}
+
+fn track(title: &str, artist: &str) -> Brief {
+    Brief::Track {
+        title: title.into(),
+        artist: artist.into(),
+    }
+}
+
+fn texts(list: &DisplayList) -> Vec<(Rect, String)> {
+    list.nodes
+        .iter()
+        .filter_map(|n| match n {
+            Node::Text { rect, text, .. } => Some((*rect, text.to_string())),
+            _ => None,
+        })
+        .collect()
+}
+
+fn strings(list: &DisplayList) -> Vec<String> {
+    texts(list).into_iter().map(|t| t.1).collect()
+}
+
+fn idle_facts(brief: Option<Brief>) -> IdleFacts {
+    IdleFacts {
+        time: "14:05".into(),
+        turn: None,
+        now_sky: None,
+        playing: None,
+        seal: PillFacts {
+            output: "G733".into(),
+            value: Some(62),
+            state: PillState::Live,
+        },
+        sound: None,
+        lang: Lang::Tr,
+        scroll_start: None,
+        hint: None,
+        brief,
+    }
+}
+
+#[test]
+fn level_brief_size_and_text() {
+    let list = brief_pill(&level(35, false), Lang::Tr);
+    assert_eq!(list.size, (shapes::BRIEF.width, shapes::BRIEF.height));
+    let all = strings(&list);
+    assert!(all.contains(&"G733 KULAKLIK".to_string()));
+    assert!(all.contains(&"35".to_string()));
+}
+
+#[test]
+fn muted_brief_shows_the_word() {
+    let all = strings(&brief_pill(&level(35, true), Lang::Tr));
+    assert!(all.contains(&"SESSİZ".to_string()));
+    assert!(!all.contains(&"35".to_string()));
+}
+
+#[test]
+fn level_bar_fill_follows_the_percent() {
+    let fills = |p| -> Vec<f64> {
+        brief_pill(&level(p, false), Lang::Tr)
+            .nodes
+            .iter()
+            .filter_map(|n| match n {
+                Node::Fill {
+                    rect,
+                    ink: Ink::Flow,
+                    ..
+                } => Some(rect.w),
+                _ => None,
+            })
+            .collect()
+    };
+    assert_eq!(fills(0), vec![0.0]);
+    let (half, full) = (fills(50)[0], fills(100)[0]);
+    assert!((half * 2.0 - full).abs() < 1e-9);
+}
+
+#[test]
+fn track_brief_holds_title_and_artist() {
+    let all = strings(&brief_pill(&track("Teardrop", "Massive Attack"), Lang::Tr));
+    assert!(all.contains(&"Teardrop".to_string()));
+    assert!(all.iter().any(|s| s.contains("MASSİVE ATTACK")));
+}
+
+#[test]
+fn track_brief_without_artist_has_no_separator() {
+    let all = strings(&brief_pill(&track("Teardrop", ""), Lang::Tr));
+    assert_eq!(all, vec!["Teardrop".to_string()]);
+}
+
+#[test]
+fn output_brief_holds_label_and_name() {
+    let brief = Brief::Output {
+        name: "Voicemeeter Input".into(),
+    };
+    let all = strings(&brief_pill(&brief, Lang::En));
+    assert!(all.contains(&text(Text::DefaultOutput, Lang::En).to_string()));
+    assert!(all.contains(&"Voicemeeter Input".to_string()));
+}
+
+#[test]
+fn long_title_fits() {
+    let long = "A".repeat(200);
+    let mut long_label = level(35, false);
+    if let Brief::Level(l) = &mut long_label {
+        l.label.clone_from(&long);
+    }
+    let briefs = [
+        track(&long, "Frank Sinatra"),
+        track("Short", &long),
+        long_label,
+        Brief::Output { name: long },
+    ];
+    let edge = shapes::BRIEF.width - INSET;
+    for brief in &briefs {
+        for lang in [Lang::Tr, Lang::En, Lang::De] {
+            let list = brief_pill(brief, lang);
+            assert!(!texts(&list).is_empty());
+            for (r, s) in texts(&list) {
+                assert!(r.x >= INSET && r.w > 0.0, "{s}");
+                assert!(r.x + r.w <= edge + 1e-9, "{s} ends at {}", r.x + r.w);
+            }
+        }
+    }
+}
+
+#[test]
+fn long_level_label_stays_in_its_slot() {
+    let mut brief = level(35, false);
+    if let Brief::Level(l) = &mut brief {
+        l.label = "A".repeat(200);
+    }
+    let list = brief_pill(&brief, Lang::Tr);
+    let label = texts(&list)
+        .into_iter()
+        .find(|t| t.1.starts_with('A'))
+        .unwrap();
+    assert_eq!((label.0.x, label.0.w), (36.0, 96.0));
+}
+
+#[test]
+fn track_artist_is_uppercased_for_the_language() {
+    let all = strings(&brief_pill(&track("Song", "izle"), Lang::Tr));
+    assert!(all.iter().any(|s| s.ends_with("İZLE")));
+}
+
+#[test]
+fn empty_title_shows_just_the_artist() {
+    let all = strings(&brief_pill(&track("", "Massive Attack"), Lang::Tr));
+    assert_eq!(all, vec!["MASSİVE ATTACK".to_string()]);
+    assert!(strings(&brief_pill(&track("", ""), Lang::Tr)).is_empty());
+}
+
+#[test]
+fn level_value_is_clamped_like_the_bar() {
+    let all = strings(&brief_pill(&level(250, false), Lang::Tr));
+    assert!(all.contains(&"100".to_string()));
+}
+
+#[test]
+fn idle_pill_prefers_brief_over_look() {
+    let facts = idle_facts(Some(level(35, false)));
+    for look in [
+        IdleLook::Karot,
+        IdleLook::Clock,
+        IdleLook::Playing,
+        IdleLook::Seal,
+        IdleLook::Plain,
+    ] {
+        let list = idle_pill(look, &facts);
+        assert_eq!(list.size, (shapes::BRIEF.width, shapes::BRIEF.height));
+        assert!(strings(&list).contains(&"35".to_string()), "{look:?}");
+    }
+}
+
+#[test]
+fn hidden_look_does_not_draw_the_brief() {
+    let list = idle_pill(IdleLook::Hidden, &idle_facts(Some(level(35, false))));
+    assert!(list.nodes.is_empty());
+    assert_eq!(
+        list.size,
+        (shapes::REST_HIDDEN.width, shapes::REST_HIDDEN.height)
+    );
+}
+
+#[test]
+fn hint_wins_over_brief() {
+    let mut facts = idle_facts(Some(level(35, false)));
+    facts.hint = Some("HINT".into());
+    let list = idle_pill(IdleLook::Karot, &facts);
+    assert_eq!(list.size, (shapes::REST.width, shapes::REST.height));
+    assert_eq!(strings(&list), vec!["HINT".to_string()]);
+}

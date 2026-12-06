@@ -1,5 +1,6 @@
 //! The UI-thread state of the app: one [`App`] reached by the shell handler and the panic hook.
 
+use super::feed::brief::BRIEF_TIMER;
 use super::feed::drag::DRAG_TIMER;
 use super::feed::hint::HINT_TIMER;
 use super::feed::{COLLAPSE_TIMER, Feed};
@@ -213,6 +214,7 @@ impl App {
     /// Starts feeding the pages from the services; until then a wake or a timer does nothing.
     pub fn attach_feed(&mut self, mut feed: Feed) {
         feed.set_reserve_bottom(self.reserve_bottom, &self.mailbox);
+        feed.set_shapes(Arc::clone(&self.shapes));
         self.feed = Some(feed);
     }
 
@@ -239,6 +241,13 @@ impl App {
     pub(super) fn scene_changed(&mut self) {
         if let Some(feed) = &mut self.feed {
             feed.on_scene(&self.mailbox);
+        }
+    }
+
+    /// The brief timer ticked: the feed ends the brief.
+    fn on_brief_tick(&mut self) {
+        if let Some(feed) = &mut self.feed {
+            feed.on_brief_tick(&self.mailbox);
         }
     }
 
@@ -323,6 +332,7 @@ impl App {
             ShellEvent::Timer(COLLAPSE_TIMER) => self.on_collapse_tick(),
             ShellEvent::Timer(SHELF_TIMER) => self.on_shelf_tick(),
             ShellEvent::Timer(HINT_TIMER) => self.on_hint_tick(),
+            ShellEvent::Timer(BRIEF_TIMER) => self.on_brief_tick(),
             ShellEvent::DragEnter {
                 x,
                 y,

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Plith brief comps</title>
+<style>
+  @font-face { font-family: "Martian Mono"; src: url("../../../crates/plith-render/assets/fonts/MartianMono-StdRg.ttf"); }
+  @font-face { font-family: "Public Sans"; src: url("../../../crates/plith-render/assets/fonts/PublicSans-Regular.ttf"); }
+  :root {
+    --floor-top: #0B0B0A; --floor-bottom: #151412; --border: #2B2824;
+    --ink: #ECE9E2; --ink-muted: #A39E94; --ink-faint: #8A847A;
+    --track: #4A463F; --track-faint: #2E2B27; --lime: #CAFF33; --desk: #1B1D21;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #101113; color: var(--ink); font-family: "Public Sans", sans-serif; padding: 32px; width: 1180px; }
+  h1 { font-size: 18px; font-weight: 400; margin-bottom: 6px; }
+  p.note { color: var(--ink-muted); font-size: 12px; margin-bottom: 22px; max-width: 900px; line-height: 1.5; }
+  .grid { display: grid; grid-template-columns: 150px 1fr 1fr; gap: 0 24px; align-items: center; }
+  .head { color: var(--ink-faint); font-family: "Martian Mono"; font-size: 10px; letter-spacing: .04em; padding-bottom: 8px; }
+  .label { color: var(--ink-muted); font-size: 12px; }
+  .desk { background: var(--desk); height: 64px; display: flex; justify-content: center; position: relative; margin-bottom: 14px; }
+  .pill { height: 32px; background: linear-gradient(var(--floor-top), var(--floor-bottom));
+          border: 1px solid var(--border); border-top: none; border-radius: 0 0 16px 16px;
+          position: relative; font-family: "Martian Mono"; font-size: 10px; letter-spacing: .02em;
+          font-variant-numeric: tabular-nums; }
+  .pill > * { position: absolute; top: 50%; transform: translateY(-50%); white-space: nowrap; }
+  .ghost { position: absolute; top: 0; height: 32px; border: 1px dashed #3a3a3a; border-top: none; border-radius: 0 0 16px 16px; pointer-events: none; }
+  .ink { color: var(--ink); } .muted { color: var(--ink-muted); } .faint { color: var(--ink-faint); }
+  .clock { font-size: 12px; }
+  .bar { height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--lime); }
+  .bar.off { background: var(--track-faint); } .bar.off i { background: var(--track); }
+  .clip { overflow: hidden; text-overflow: ellipsis; }
+  svg { display: block; }
+</style>
+</head>
+<body>
+<h1>Brief: the pill grows to show a change, about 1.5 s, then back</h1>
+<p class="note">Gece materials, 1x DIP. Dashed outline: today's resting pill (200 x 32) for scale.
+Every kind uses one width, so a volume brief can turn into a track brief with no second grow.
+Pick a width (300 or 340). Separately, say whether anything in a row should change.</p>
+<div class="grid" id="grid"></div>
+<script>
+const W = [300, 340];
+const speaker = `<svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 4.5h2.2L6 2v8L3.2 7.5H1z" fill="#A39E94"/><path d="M8 3.8a3 3 0 0 1 0 4.4M9.6 2.4a5 5 0 0 1 0 7.2" stroke="#A39E94" stroke-width="1" fill="none"/></svg>`;
+const speakerOff = `<svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 4.5h2.2L6 2v8L3.2 7.5H1z" fill="#8A847A"/><path d="M8 4.2l3 3.6M11 4.2l-3 3.6" stroke="#8A847A" stroke-width="1"/></svg>`;
+const sun = `<svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="2.2" fill="#A39E94"/><g stroke="#A39E94" stroke-width="1"><path d="M6 .8v1.6M6 9.6v1.6M.8 6h1.6M9.6 6h1.6M2.3 2.3l1.1 1.1M8.6 8.6l1.1 1.1M2.3 9.7l1.1-1.1M8.6 3.4l1.1-1.1"/></g></svg>`;
+const route = `<svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 6h5M6 6l3-3M6 6l3 3" stroke="#A39E94" stroke-width="1" fill="none"/><circle cx="10" cy="3" r="1.1" fill="#CAFF33"/><circle cx="10" cy="9" r="1.1" fill="#4A463F"/></svg>`;
+
+function level(w, glyph, label, pct, muted, mutedWord) {
+  const barX = 16 + 12 + 8 + 96 + 10, barW = w - barX - 16 - 56;
+  return `<span style="left:16px">${glyph}</span>
+    <span class="muted clip" style="left:36px;width:96px">${label}</span>
+    <span style="left:${barX}px;width:${barW}px" class="bar ${muted ? 'off' : ''}"><i style="width:${pct}%"></i></span>
+    <span class="${muted ? 'faint' : 'ink clock'}" style="right:16px">${muted ? mutedWord : pct}</span>`;
+}
+function track(w, title, artist) {
+  return `<span style="left:16px"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 1l7 4-7 4z" fill="#CAFF33"/></svg></span>
+    <span class="clip" style="left:34px;width:${w - 50}px"><span class="ink">${title}</span><span class="faint"> · ${artist.toUpperCase()}</span></span>`;
+}
+function output(w, name) {
+  return `<span style="left:16px">${route}</span>
+    <span class="clip" style="left:36px;width:${w - 52}px"><span class="faint">VARSAYILAN ÇIKIŞ</span><span class="ink" style="margin-left:10px">${name}</span></span>`;
+}
+function rest() {
+  return `<span class="ink clock" style="left:16px">21:47</span><span class="muted" style="right:16px;display:flex;align-items:center">${speaker.replace('<svg', '<svg style="vertical-align:-2px;margin-right:6px"')}%42</span>`;
+}
+const rows = [
+  ['Rest (today)', w => rest(), true],
+  ['Volume', w => level(w, speaker, 'G733 KULAKLIK', 42, false)],
+  ['Volume held, 58', w => level(w, speaker, 'G733 KULAKLIK', 58, false)],
+  ['Muted', w => level(w, speakerOff, 'G733 KULAKLIK', 58, true, 'SESSİZ')],
+  ['Brightness', w => level(w, sun, 'EKRAN', 70, false)],
+  ['Track', w => track(w, 'Teardrop', 'Massive Attack')],
+  ['Track, long', w => track(w, 'Strangers in the Night (Remastered 2008 Single Version)', 'Frank Sinatra')],
+  ['Output', w => output(w, 'Voicemeeter Input')],
+  ['Output, long', w => output(w, 'Hoparlörler (Realtek(R) Audio High Definition)')],
+];
+const g = document.getElementById('grid');
+g.innerHTML = `<div></div>` + W.map(w => `<div class="head">${w} x 32 DIP</div>`).join('');
+for (const [name, fn, isRest] of rows) {
+  g.innerHTML += `<div class="label">${name}</div>` + W.map(w => {
+    const pw = isRest ? 200 : w;
+    return `<div class="desk"><div class="pill" style="width:${pw}px">${fn(w)}</div>${isRest ? '' : `<div class="ghost" style="width:200px;left:calc(50% - 100px)"></div>`}</div>`;
+  }).join('');
+}
+</script>
+</body>
+</html>

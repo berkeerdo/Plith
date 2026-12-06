@@ -1,7 +1,7 @@
 //! Per-motion frame statistics and the `motion` log line.
 
 use crate::geometry::IslandShape;
-use crate::shapes::REST;
+use crate::shapes::{BRIEF, REST, is_pill};
 use std::fmt;
 
 /// A gap between frames above this many periods is a hitch.
@@ -56,6 +56,10 @@ pub enum MotionKind {
     Collapse,
     /// Page to page.
     Page,
+    /// The rest pill widening to the brief shape.
+    BriefIn,
+    /// The brief shape settling back to the rest pill.
+    BriefOut,
     /// Any other size change.
     Resize,
     /// The OSD helper fading in.
@@ -72,6 +76,8 @@ impl MotionKind {
             Self::Expand => "expand",
             Self::Collapse => "collapse",
             Self::Page => "page",
+            Self::BriefIn => "brief in",
+            Self::BriefOut => "brief out",
             Self::Resize => "resize",
             Self::OsdShow => "osd-show",
             Self::OsdHide => "osd-hide",
@@ -81,9 +87,13 @@ impl MotionKind {
     /// Classifies a motion from its start and end shapes.
     #[must_use]
     pub fn classify(from: IslandShape, to: IslandShape, page_changed: bool) -> Self {
-        if to == REST {
+        if from == REST && to == BRIEF {
+            Self::BriefIn
+        } else if from == BRIEF && to == REST {
+            Self::BriefOut
+        } else if is_pill(to) {
             Self::Collapse
-        } else if from == REST {
+        } else if is_pill(from) {
             Self::Expand
         } else if page_changed {
             Self::Page

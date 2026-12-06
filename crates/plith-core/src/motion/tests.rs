@@ -1,5 +1,5 @@
 use super::*;
-use crate::shapes::{PAGES, REST};
+use crate::shapes::{BRIEF, PAGES, REST};
 
 const HZ: f64 = 240.0;
 const CALM: FramePhases = FramePhases {
@@ -233,4 +233,24 @@ fn osd_kinds_have_their_words_and_line() {
         "{}",
         s.finish()
     );
+}
+
+#[test]
+fn classify_brief() {
+    let page = PAGES[0];
+    assert_eq!(
+        MotionKind::classify(REST, BRIEF, false),
+        MotionKind::BriefIn
+    );
+    assert_eq!(
+        MotionKind::classify(BRIEF, REST, false),
+        MotionKind::BriefOut
+    );
+    assert_eq!(MotionKind::classify(BRIEF, page, false), MotionKind::Expand);
+    assert_eq!(
+        MotionKind::classify(page, REST, false),
+        MotionKind::Collapse
+    );
+    assert_eq!(MotionKind::BriefIn.as_str(), "brief in");
+    assert_eq!(MotionKind::BriefOut.as_str(), "brief out");
 }

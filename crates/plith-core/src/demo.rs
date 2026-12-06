@@ -28,6 +28,8 @@ pub enum DemoStep {
     Foreground(Option<String>),
     /// The notification state the foreground facts carry; the last facts are fed again.
     Quns(Quns),
+    /// Set the volume of the attached output to this percent (0 to 100) through the services.
+    Volume(u8),
     /// Press the action of the summon hotkey.
     Summon,
 }
@@ -71,6 +73,7 @@ const BASIC: &str = "expand; wait 1500; page 1; wait 1200; page 2; wait 1200; pa
 const PAGES_DEMO: &str = "content 0; expand; wait 1500; page 1; wait 1200; page 2; wait 1200; page 3; wait 1200; page 0; wait 600; content 1; wait 900; page 1; wait 200; content 2; wait 1300; collapse; wait 1500; repeat 3";
 /// The highest content variant a `content` step may name.
 const MAX_CONTENT: u64 = 3;
+const BRIEF: &str = "wait 1500; volume 30; wait 2500; volume 32; wait 80; volume 34; wait 80; volume 36; wait 80; volume 38; wait 2500; content 1; wait 2500";
 const GAME: &str = "foreground demo.exe; fullscreen on; wait 4000; summon; wait 1500; collapse; wait 1500; fullscreen off; foreground none; repeat 3";
 const INTERRUPT: &str = "expand; wait 200; collapse; wait 150; expand; wait 1500; page 1; wait 120; page 0; wait 1500; collapse; wait 100; expand; wait 1500; collapse; wait 1500; repeat 3";
 
@@ -113,6 +116,12 @@ fn parse_step(text: &str) -> Result<Parsed, DemoError> {
         }
         "content" => match number(arg)? {
             n if n <= MAX_CONTENT => Ok(Parsed::Step(DemoStep::Content(
+                u8::try_from(n).map_err(|_| DemoError::BadNumber(text.to_string()))?,
+            ))),
+            _ => Err(DemoError::BadNumber(text.to_string())),
+        },
+        "volume" => match number(arg)? {
+            n if n <= 100 => Ok(Parsed::Step(DemoStep::Volume(
                 u8::try_from(n).map_err(|_| DemoError::BadNumber(text.to_string()))?,
             ))),
             _ => Err(DemoError::BadNumber(text.to_string())),
@@ -183,6 +192,7 @@ impl DemoScript {
             "pages" => Self::parse(PAGES_DEMO).ok(),
             "interrupt" => Self::parse(INTERRUPT).ok(),
             "game" => Self::parse(GAME).ok(),
+            "brief" => Self::parse(BRIEF).ok(),
             _ => None,
         }
     }
