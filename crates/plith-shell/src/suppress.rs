@@ -49,7 +49,11 @@ pub(crate) fn register(inner: &Inner, hwnd: HWND) -> windows::core::Result<()> {
     regs.session = true;
     // SAFETY: the name is a static NUL-terminated string; the call has no other input.
     regs.taskbar_created = unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) };
-    regs.appbar = appbar_new(hwnd);
+    // ABM_NEW sends messages to this window while it runs, and every message asks
+    // `is_taskbar_created`: the borrow must be released first.
+    drop(regs);
+    let appbar = appbar_new(hwnd);
+    inner.registrations.borrow_mut().appbar = appbar;
     Ok(())
 }
 
@@ -68,22 +72,29 @@ fn is_broadcast(id: u32, msg: u32) -> bool {
     id != 0 && msg == id
 }
 
-/// Whether `msg` is the broadcast Explorer sends when its taskbar is created again.
+/// Whether `msg` is the broadcast Explorer sends when its taskbar is created again. It runs for
+/// every message, also for those sent while `register` or `unregister` hold the registrations,
+/// so it never waits on that borrow: while it is held, no message is the broadcast.
 pub(crate) fn is_taskbar_created(inner: &Inner, msg: u32) -> bool {
-    is_broadcast(inner.registrations.borrow().taskbar_created, msg)
+    inner
+        .registrations
+        .try_borrow()
+        .is_ok_and(|regs| is_broadcast(regs.taskbar_created, msg))
 }
 
 /// The taskbar was created again (an Explorer restart): the new shell does not know the old
 /// appbar, so `ABN_FULLSCREENAPP` would never come again. Register anew. A registration the
 /// shell still holds is removed first, since `ABM_NEW` refuses a window it already knows.
 pub(crate) fn on_taskbar_created(inner: &Inner, hwnd: HWND) {
-    let mut regs = inner.registrations.borrow_mut();
-    if regs.appbar {
+    // No borrow is held across the shell calls: they send messages to this window.
+    let held = inner.registrations.borrow().appbar;
+    if held {
         let mut data = appbar_data(hwnd);
         // SAFETY: `data` is a valid APPBARDATA; removing an unknown window is a no-op.
         let _ = unsafe { SHAppBarMessage(ABM_REMOVE, &raw mut data) };
     }
-    regs.appbar = appbar_new(hwnd);
+    let appbar = appbar_new(hwnd);
+    inner.registrations.borrow_mut().appbar = appbar;
 }
 
 /// Releases everything `register` acquired.
