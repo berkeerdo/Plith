@@ -36,10 +36,14 @@ Updated 2026-12-06. Rewritten, not appended; old content goes to `journal/`.
   it over unowned, non-transparent windows that touch the monitor top, with a fight brake
   (30 s doubling to 300 s). Berke checked with Muelle: above the bar, shelf drag and the snap
   bar fine. Owed: Magnifier or another higher-band window (brake path) on screen.
-- **0.4.4 published** 2026-12-06 (`c16c12d0`, tag `v0.4.4`, Latest, signed setup, CI green):
-  a known or listed game covering its monitor counts as fullscreen without the ABN flag (PR #5,
-  Rainbow Six 2026-12-05), and the appbar registers again on `TaskbarCreated` (PR #7). In-app
-  update 0.4.3 to 0.4.4 not measured yet; neither fix seen at the console yet.
+- **0.4.5 published** 2026-12-06 (`4e81e7e2`, tag `v0.4.5`, Latest, signed setup, CI green).
+  0.4.4 (`c16c12d0`: a known or listed game covering its monitor counts as fullscreen without
+  the ABN flag, PR #5; the appbar registers again on `TaskbarCreated`, PR #7) panicked at start:
+  `ABM_NEW` sends messages while `register` held `registrations`, and every message now borrows
+  them. PR #8 fixed it; measured here: starts, survives an Explorer restart, ABN flag arrives
+  after it, Fortnite seen as a game. 0.4.4 cannot update itself: Berke installs 0.4.5 by hand.
+  **Rule:** a change to window or message code is started on this PC before it ships; CI cannot
+  see a window procedure panic.
 - **Brief changes** (island in context part 1, plan `plans/active/brief-changes.md`): code done
   on `feature/brief-changes`, draft PR #6, CI green, final review approved. Left: Task 7 console
   run with Berke (`--fixture --demo brief`, then keys by hand), then ask to merge.
