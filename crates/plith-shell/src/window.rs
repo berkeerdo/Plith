@@ -381,7 +381,8 @@ fn dispatch(
     lparam: LPARAM,
 ) -> Option<LRESULT> {
     let is_visual = hwnd.0 as isize == inner.visual.get();
-    if is_visual && crate::tray::is_taskbar_created(inner, msg) {
+    if is_visual && suppress::is_taskbar_created(inner, msg) {
+        suppress::on_taskbar_created(inner, hwnd);
         crate::tray::on_taskbar_created(inner, hwnd);
         return Some(LRESULT(0));
     }

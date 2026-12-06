@@ -8,6 +8,21 @@ All notable changes to Plith are documented here. Format loosely follows
 > were reconstructed rather than kept as the work happened. The tags are authoritative for what
 > each release actually contains.
 
+## [0.4.5] - 2026-12-06
+
+### Fixed
+- **Plith starts again.** 0.4.4 closed itself at start, before the island appeared. The cause was
+  the Explorer restart fix in 0.4.4; it now holds no shared state while Windows calls back.
+
+## [0.4.4] - 2026-12-06
+
+### Fixed
+- **The island hides again in games Windows does not report as fullscreen.** A game Plith knows
+  (or one on your game list) that covers its whole screen now counts as fullscreen even when
+  Windows sends no fullscreen notice. Rainbow Six Siege stayed visible on 2026-12-05 this way.
+- **Fullscreen detection survives an Explorer restart.** Before, it stopped until Plith itself
+  was restarted.
+
 ## [0.4.3] - 2026-12-03
 
 ### Added

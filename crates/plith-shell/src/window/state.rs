@@ -34,6 +34,8 @@ pub(crate) struct Registrations {
     pub win_event_hook: Option<isize>,
     pub session: bool,
     pub appbar: bool,
+    /// The id of the `TaskbarCreated` broadcast, 0 when registering it failed.
+    pub taskbar_created: u32,
 }
 
 pub(crate) struct Inner {
