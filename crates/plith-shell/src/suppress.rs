@@ -18,10 +18,10 @@ use windows::Win32::UI::Shell::{
     ABM_NEW, ABM_REMOVE, ABN_FULLSCREENAPP, APPBARDATA, SHAppBarMessage,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    DEVICE_NOTIFY_WINDOW_HANDLE, GetForegroundWindow, PBT_POWERSETTINGCHANGE, WTS_SESSION_LOCK,
-    WTS_SESSION_UNLOCK,
+    DEVICE_NOTIFY_WINDOW_HANDLE, GetForegroundWindow, PBT_POWERSETTINGCHANGE,
+    RegisterWindowMessageW, WTS_SESSION_LOCK, WTS_SESSION_UNLOCK,
 };
-use windows::core::GUID;
+use windows::core::{GUID, w};
 
 fn appbar_data(hwnd: HWND) -> APPBARDATA {
     APPBARDATA {
@@ -47,11 +47,43 @@ pub(crate) fn register(inner: &Inner, hwnd: HWND) -> windows::core::Result<()> {
     // SAFETY: `hwnd` is a live window of this thread.
     unsafe { WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION) }?;
     regs.session = true;
+    // SAFETY: the name is a static NUL-terminated string; the call has no other input.
+    regs.taskbar_created = unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) };
+    regs.appbar = appbar_new(hwnd);
+    Ok(())
+}
+
+/// Registers `hwnd` as an appbar so `ABN_FULLSCREENAPP` reaches it. Returns whether the shell
+/// took it.
+fn appbar_new(hwnd: HWND) -> bool {
     let mut data = appbar_data(hwnd);
     // SAFETY: `data` is a valid APPBARDATA for the call. Only ABM_NEW is sent, never ABM_SETPOS,
     // so no screen space is reserved.
-    regs.appbar = unsafe { SHAppBarMessage(ABM_NEW, &raw mut data) } != 0;
-    Ok(())
+    let result = unsafe { SHAppBarMessage(ABM_NEW, &raw mut data) };
+    result != 0
+}
+
+/// Whether `msg` is the `TaskbarCreated` broadcast whose id is `id` (0: never registered).
+fn is_broadcast(id: u32, msg: u32) -> bool {
+    id != 0 && msg == id
+}
+
+/// Whether `msg` is the broadcast Explorer sends when its taskbar is created again.
+pub(crate) fn is_taskbar_created(inner: &Inner, msg: u32) -> bool {
+    is_broadcast(inner.registrations.borrow().taskbar_created, msg)
+}
+
+/// The taskbar was created again (an Explorer restart): the new shell does not know the old
+/// appbar, so `ABN_FULLSCREENAPP` would never come again. Register anew. A registration the
+/// shell still holds is removed first, since `ABM_NEW` refuses a window it already knows.
+pub(crate) fn on_taskbar_created(inner: &Inner, hwnd: HWND) {
+    let mut regs = inner.registrations.borrow_mut();
+    if regs.appbar {
+        let mut data = appbar_data(hwnd);
+        // SAFETY: `data` is a valid APPBARDATA; removing an unknown window is a no-op.
+        let _ = unsafe { SHAppBarMessage(ABM_REMOVE, &raw mut data) };
+    }
+    regs.appbar = appbar_new(hwnd);
 }
 
 /// Releases everything `register` acquired.

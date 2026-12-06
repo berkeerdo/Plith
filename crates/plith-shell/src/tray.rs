@@ -18,8 +18,7 @@ use plith_core::tray::TOOLTIP;
 use plith_core::tray::menu::{MenuLine, TrayItem};
 use std::marker::PhantomData;
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
-use windows::Win32::UI::WindowsAndMessaging::{RegisterWindowMessageW, WM_APP};
-use windows::core::w;
+use windows::Win32::UI::WindowsAndMessaging::WM_APP;
 
 /// The icon's callback message. `WM_APP + 1` to `+4` are taken (see `poster` and `display`).
 pub(crate) const WM_APP_TRAY: u32 = WM_APP + 5;
@@ -29,8 +28,8 @@ pub(crate) const WM_APP_TRAY: u32 = WM_APP + 5;
 pub(crate) struct TrayState {
     /// The menu, in order, with its captions.
     pub lines: Vec<MenuLine>,
-    /// The id of the `TaskbarCreated` message, 0 until the icon was asked for.
-    pub created_msg: u32,
+    /// Whether the app asked for the icon, so a new taskbar gets it again.
+    pub wanted: bool,
     /// Whether the taskbar holds the icon now.
     pub added: bool,
 }
@@ -47,8 +46,7 @@ impl Shell {
         let hwnd = hwnd_of(inner.visual.get());
         {
             let mut tray = inner.tray.borrow_mut();
-            // SAFETY: the name is a static NUL-terminated string; the call has no other input.
-            tray.created_msg = unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) };
+            tray.wanted = true;
             tray.lines = lines.to_vec();
         }
         add(inner, hwnd)
@@ -108,16 +106,12 @@ pub(crate) fn remove(inner: &Inner, hwnd: HWND) {
     }
 }
 
-/// Whether `msg` is the broadcast Explorer sends when its taskbar is created again.
-pub(crate) fn is_taskbar_created(inner: &Inner, msg: u32) -> bool {
-    let id = inner.tray.borrow().created_msg;
-    id != 0 && msg == id
-}
-
 /// The taskbar was created again (an Explorer restart, or its first start at sign in): the old
-/// icon is gone, so add it anew.
+/// icon is gone, so add it anew if the app asked for one.
 pub(crate) fn on_taskbar_created(inner: &Inner, hwnd: HWND) {
-    let _ = add(inner, hwnd);
+    if inner.tray.borrow().wanted {
+        let _ = add(inner, hwnd);
+    }
 }
 
 /// The icon's callback: a click opens the settings, a context request shows the menu.
