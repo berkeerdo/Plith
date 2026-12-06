@@ -187,6 +187,7 @@ fn idle_facts() -> IdleFacts {
         lang: Lang::Tr,
         scroll_start: None,
         hint: None,
+        brief: None,
     }
 }
 

@@ -7,6 +7,7 @@ use super::audio::DeviceKind;
 use super::glyphs;
 use super::kit::{rect, station, text};
 use super::pill::{PillFacts, pill};
+use crate::brief::Brief;
 use crate::draw::{Align, DisplayList, Ink, LiveNode, Node, StationMark, TextStyle};
 use crate::geometry::IslandShape;
 use crate::lang::{Lang, percent};
@@ -16,9 +17,11 @@ use crate::shapes;
 use std::sync::Arc;
 use std::time::SystemTime;
 
+mod brief;
 mod hint;
 mod preview;
 mod weather;
+pub use brief::brief_pill;
 pub use preview::preview_pill;
 pub use weather::{WeatherWords, weather_words};
 
@@ -43,6 +46,8 @@ pub struct IdleFacts {
     pub scroll_start: Option<SystemTime>,
     /// The game hint line; while it is `Some` it replaces every look for its few seconds.
     pub hint: Option<String>,
+    /// A change worth a short moment; while it is `Some` it replaces every look but Hidden.
+    pub brief: Option<Brief>,
 }
 
 /// Left padding of the time.
@@ -115,6 +120,9 @@ pub fn idle_pill(look: IdleLook, f: &IdleFacts) -> DisplayList {
     if let Some(line) = &f.hint {
         return hint::hint_pill(line);
     }
+    if let Some(brief) = f.brief.as_ref().filter(|_| look != IdleLook::Hidden) {
+        return brief_pill(brief, f.lang);
+    }
     let (w, h) = (shapes::REST.width, shapes::REST.height);
     let y = h / 2.0 - TEXT_H / 2.0;
     let nodes = match look {
@@ -139,14 +147,18 @@ pub fn idle_pill(look: IdleLook, f: &IdleFacts) -> DisplayList {
 /// The island shape the app rests in for `look`.
 #[must_use]
 pub fn rest_shape(look: IdleLook) -> IslandShape {
-    rest_shape_for(look, false)
+    rest_shape_for(look, false, false)
 }
 
-/// The island shape for `look`, or `REST` while a hint line shows (Hidden has no room for it).
+/// The island shape for `look`: Hidden stays a sliver unless a hint line shows (it has no room
+/// for one), and never wears the brief shape. A hint is drawn at `REST` size, so it wins over
+/// the brief. Every other look is `BRIEF` while `brief` is on, else `REST`.
 #[must_use]
-pub fn rest_shape_for(look: IdleLook, hint: bool) -> IslandShape {
+pub fn rest_shape_for(look: IdleLook, hint: bool, brief: bool) -> IslandShape {
     if look == IdleLook::Hidden && !hint {
         shapes::REST_HIDDEN
+    } else if brief && !hint && look != IdleLook::Hidden {
+        shapes::BRIEF
     } else {
         shapes::REST
     }

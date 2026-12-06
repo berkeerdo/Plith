@@ -78,14 +78,28 @@ pub(super) struct Rig {
 }
 
 pub(super) fn rig() -> Rig {
+    let mut rig = rig_without_sink();
+    let sink = Rc::clone(&rig.shown);
+    rig.feed
+        .set_osd(Box::new(move |level| sink.borrow_mut().push(level)));
+    rig
+}
+
+/// A rig with no OSD sink installed, as in a demo run.
+pub(super) fn rig_without_sink() -> Rig {
+    rig_with_volume(Some((0.5, false)))
+}
+
+/// A rig without a sink whose services start with `attached` as the output volume.
+fn rig_with_volume(attached: Option<(f32, bool)>) -> Rig {
     let mut base = FixtureServices::new(Fixture::Bare).facts();
-    base.audio.attached = Some((0.5, false));
+    base.audio.attached = attached;
     base.system.brightness = None;
     let facts = Rc::new(RefCell::new(base));
     let drained = Rc::new(Cell::new(Changes::AUDIO));
     let mailbox = SceneMailbox::new(Scene::default(), Arc::default());
     let timers = TimerLog::default();
-    let mut feed = Feed::new(
+    let feed = Feed::new(
         Box::new(FakeServices {
             facts: Rc::clone(&facts),
             drained: Rc::clone(&drained),
@@ -96,8 +110,6 @@ pub(super) fn rig() -> Rig {
         &mailbox,
     );
     let shown = Rc::new(RefCell::new(Vec::new()));
-    let sink = Rc::clone(&shown);
-    feed.set_osd(Box::new(move |level| sink.borrow_mut().push(level)));
     Rig {
         feed,
         mailbox,
@@ -177,11 +189,49 @@ fn a_wake_without_changes_takes_no_reading() {
 }
 
 #[test]
-fn the_baseline_is_taken_on_a_wake_without_changes() {
+fn a_wake_without_changes_keeps_the_baseline() {
     let mut rig = rig();
     rig.drained.set(Changes::NONE);
     rig.feed.on_wake(&rig.mailbox);
     rig.drained.set(Changes::AUDIO);
+    set_volume(&rig, 0.8);
+    rig.feed.on_wake(&rig.mailbox);
+    assert_eq!(rig.shown.borrow().len(), 1);
+}
+
+#[test]
+fn a_change_on_the_first_wake_shows() {
+    // A demo or fixture run: the services hold their values from the start and the first wake
+    // is the change itself. The baseline is what the feed was built with.
+    let mut rig = rig();
+    set_volume(&rig, 0.8);
+    rig.feed.on_wake(&rig.mailbox);
+    assert_eq!(rig.shown.borrow().len(), 1);
+}
+
+#[test]
+fn a_new_sink_keeps_the_baseline() {
+    // The OSD link connects (or reconnects) after start: the next key still shows.
+    let mut rig = rig();
+    rig.feed.on_wake(&rig.mailbox);
+    let sink = Rc::clone(&rig.shown);
+    rig.feed
+        .set_osd(Box::new(move |level| sink.borrow_mut().push(level)));
+    set_volume(&rig, 0.8);
+    rig.feed.on_wake(&rig.mailbox);
+    assert_eq!(rig.shown.borrow().len(), 1);
+}
+
+#[test]
+fn values_arriving_after_start_show_nothing() {
+    // Real services start empty; their first values are meters appearing, not changes.
+    let mut rig = rig_with_volume(None);
+    let sink = Rc::clone(&rig.shown);
+    rig.feed
+        .set_osd(Box::new(move |level| sink.borrow_mut().push(level)));
+    set_volume(&rig, 0.5);
+    rig.feed.on_wake(&rig.mailbox);
+    assert!(rig.shown.borrow().is_empty());
     set_volume(&rig, 0.8);
     rig.feed.on_wake(&rig.mailbox);
     assert_eq!(rig.shown.borrow().len(), 1);

@@ -149,6 +149,12 @@ impl<S: OsdStart> OsdSlot<S> {
         }
     }
 
+    /// True while a side runs (not off, not stopping), so its sink's link is up.
+    #[must_use]
+    pub fn is_running(&self) -> bool {
+        matches!(self.state, State::Running(_))
+    }
+
     /// Turns the side on or off; `mode` is used by the next start. A side already running keeps
     /// its mode, and the slot keeps recording it (a new mode goes through [`Self::restart`]).
     /// Never waits for a stop.

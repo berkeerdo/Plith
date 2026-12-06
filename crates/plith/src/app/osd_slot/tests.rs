@@ -110,11 +110,13 @@ fn off_on_quickly_starts_once() {
     rig.slot.set(true, FlyoutMode::Off);
     assert_eq!(rig.starts().len(), 1);
     assert!(rig.slot.take_sink().is_some(), "a start hands out a sink");
+    assert!(rig.slot.is_running());
 
     rig.slot.set(false, FlyoutMode::Off);
     rig.slot.set(true, FlyoutMode::Off);
     rig.slot.poll();
     assert_eq!(rig.starts().len(), 1, "no start while the old side stops");
+    assert!(!rig.slot.is_running(), "a stopping side is not running");
     assert!(rig.slot.take_sink().is_none());
 
     rig.settle();

@@ -216,3 +216,49 @@ fn builtin_game_parses() {
         ]
     );
 }
+
+#[test]
+fn parse_volume() {
+    let script = DemoScript::parse("volume 30; volume 0; volume 100").expect("parses");
+    assert_eq!(
+        script.steps,
+        vec![
+            DemoStep::Volume(30),
+            DemoStep::Volume(0),
+            DemoStep::Volume(100)
+        ]
+    );
+    for bad in [
+        "volume 101",
+        "volume",
+        "volume x",
+        "volume 30 40",
+        "volume -1",
+    ] {
+        assert!(DemoScript::parse(bad).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn builtin_brief_parses() {
+    let script = DemoScript::builtin("brief").expect("builtin exists");
+    assert_eq!(script.repeat, 1);
+    assert_eq!(
+        script.steps,
+        vec![
+            DemoStep::Wait(1500),
+            DemoStep::Volume(30),
+            DemoStep::Wait(2500),
+            DemoStep::Volume(32),
+            DemoStep::Wait(80),
+            DemoStep::Volume(34),
+            DemoStep::Wait(80),
+            DemoStep::Volume(36),
+            DemoStep::Wait(80),
+            DemoStep::Volume(38),
+            DemoStep::Wait(2500),
+            DemoStep::Content(1),
+            DemoStep::Wait(2500),
+        ]
+    );
+}

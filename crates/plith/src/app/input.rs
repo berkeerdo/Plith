@@ -76,6 +76,10 @@ impl App {
             page: page.map_or(scene.page, PageId::index),
             ..scene
         });
+        // After the expand publish: the brief's shrink is never aimed on its own.
+        if let Some(feed) = &mut self.feed {
+            feed.drop_brief(&self.mailbox);
+        }
         self.page_shown();
         self.scene_changed();
     }
@@ -128,6 +132,13 @@ impl App {
                 DemoStep::Quns(quns) => {
                     let facts = self.situation.demo_quns(quns);
                     self.situation_foreground(facts);
+                }
+                // The feed polls right after the steps in the same wake, and the fixture marks its
+                // own change, so the new level reaches the brief without an extra wake.
+                DemoStep::Volume(percent) => {
+                    if let Some(feed) = self.feed.as_mut() {
+                        feed.services().set_volume(percent);
+                    }
                 }
                 DemoStep::Summon => self.on_hotkey(HotkeyId::Summon),
                 DemoStep::Wait(_) | DemoStep::Content(_) => {}
