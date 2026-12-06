@@ -181,6 +181,7 @@ impl Feed {
             lang,
             reserve_bottom: 0.0,
         });
+        let osd = osd::OsdFeed::new(&facts, lang);
         let feed = Self {
             services,
             timers,
@@ -194,7 +195,7 @@ impl Feed {
             pick: PickMode::None,
             route_pick: RoutePick::Closed,
             pick_mixer: None,
-            osd: osd::OsdFeed::default(),
+            osd,
             welcome: None,
             probe: None,
             idle: None,
@@ -278,8 +279,7 @@ impl Feed {
         } else {
             self.apply(route, mailbox);
         }
-        // The first drain takes the baseline even when no change is reported; later drains
-        // read only after a reported change.
+        // The levels are read only after a reported change; the baseline is the build's facts.
         self.feed_osd(changes.any(), mailbox);
         self.offer_queued(mailbox);
         if self.seen != Some(key(&mailbox.latest().scene)) {

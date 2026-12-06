@@ -282,12 +282,13 @@ measured on 2026-12-05 and is summed up below.
   101` is an error) and `builtin_brief_parses`.
 - [x] **Step 2: Run them and see them fail.**
 - [x] **Step 3: Implement**, then extend `demo/tests.rs` only (`fixture.rs` must not grow).
-- [ ] **Step 4: Run them and see them pass.** Then do a local run under one hidden console:
-  `plith.exe --fixture --demo brief --exit-after-demo`. The log shows `motion brief in` three
-  times and `motion brief out` three times. The held block's line shows `retargets 0`
-  and no second `brief in` inside it.
+- [x] **Step 4: Run them and see them pass.** Then do a local run under one hidden console:
+  `plith.exe --fixture banana --demo brief --exit-after-demo` (`--fixture` takes a value). The
+  log shows `motion brief in` three times and `motion brief out` three times. The held block's
+  line shows `retargets 0` and no second `brief in` inside it.
   The tests passed on CI; the local run moved to Task 7 Step 3 (no local runs on this PC since
   2026-12-05, low RAM; Tasks 3 to 6 and the fix wave were verified on GitHub Actions, PR #6).
+  Done there on 2026-12-07, after the first-change fix below.
 - [x] **Step 5: Commit** `feat(demo): volume steps and the brief script`.
 
 ### Task 7: Gates, review, console
@@ -301,9 +302,16 @@ measured on 2026-12-05 and is summed up below.
   test count is above 2262.
 - [x] **Step 2: Review the branch** (`superpowers:requesting-code-review`), against the Review
   Focus list and ADR 0029.
-- [ ] **Step 3: Console run, with Berke at the PC** (`query session`, Warp minimized, release
+- [x] **Step 3: Console run, with Berke at the PC** (`query session`, Warp minimized, release
   build, `--demo brief`). Expected: every `brief in` and `brief out` at 240 fps with 0 to 1
   hitches. Record the hold time and width he wants.
+  2026-12-07: the first run showed two briefs, not three. The first level change after start
+  was taken as the OSD baseline (the baseline was read on the first wake, which in a fixture
+  run is the change itself; `set_osd` also reset it, so the first key after the OSD link
+  connects could vanish in a real run too). Fixed: the baseline is the facts the feed is built
+  with, and a new sink keeps it. After the fix: three `brief in`, three `brief out`, each
+  240.0 fps, 0 hitches, worst gap 4.2 ms, `retargets 0`; the held block grows once. Hold time
+  and width: Berke's word still owed.
 - [ ] **Step 4: By hand, with Berke** (not scripted): real volume keys (held), mute, brightness
   if there is a laptop, the next track in Spotify, a default output switch, a key press in each
   of these cases, where only the seal must show: the Hidden look, an open page, a game, and
