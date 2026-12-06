@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-03. Rewritten, not appended; old content goes to `journal/`.
+Updated 2026-12-06. Rewritten, not appended; old content goes to `journal/`.
 
 ## Now
 - R0 to R3, R5, R7 languages, theme switch, settings window, identity r3 and the app icon are
@@ -36,26 +36,22 @@ Updated 2026-12-03. Rewritten, not appended; old content goes to `journal/`.
   it over unowned, non-transparent windows that touch the monitor top, with a fight brake
   (30 s doubling to 300 s). Berke checked with Muelle: above the bar, shelf drag and the snap
   bar fine. Owed: Magnifier or another higher-band window (brake path) on screen.
-- **Next:** island in context. Idea: check for updates at every start too (a running Plith
-  learns of a release up to a day late; both updates so far were started by hand).
+- **0.4.4 published** 2026-12-06 (`c16c12d0`, tag `v0.4.4`, Latest, signed setup, CI green):
+  a known or listed game covering its monitor counts as fullscreen without the ABN flag (PR #5,
+  Rainbow Six 2026-12-05), and the appbar registers again on `TaskbarCreated` (PR #7). In-app
+  update 0.4.3 to 0.4.4 not measured yet; neither fix seen at the console yet.
+- **Brief changes** (island in context part 1, plan `plans/active/brief-changes.md`): code done
+  on `feature/brief-changes`, draft PR #6, CI green, final review approved. Left: Task 7 console
+  run with Berke (`--fixture --demo brief`, then keys by hand), then ask to merge.
+- Low RAM on 2026-12-05/06 was a kernel token leak (615k `Toke`, about 1.7 GB paged pool after
+  6 days); the reboot of 2026-12-06 15:03 cleared it (7330 tokens, 10.6 GB free). Windhawk and
+  process starts ruled out, the driver unknown; watch the count. Details in the journal.
+- **Next:** Task 7 of brief changes at the console. Idea: check for updates at every start too.
 - Builds and runs from the tool shell start with `CreateNoWindow` (`ProcessStartInfo`, no `pwsh
   -File` wrapper): `Start-Process -WindowStyle Hidden` still opened Windows Terminal windows.
   Motion runs: minimize Warp first (54% of the GPU spoiled a run on both builds, 2026-12-03).
-- **Parity builds** (ADR 0024): endpoint pinning (with the `config.ini` import), the R4b
-  output picker, brightness hotkeys with a step, a summon hotkey. Spec approved 2026-11-29:
-  `specs/2026-11-29-parity-builds-design.md` (Voicemeeter bus pin dropped). Part A (pin,
-  hotkeys, step, Keys section) is **merged as `365ed9c`** and pushed (1992 tests at `a466a7e`). Task 9 console run 2026-11-29 (`quality/2026-11-29-parity-builds-measured.md`):
-  hotkeys, taken, summon (also from Hidden, 240 fps, 0 hitches) and brightness measured; owed by
-  hand: recorder edge keys (armed own combo, Alt+Space, F10, Esc, Delete; recording, the taken
-  row text and fullscreen suppress measured 2026-11-30), taken row text, pin (Step 5).
-  Follow-up: the settings card hover preview.
-- 0.4.0 (ADR 0025, 2026-11-30) shipped without the picker; its gates in `journal/2026-12.md`.
-- **Part B (output picker) merged** `c016d4d` 2026-12-03 (plan `plans/done/output-picker.md`,
-  2262 tests): a click on the media route opens stations, every write is read back, a refused
-  write turns the route read-only (`ÇIKIŞ DEĞİŞMEDİ`). Console record
-  `quality/2026-12-03-output-picker-console.md`; review and deferred minors
-  `quality/2026-12-03-output-picker-review.md`. Owed: the picker's own resize motion with Warp
-  minimized, the G733 unplug (`SEÇİLİ ÇIKIŞ BAĞLI DEĞİL`). Shipped in 0.4.3.
+- Parity builds (ADR 0024) Part A and B merged and shipped; owed checks by hand (recorder edge
+  keys, taken row text, pin, picker resize motion, G733 unplug) in `journal/2026-12.md`.
 - **Island in context** (`specs/2026-11-29-island-in-context-design.md`): brief changes, click
   pass-through (new ADR narrowing 0004), film mode, quiet dot (game mode and the hint are done).
 - **Idea (Berke 2026-11-24), not started:** Hidden idle look, hover slides down an info strip.
