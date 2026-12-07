@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-07. Rewritten, not appended; old content goes to `journal/`.
+Updated 2026-12-08. Rewritten, not appended; old content goes to `journal/`.
 
 ## Now
 - R0 to R3, R5, R7 languages, theme switch, settings window, identity r3 and the app icon are
@@ -36,22 +36,21 @@ Updated 2026-12-07. Rewritten, not appended; old content goes to `journal/`.
   it over unowned, non-transparent windows that touch the monitor top, with a fight brake
   (30 s doubling to 300 s). Berke checked with Muelle: above the bar, shelf drag and the snap
   bar fine. Owed: Magnifier or another higher-band window (brake path) on screen.
-- **0.4.5 published** 2026-12-06 (`4e81e7e2`, tag `v0.4.5`, Latest, signed setup, CI green).
-  0.4.4 (`c16c12d0`: a known or listed game covering its monitor counts as fullscreen without
-  the ABN flag, PR #5; the appbar registers again on `TaskbarCreated`, PR #7) panicked at start:
-  `ABM_NEW` sends messages while `register` held `registrations`, and every message now borrows
-  them. PR #8 fixed it; measured here: starts, survives an Explorer restart, ABN flag arrives
-  after it, Fortnite seen as a game. 0.4.4 cannot update itself: Berke installs 0.4.5 by hand.
+- **0.4.6 published** 2026-12-08 (`780b657b`, tag `v0.4.6`, Latest, signed setup, CI green):
+  the briefs. The signed build ran here before the tag: it starts, the Hidden brief demo gave
+  3 in and 3 out at 238 to 240 fps. This PC still has 0.4.5 installed; the in-app update to
+  0.4.6 is Berke's to run. 0.4.5 (2026-12-06) fixed the 0.4.4 start panic (journal).
   **Rule:** a change to window or message code is started on this PC before it ships; CI cannot
   see a window procedure panic.
-- **Brief changes merged** (PR #6, `2f1601d9`, 2026-12-07, ADR 0029): a volume, mute, track or
-  output change grows the idle pill into one brief (300 x 32 DIP, 1.5 s after the last change).
-  **Brief in Hidden** (`feature/brief-hidden`, ADR 0030, plan `plans/done/brief-hidden.md`): the
-  Hidden sliver grows to the brief too, no seal there; `display.brief_media` (Settings >
-  General) turns track and output briefs off. Console 2026-12-07: 3 in, 3 out, 238 to 240 fps,
-  0 to 1 hitches; Berke: "evet iyi baya" (`quality/2026-12-07-brief-hidden.md`, 3 minors).
-- Kernel token leak (2026-12-06, journal): driver unknown, watch the count (7330 after reboot).
-- **Next:** release 0.4.6 with the briefs (Berke's yes). Idea: check for updates at every start.
+- **Briefs** (PR #6 `2f1601d9`, ADR 0029; PR #9 `d642df68`, ADR 0030; plans in `plans/done/`):
+  a volume, mute, track or output change grows the idle pill into one brief (300 x 32 DIP,
+  1.5 s after the last change), in every look, Hidden too (the sliver grows, no seal there);
+  `display.brief_media` (Settings > General) turns track and output briefs off. Console
+  2026-12-07: 3 in, 3 out, 238 to 240 fps, 0 to 1 hitches; Berke: "evet iyi baya"
+  (`quality/2026-12-07-brief-hidden.md`). Not checked by hand: brightness, a brief over a game.
+- Kernel token leak (journal): 163,350 `Toke` on 2026-12-08, 33 h after the reboot (7330), about
+  1.3 a second; trouble began near 615k, so reboot every 3 to 4 days. Driver unknown.
+- **Next:** Berke updates to 0.4.6 in the app; then click pass-through. Idea: update check at start.
 - Builds and runs from the tool shell start with `CreateNoWindow` (`ProcessStartInfo`, no `pwsh
   -File` wrapper): `Start-Process -WindowStyle Hidden` still opened Windows Terminal windows.
   Motion runs: minimize Warp first (54% of the GPU spoiled a run on both builds, 2026-12-03).
@@ -110,7 +109,8 @@ Updated 2026-12-07. Rewritten, not appended; old content goes to `journal/`.
 - Unverified on hardware: Voicemeeter (not installed here), WMI brightness, a second monitor.
 - R7a unverified: the Windows location path (IP via `ipapi.co` may be the real path), `lang=auto`
   when UI language and region differ, a real weather fetch through the app.
-- Old branches: about 17 local branches (with `feature/serit-edge`) are merged; go on Berke's word.
+- Old branches: 7 merged worktrees and their branches removed 2026-12-08; about 13 merged local
+  branches and 2 worktrees (`theme-packs`, `plith-notch-loft`) remain; go on Berke's word.
 
 ## Recent decisions
 - ADR 0030 The Hidden look shows the brief; one switch for track and output briefs
