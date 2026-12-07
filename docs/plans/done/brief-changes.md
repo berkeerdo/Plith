@@ -1,5 +1,10 @@
 # Brief changes Implementation Plan
 
+> A ticked box means the step was taken, not that nothing deviated. Deviations, deliberate
+> omissions and decisions are in STATUS / journal. Merged as PR #6 (`2f1601d9`, 2026-12-07).
+> Task 2 Step 2 was never ticked during the run; its tests exist and pass. The Hidden look
+> rule of this plan was changed by ADR 0030 (`plans/done/brief-hidden.md`).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** When the idle island is visible at rest, a volume, mute or brightness change, a track
@@ -312,9 +317,11 @@ measured on 2026-12-05 and is summed up below.
   with, and a new sink keeps it. After the fix: three `brief in`, three `brief out`, each
   240.0 fps, 0 hitches, worst gap 4.2 ms, `retargets 0`; the held block grows once. Hold time
   and width: Berke's word still owed.
-- [ ] **Step 4: By hand, with Berke** (not scripted): real volume keys (held), mute, brightness
+- [x] **Step 4: By hand, with Berke** (not scripted): real volume keys (held), mute, brightness
   if there is a laptop, the next track in Spotify, a default output switch, a key press in each
   of these cases, where only the seal must show: the Hidden look, an open page, a game, and
   right after a collapse.
-- [ ] **Step 5: Ask Berke** before merging to `main`; then update the records and close the plan
+  2026-12-07: Berke used it in the Karot look (volume, mute, track, output): "karaortta
+  çalışıyor". Brightness (no laptop), an open page and a game were not checked by hand.
+- [x] **Step 5: Ask Berke** before merging to `main`; then update the records and close the plan
   with the honest banner.

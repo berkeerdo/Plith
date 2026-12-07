@@ -1,7 +1,7 @@
 # Brief in the Hidden look, and a switch for track and output briefs
 
 Date: 2026-12-07. Status: approved approach (A), short design. Part 2 of the brief changes
-(`plans/active/brief-changes.md`, ADR 0029).
+(`plans/done/brief-changes.md`, ADR 0029).
 
 ## Intent
 Berke rests in the Hidden look. At the console on 2026-12-07 he saw that briefs never show
@@ -15,7 +15,7 @@ a setting that decides whether track and output changes show a brief.
 - In the Hidden look a level shown by the island does not also show the seal (ADR 0029: one
   indicator per change). When the island is not free (open, suppressed, a hint, not settled),
   a level goes to the seal exactly as today.
-- One setting, `brief_media` (on by default), in Settings > Osd: "PARÇA VE ÇIKIŞ DEĞİŞİMİNİ
+- One setting, `brief_media` (on by default), in Settings > General (moved from Osd while building, see the plan): "PARÇA VE ÇIKIŞ DEĞİŞİMİNİ
   GÖSTER". Off: track and output changes are dropped in every look. Levels are not affected.
 - The motion meets the bar: `brief in` and `brief out` from and to the sliver at 240 fps with
   0 to 1 hitches at the console.

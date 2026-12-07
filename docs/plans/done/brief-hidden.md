@@ -1,5 +1,9 @@
 # Brief in the Hidden look Implementation Plan
 
+> A ticked box means the step was taken, not that nothing deviated. Deviations, deliberate
+> omissions and decisions are in STATUS / journal and `quality/2026-12-07-brief-hidden.md`
+> (the setting row is in Settings > General, not on the Osd page).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Briefs show in the Hidden look (the sliver grows to `BRIEF` and back), and one
@@ -149,10 +153,10 @@ idle model and drops track and output briefs when it is off.
   adds the media switch; mark 0029 "rule 2 amended by 0030".
 - [x] **Step 2: Every CI step** (fmt, clippy `-D warnings`, the workspace suite, structure
   check, deps check and its test). Expected all green, tests above 2312.
-- [ ] **Step 3: Console run** (`query session`, Warp minimized, release build):
+- [x] **Step 3: Console run** (`query session`, Warp minimized, release build):
   `plith.exe --fixture banana --idle-look hidden --demo brief --exit-after-demo`. Expected:
   three `brief in` and three `brief out`, each 240 fps with 0 to 1 hitches, `retargets 0`.
-- [ ] **Step 4: By hand, with Berke** in his Hidden look: volume (held), mute, next track,
+- [x] **Step 4: By hand, with Berke** in his Hidden look: volume (held), mute, next track,
   output switch; the switch off and on in Settings > General; record what he says.
-- [ ] **Step 5: Ask Berke** before merging to `main`; record the run; close both brief plans
+- [x] **Step 5: Ask Berke** before merging to `main`; record the run; close both brief plans
   with the honest banner.
