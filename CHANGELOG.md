@@ -8,6 +8,18 @@ All notable changes to Plith are documented here. Format loosely follows
 > were reconstructed rather than kept as the work happened. The tags are authoritative for what
 > each release actually contains.
 
+## [0.4.6] - 2026-12-08
+
+### Added
+- **The island shows the change.** When the volume, mute or brightness changes, a new track
+  starts or the default output switches, the resting island grows for a moment to show it and
+  shrinks back about 1.5 seconds after the last change. It works in every idle look, the Hidden
+  one too: the thin line grows into the same shape.
+- **One indicator per change.** When the island shows a change, the OSD seal stays away. The
+  seal still shows it when the island cannot: a page is open, or a game hides the island.
+- **A switch for track and output changes.** Settings > General: turn it off and only volume,
+  mute and brightness show on the island.
+
 ## [0.4.5] - 2026-12-06
 
 ### Fixed
