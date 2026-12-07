@@ -145,9 +145,9 @@ idle model and drops track and output briefs when it is off.
   `docs/quality/2026-12-07-brief-hidden.md`
 - Modify: `docs/STATUS.md`, this plan (ticks; move to `plans/done/` at the end)
 
-- [ ] **Step 1: ADR 0030:** supersedes the "look is not hidden" clause of ADR 0029 rule 2 and
+- [x] **Step 1: ADR 0030:** supersedes the "look is not hidden" clause of ADR 0029 rule 2 and
   adds the media switch; mark 0029 "rule 2 amended by 0030".
-- [ ] **Step 2: Every CI step** (fmt, clippy `-D warnings`, the workspace suite, structure
+- [x] **Step 2: Every CI step** (fmt, clippy `-D warnings`, the workspace suite, structure
   check, deps check and its test). Expected all green, tests above 2312.
 - [ ] **Step 3: Console run** (`query session`, Warp minimized, release build):
   `plith.exe --fixture banana --idle-look hidden --demo brief --exit-after-demo`. Expected:
