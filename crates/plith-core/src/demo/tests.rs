@@ -256,6 +256,9 @@ fn builtin_brief_parses() {
             DemoStep::Volume(36),
             DemoStep::Wait(80),
             DemoStep::Volume(38),
+            // 400 ms into the shrink: the brief must come back (ADR 0031).
+            DemoStep::Wait(1900),
+            DemoStep::Volume(36),
             DemoStep::Wait(2500),
             DemoStep::Content(1),
             DemoStep::Wait(2500),

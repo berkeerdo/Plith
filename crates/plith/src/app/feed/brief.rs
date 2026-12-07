@@ -179,12 +179,14 @@ impl Feed {
         }
     }
 
-    /// The island opened or was suppressed: the brief ends at once. Nothing shown, nothing done.
+    /// The island opened or was suppressed: the brief ends at once, and so does the right of a
+    /// brief that is shrinking back to return. Nothing shown, nothing published.
     pub fn drop_brief(&mut self, mailbox: &SceneMailbox) {
-        if self.brief.router.shown().is_none() {
+        let shown = self.brief.router.shown().is_some();
+        self.brief.router.drop_shown();
+        if !shown {
             return;
         }
-        self.brief.router.drop_shown();
         self.show_brief(None, mailbox);
     }
 
@@ -198,9 +200,9 @@ impl Feed {
     /// Forgets the brief without a publish, before a new idle model or look takes over.
     pub(super) fn forget_brief(&mut self) {
         if self.brief.router.shown().is_some() {
-            self.brief.router.drop_shown();
             self.timers.kill(BRIEF_TIMER);
         }
+        self.brief.router.drop_shown();
         if let Some(idle) = self.idle.as_mut() {
             idle.set_brief(None);
         }

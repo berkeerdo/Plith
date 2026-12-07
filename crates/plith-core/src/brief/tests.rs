@@ -109,6 +109,60 @@ fn suppressed_track_is_dropped() {
     assert_eq!(r.shown(), None);
 }
 
+/// The stage while the pill shrinks back from a brief: collapsed, not yet on its rest shape.
+fn shrinking() -> Stage {
+    Stage {
+        settled: false,
+        ..free()
+    }
+}
+
+#[test]
+fn level_while_the_brief_shrinks_returns_to_the_island() {
+    let mut r = BriefRouter::default();
+    r.route(level(35), free(), 0, 1200);
+    assert!(r.expire());
+    assert_eq!(r.route(level(30), shrinking(), 1700, 1200), Route::Island);
+    assert_eq!(r.shown(), Some(&level(30)));
+}
+
+#[test]
+fn track_while_the_brief_shrinks_returns_to_the_island() {
+    let mut r = BriefRouter::default();
+    r.route(level(35), free(), 0, 1200);
+    assert!(r.expire());
+    assert_eq!(r.route(track(), shrinking(), 1700, 1200), Route::Island);
+}
+
+#[test]
+fn a_dropped_brief_leaves_no_shrink_grace() {
+    let mut r = BriefRouter::default();
+    r.route(level(35), free(), 0, 1200);
+    assert!(r.expire());
+    // The island opened and collapsed again: the pill now shrinks from a page, not a brief.
+    r.drop_shown();
+    assert_eq!(r.route(level(30), shrinking(), 1700, 1200), Route::Seal);
+}
+
+#[test]
+fn the_shrink_grace_ends_when_the_island_is_not_free() {
+    let mut r = BriefRouter::default();
+    r.route(level(35), free(), 0, 1200);
+    assert!(r.expire());
+    let open = Stage {
+        collapsed: false,
+        ..shrinking()
+    };
+    assert_eq!(r.route(track(), open, 1700, 1200), Route::Drop);
+    assert_eq!(r.route(level(30), shrinking(), 1800, 1200), Route::Seal);
+}
+
+#[test]
+fn unsettled_without_a_brief_goes_to_seal() {
+    let mut r = BriefRouter::default();
+    assert_eq!(r.route(level(30), shrinking(), 0, 1200), Route::Seal);
+}
+
 #[test]
 fn expire_clears_once() {
     let mut r = BriefRouter::default();
