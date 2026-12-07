@@ -53,3 +53,19 @@ Minors, fixed before the merge (2026-12-08):
    the games list from four rows to two; the Idle page had no room either (bottom 530 of 536).
 3. Task 3: the media filter sits in `offer_brief` after `output_at` is set, so with the switch
    off a new output's own volume still settles silently for 300 ms.
+
+## After 0.4.6 (2026-12-08)
+
+The run above never pressed while the brief shrank back. On 0.4.6 such a press went to the OSD
+seal (Berke found it within the hour). Fixed in PR #10, ADR 0031, shipped as 0.4.7. The `brief`
+demo now presses 400 ms into the shrink. Console, Hidden, 00:53:
+
+| Motion | Frames | fps | Hitches | Retargets |
+|---|---|---|---|---|
+| brief in | 132 | 238.2 | 1 | 0 |
+| brief out | 185 | 240.0 | 0 | 0 |
+| brief in (held) | 133 | 240.0 | 0 | 0 |
+| brief out, turned back | 232 | 240.0 | 0 | 1 |
+| brief out | 185 | 240.0 | 0 | 0 |
+| brief in (track) | 133 | 240.0 | 0 | 0 |
+| brief out | 185 | 240.0 | 0 | 0 |

@@ -36,28 +36,28 @@ Updated 2026-12-08. Rewritten, not appended; old content goes to `journal/`.
   it over unowned, non-transparent windows that touch the monitor top, with a fight brake
   (30 s doubling to 300 s). Berke checked with Muelle: above the bar, shelf drag and the snap
   bar fine. Owed: Magnifier or another higher-band window (brake path) on screen.
-- **0.4.6 published** 2026-12-08 (`780b657b`, tag `v0.4.6`, Latest, signed setup, CI green):
-  the briefs. The signed build ran here before the tag: it starts, the Hidden brief demo gave
-  3 in and 3 out at 238 to 240 fps. This PC still has 0.4.5 installed; the in-app update to
-  0.4.6 is Berke's to run. 0.4.5 (2026-12-06) fixed the 0.4.4 start panic (journal).
+- **0.4.7 published** 2026-12-08 (`8e31fb40`, tag `v0.4.7`, Latest, signed setup, CI green),
+  an hour after 0.4.6 (`780b657b`, the briefs): in 0.4.6 a level that came while the brief
+  shrank back went to the seal and stayed there (Berke: volume up fine, volume down the old
+  look). Fixed in PR #10 (`5752e483`, ADR 0031). This PC runs the signed 0.4.7 from `target\`;
+  installed is 0.4.5, the in-app update is Berke's to run. 0.4.5: journal.
   **Rule:** a change to window or message code is started on this PC before it ships; CI cannot
-  see a window procedure panic.
-- **Briefs** (PR #6 `2f1601d9`, ADR 0029; PR #9 `d642df68`, ADR 0030; plans in `plans/done/`):
-  a volume, mute, track or output change grows the idle pill into one brief (300 x 32 DIP,
-  1.5 s after the last change), in every look, Hidden too (the sliver grows, no seal there);
-  `display.brief_media` (Settings > General) turns track and output briefs off. Console
-  2026-12-07: 3 in, 3 out, 238 to 240 fps, 0 to 1 hitches; Berke: "evet iyi baya"
-  (`quality/2026-12-07-brief-hidden.md`). Not checked by hand: brightness, a brief over a game.
+  see a window procedure panic. **Rule (2026-12-08):** a demo also presses between motions.
+- **Briefs** (PR #6, #9, #10; ADR 0029, 0030, 0031; plans in `plans/done/`): a volume, mute,
+  track or output change grows the idle pill into one brief (300 x 32 DIP, 1.5 s after the
+  last change), in every look; `display.brief_media` (Settings > General) turns track and output
+  briefs off. `quality/2026-12-07-brief-hidden.md`. Not by hand: brightness, a brief over a game.
 - Kernel token leak (journal): 163,350 `Toke` on 2026-12-08, 33 h after the reboot (7330), about
   1.3 a second; trouble began near 615k, so reboot every 3 to 4 days. Driver unknown.
-- **Next:** Berke updates to 0.4.6 in the app; then click pass-through. Idea: update check at start.
+- **Next:** Berke updates to 0.4.7 in the app; then click pass-through. Idea: update check at start.
 - Builds and runs from the tool shell start with `CreateNoWindow` (`ProcessStartInfo`, no `pwsh
   -File` wrapper): `Start-Process -WindowStyle Hidden` still opened Windows Terminal windows.
   Motion runs: minimize Warp first (54% of the GPU spoiled a run on both builds, 2026-12-03).
 - Parity builds (ADR 0024) Part A and B merged and shipped; owed checks by hand (recorder edge
   keys, taken row text, pin, picker resize motion, G733 unplug) in `journal/2026-12.md`.
 - **Island in context**, left: click pass-through (ADR narrowing 0004), film mode, quiet dot.
-- **Idea (Berke 2026-11-24), not started:** Hidden idle look, hover slides down an info strip.
+- **Ideas, not started:** Hidden look, hover slides down an info strip (2026-11-24); a click on
+  the media art brings the playing source to the front (2026-12-08; a window, not a tab).
 - **Owed on the console, Berke present** (any day): the relayout check (plan
   `display-relayout.md` Task 5: resolution and scale, RDP to console switch, resize over RDP,
   display-off hide); the settings console session (plan `r7-settings.md` Task 12, Task 11
@@ -113,8 +113,8 @@ Updated 2026-12-08. Rewritten, not appended; old content goes to `journal/`.
   branches and 2 worktrees (`theme-packs`, `plith-notch-loft`) remain; go on Berke's word.
 
 ## Recent decisions
+- ADR 0031 A shrinking brief takes the change back
 - ADR 0030 The Hidden look shows the brief; one switch for track and output briefs
 - ADR 0029 One indicator per change: the island or the seal, never both
 - ADR 0028 The island sits at the monitor top
 - ADR 0027 The situation decides presence
-- ADR 0026 Protocol v3 carries `Prefs`; a monitor is known by its device path
