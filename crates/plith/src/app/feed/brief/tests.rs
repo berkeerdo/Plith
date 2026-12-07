@@ -6,7 +6,7 @@ use plith_core::brief::{BRIEF_HOLD_MS, Brief};
 use plith_core::geometry::IslandShape;
 use plith_core::lang::Lang;
 use plith_core::page::{PageLayer, PageLayers};
-use plith_core::scene::{ShapeCell, ShapeFrame};
+use plith_core::scene::{Scene, ShapeCell, ShapeFrame};
 use plith_core::settings::change::Effects;
 use plith_core::settings::{IdleLook, Settings};
 use plith_core::shapes;
@@ -194,20 +194,66 @@ fn tick_shrinks_back_to_rest() {
     assert_eq!(rig.mailbox.latest().scene.rest, shapes::BRIEF);
 }
 
+/// A frame part of the way from the brief back to the Karot rest shape.
+fn mid_shrink() -> ShapeFrame {
+    let mid = IslandShape {
+        width: 260.0,
+        ..shapes::REST
+    };
+    frame(mid, shapes::BRIEF)
+}
+
 #[test]
-fn mid_shrink_level_goes_to_seal() {
+fn mid_shrink_level_returns_to_the_brief() {
     let (mut rig, cell) = resting(rig(), IdleLook::Karot);
+    set_volume(&rig, 0.8);
+    rig.feed.on_wake(&rig.mailbox);
+    rig.feed.on_brief_tick(&rig.mailbox);
+    cell.publish(mid_shrink());
+    set_volume(&rig, 0.6);
+    rig.feed.on_wake(&rig.mailbox);
+    assert!(
+        rig.shown.borrow().is_empty(),
+        "no seal: the brief comes back"
+    );
+    assert_eq!(rig.mailbox.latest().scene.rest, shapes::BRIEF);
+    assert!(matches!(brief_of(&rig), Some(Brief::Level(level)) if level.percent == 60));
+}
+
+#[test]
+fn hidden_mid_shrink_level_returns_to_the_brief() {
+    let (mut rig, cell) = resting(rig(), IdleLook::Hidden);
     set_volume(&rig, 0.8);
     rig.feed.on_wake(&rig.mailbox);
     rig.feed.on_brief_tick(&rig.mailbox);
     let mid = IslandShape {
         width: 260.0,
-        ..shapes::REST
+        ..shapes::REST_HIDDEN
     };
     cell.publish(frame(mid, shapes::BRIEF));
     set_volume(&rig, 0.6);
     rig.feed.on_wake(&rig.mailbox);
-    assert_eq!(rig.shown.borrow().len(), 1);
+    assert!(rig.shown.borrow().is_empty(), "no seal in Hidden either");
+    assert_eq!(rig.mailbox.latest().scene.rest, shapes::BRIEF);
+}
+
+#[test]
+fn collapse_after_a_brief_still_goes_to_seal() {
+    let (mut rig, cell) = resting(rig(), IdleLook::Karot);
+    set_volume(&rig, 0.8);
+    rig.feed.on_wake(&rig.mailbox);
+    rig.feed.on_brief_tick(&rig.mailbox);
+    open_page(&rig, 1);
+    rig.feed.on_scene(&rig.mailbox);
+    let _ = rig.mailbox.update(|scene| Scene {
+        expanded: false,
+        ..scene
+    });
+    rig.feed.on_scene(&rig.mailbox);
+    cell.publish(mid_shrink());
+    set_volume(&rig, 0.6);
+    rig.feed.on_wake(&rig.mailbox);
+    assert_eq!(rig.shown.borrow().len(), 1, "a pill shrinking from a page");
     assert_eq!(rig.mailbox.latest().scene.rest, shapes::REST);
 }
 

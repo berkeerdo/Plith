@@ -60,11 +60,15 @@ pub enum Route {
 pub struct BriefRouter {
     shown: Option<Brief>,
     seal_until_ms: Option<u64>,
+    /// The brief ran out and the pill is shrinking back: a change may still return to it.
+    leaving: bool,
 }
 
 impl BriefRouter {
     /// Routes one change. A level inside a seal's hold stays on the seal, so one gesture never
-    /// flips between two indicators. `now_ms` is a monotonic clock; `seal_hold_ms` is the OSD hold.
+    /// flips between two indicators. A pill still shrinking back from its own brief is free
+    /// (ADR 0031): the change grows it again. `now_ms` is a monotonic clock; `seal_hold_ms` is
+    /// the OSD hold.
     pub fn route(&mut self, change: Brief, stage: Stage, now_ms: u64, seal_hold_ms: u32) -> Route {
         let is_level = matches!(change, Brief::Level(_));
         if is_level && self.seal_until_ms.is_some_and(|until| now_ms < until) {
@@ -75,7 +79,8 @@ impl BriefRouter {
             && !stage.suppressed
             && !stage.no_idle
             && !stage.hint
-            && (stage.settled || self.shown.is_some());
+            && (stage.settled || self.shown.is_some() || self.leaving);
+        self.leaving = false;
         if free {
             self.shown = Some(change);
             return Route::Island;
@@ -88,14 +93,17 @@ impl BriefRouter {
         }
     }
 
-    /// The brief's timer ran out. True when one was shown.
+    /// The brief's timer ran out. True when one was shown; the pill then shrinks back, and
+    /// until it is asked again a change may return to it.
     pub fn expire(&mut self) -> bool {
-        self.shown.take().is_some()
+        self.leaving = self.shown.take().is_some();
+        self.leaving
     }
 
     /// The island opened, was suppressed, or the look changed: the brief is gone.
     pub fn drop_shown(&mut self) {
         self.shown = None;
+        self.leaving = false;
     }
 
     /// The brief the island currently shows.
