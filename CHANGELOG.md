@@ -8,6 +8,13 @@ All notable changes to Plith are documented here. Format loosely follows
 > were reconstructed rather than kept as the work happened. The tags are authoritative for what
 > each release actually contains.
 
+## [0.4.7] - 2026-12-08
+
+### Fixed
+- **A change right after another one stays on the island.** In 0.4.6 a volume change that came
+  about two seconds after the last one, while the island was shrinking back, showed on the OSD
+  seal instead and stayed there while the key was held. The island now grows again.
+
 ## [0.4.6] - 2026-12-08
 
 ### Added
