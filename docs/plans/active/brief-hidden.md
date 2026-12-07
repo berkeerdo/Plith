@@ -53,20 +53,20 @@ idle model and drops track and output briefs when it is off.
   is renamed `no_idle` ("no idle model yet: the pill has nothing to grow from"); the router's
   free test uses `!stage.no_idle`. `rest_shape_for(IdleLook::Hidden, false, true) == BRIEF`.
 
-- [ ] **Step 1: Tests.** In `brief/tests.rs` replace `hidden_look_and_hint_go_to_seal` with
+- [x] **Step 1: Tests.** In `brief/tests.rs` replace `hidden_look_and_hint_go_to_seal` with
   `no_idle_model_and_hint_go_to_seal` (same body, `no_idle: true`). In `idle_pill/tests.rs`
   rename `brief_shape_for_every_look_but_hidden` to `brief_shape_for_every_look`, add
   `IdleLook::Hidden` to the loop, drop the `REST_HIDDEN` assert, and add
   `assert_eq!(rest_shape_for(IdleLook::Hidden, true, true), shapes::REST)`. Add
   `hidden_draws_the_brief`: `idle_pill(IdleLook::Hidden, &f)` with `f.brief = Some(level brief)`
   equals `brief_pill(..)` (size `(BRIEF.width, BRIEF.height)`, nodes not empty).
-- [ ] **Step 2:** Run `cargo test --package plith-core brief idle_pill`; expect the new and
+- [x] **Step 2:** Run `cargo test --package plith-core brief idle_pill`; expect the new and
   renamed tests to fail (compile error on `no_idle` first).
-- [ ] **Step 3:** Rename the field; drop the `look != IdleLook::Hidden` filters in `idle_pill`
+- [x] **Step 3:** Rename the field; drop the `look != IdleLook::Hidden` filters in `idle_pill`
   and the `brief` branch of `rest_shape_for` (Hidden with neither hint nor brief stays
   `REST_HIDDEN`). Update doc comments that say "but Hidden".
-- [ ] **Step 4:** Same tests pass; `cargo clippy --package plith-core -- -D warnings` clean.
-- [ ] **Step 5: Commit** `feat(core): the Hidden look shows the brief`.
+- [x] **Step 4:** Same tests pass; `cargo clippy --package plith-core -- -D warnings` clean.
+- [x] **Step 5: Commit** `feat(core): the Hidden look shows the brief`.
 
 ### Task 2: The `display.brief_media` setting and its Osd row
 

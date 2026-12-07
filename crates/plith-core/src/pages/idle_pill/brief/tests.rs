@@ -190,6 +190,7 @@ fn idle_pill_prefers_brief_over_look() {
         IdleLook::Playing,
         IdleLook::Seal,
         IdleLook::Plain,
+        IdleLook::Hidden,
     ] {
         let list = idle_pill(look, &facts);
         assert_eq!(list.size, (shapes::BRIEF.width, shapes::BRIEF.height));
@@ -198,13 +199,12 @@ fn idle_pill_prefers_brief_over_look() {
 }
 
 #[test]
-fn hidden_look_does_not_draw_the_brief() {
-    let list = idle_pill(IdleLook::Hidden, &idle_facts(Some(level(35, false))));
-    assert!(list.nodes.is_empty());
-    assert_eq!(
-        list.size,
-        (shapes::REST_HIDDEN.width, shapes::REST_HIDDEN.height)
-    );
+fn hidden_draws_the_brief() {
+    let facts = idle_facts(Some(level(35, false)));
+    let list = idle_pill(IdleLook::Hidden, &facts);
+    assert_eq!(list, brief_pill(&level(35, false), facts.lang));
+    assert_eq!(list.size, (shapes::BRIEF.width, shapes::BRIEF.height));
+    assert!(!list.nodes.is_empty());
 }
 
 #[test]

@@ -138,7 +138,7 @@ impl Feed {
         Stage {
             collapsed: !scene.expanded,
             suppressed: scene.suppression.any(),
-            hidden_look: self
+            no_idle: self
                 .idle
                 .as_ref()
                 .is_none_or(|idle| idle.look() == IdleLook::Hidden),
