@@ -449,20 +449,18 @@ fn hint_replaces_look_and_uses_rest() {
 }
 
 #[test]
-fn brief_shape_for_every_look_but_hidden() {
+fn brief_shape_for_every_look() {
     for look in [
         IdleLook::Karot,
         IdleLook::Clock,
         IdleLook::Playing,
         IdleLook::Seal,
         IdleLook::Plain,
+        IdleLook::Hidden,
     ] {
         assert_eq!(rest_shape_for(look, false, true), shapes::BRIEF, "{look:?}");
     }
-    assert_eq!(
-        rest_shape_for(IdleLook::Hidden, false, true),
-        shapes::REST_HIDDEN
-    );
+    assert_eq!(rest_shape_for(IdleLook::Hidden, true, true), shapes::REST);
     // A hint is drawn at rest size, so it wins over the brief.
     assert_eq!(rest_shape_for(IdleLook::Karot, true, true), shapes::REST);
     assert!((shapes::BRIEF.width - 300.0).abs() < f64::EPSILON);

@@ -1,6 +1,7 @@
 # 0029 One indicator per change
 
-Date: 2026-12-05. Status: accepted. Spec: `specs/2026-11-29-island-in-context-design.md`.
+Date: 2026-12-05. Status: accepted; rule 2 amended by 0030. Spec:
+`specs/2026-11-29-island-in-context-design.md`.
 
 **Context:** A volume or brightness change can be shown by two indicators: the island's brief and
 the OSD seal. Without a rule both can show at once, or a held key can flip between them mid

@@ -67,6 +67,8 @@ pub enum SettingChange {
     Collapse(CollapseDelay),
     /// The OSD hold.
     OsdHold(OsdHold),
+    /// Whether track and output changes show as a brief.
+    BriefMedia(bool),
     /// Lists the process when absent and takes it off when listed.
     GameToggle(String),
     /// Takes the process off the games list.
@@ -103,6 +105,9 @@ pub struct Effects {
     pub collapse: bool,
     /// Send the monitor and the hold to the OSD helper.
     pub osd_prefs: bool,
+    /// The media brief switch changed; nothing to redo, the feed reads it from the settings it
+    /// is handed.
+    pub brief: bool,
     /// The games list changed; the foreground is classified again.
     pub games: bool,
 }
@@ -169,6 +174,7 @@ pub fn apply_change(settings: &mut Settings, change: SettingChange) -> Effects {
         }
         SettingChange::Collapse(v) => effects.collapse = set(&mut settings.display.collapse, v),
         SettingChange::OsdHold(v) => effects.osd_prefs = set(&mut settings.display.osd_hold, v),
+        SettingChange::BriefMedia(v) => effects.brief = set(&mut settings.display.brief_media, v),
         SettingChange::GameToggle(exe) => {
             let before = settings.games.contains(&exe);
             effects.games = before != settings.games.toggle(&exe);

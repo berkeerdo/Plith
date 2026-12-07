@@ -36,8 +36,8 @@ pub struct Stage {
     pub collapsed: bool,
     /// The island is suppressed (away over a game or fullscreen).
     pub suppressed: bool,
-    /// The look is hidden (the island draws nothing).
-    pub hidden_look: bool,
+    /// No idle model yet: the pill has nothing to grow from.
+    pub no_idle: bool,
     /// A hint is on screen.
     pub hint: bool,
     /// The collapsed shape has finished growing.
@@ -73,7 +73,7 @@ impl BriefRouter {
         }
         let free = stage.collapsed
             && !stage.suppressed
-            && !stage.hidden_look
+            && !stage.no_idle
             && !stage.hint
             && (stage.settled || self.shown.is_some());
         if free {

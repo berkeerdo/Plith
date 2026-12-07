@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-06. Rewritten, not appended; old content goes to `journal/`.
+Updated 2026-12-07. Rewritten, not appended; old content goes to `journal/`.
 
 ## Now
 - R0 to R3, R5, R7 languages, theme switch, settings window, identity r3 and the app icon are
@@ -44,20 +44,20 @@ Updated 2026-12-06. Rewritten, not appended; old content goes to `journal/`.
   after it, Fortnite seen as a game. 0.4.4 cannot update itself: Berke installs 0.4.5 by hand.
   **Rule:** a change to window or message code is started on this PC before it ships; CI cannot
   see a window procedure panic.
-- **Brief changes** (island in context part 1, plan `plans/active/brief-changes.md`): code done
-  on `feature/brief-changes`, draft PR #6, CI green, final review approved. Left: Task 7 console
-  run with Berke (`--fixture --demo brief`, then keys by hand), then ask to merge.
-- Low RAM on 2026-12-05/06 was a kernel token leak (615k `Toke`, about 1.7 GB paged pool after
-  6 days); the reboot of 2026-12-06 15:03 cleared it (7330 tokens, 10.6 GB free). Windhawk and
-  process starts ruled out, the driver unknown; watch the count. Details in the journal.
-- **Next:** Task 7 of brief changes at the console. Idea: check for updates at every start too.
+- **Brief changes merged** (PR #6, `2f1601d9`, 2026-12-07, ADR 0029): a volume, mute, track or
+  output change grows the idle pill into one brief (300 x 32 DIP, 1.5 s after the last change).
+  **Brief in Hidden** (`feature/brief-hidden`, ADR 0030, plan `plans/done/brief-hidden.md`): the
+  Hidden sliver grows to the brief too, no seal there; `display.brief_media` (Settings >
+  General) turns track and output briefs off. Console 2026-12-07: 3 in, 3 out, 238 to 240 fps,
+  0 to 1 hitches; Berke: "evet iyi baya" (`quality/2026-12-07-brief-hidden.md`, 3 minors).
+- Kernel token leak (2026-12-06, journal): driver unknown, watch the count (7330 after reboot).
+- **Next:** release 0.4.6 with the briefs (Berke's yes). Idea: check for updates at every start.
 - Builds and runs from the tool shell start with `CreateNoWindow` (`ProcessStartInfo`, no `pwsh
   -File` wrapper): `Start-Process -WindowStyle Hidden` still opened Windows Terminal windows.
   Motion runs: minimize Warp first (54% of the GPU spoiled a run on both builds, 2026-12-03).
 - Parity builds (ADR 0024) Part A and B merged and shipped; owed checks by hand (recorder edge
   keys, taken row text, pin, picker resize motion, G733 unplug) in `journal/2026-12.md`.
-- **Island in context** (`specs/2026-11-29-island-in-context-design.md`): brief changes, click
-  pass-through (new ADR narrowing 0004), film mode, quiet dot (game mode and the hint are done).
+- **Island in context**, left: click pass-through (ADR narrowing 0004), film mode, quiet dot.
 - **Idea (Berke 2026-11-24), not started:** Hidden idle look, hover slides down an info strip.
 - **Owed on the console, Berke present** (any day): the relayout check (plan
   `display-relayout.md` Task 5: resolution and scale, RDP to console switch, resize over RDP,
@@ -113,8 +113,8 @@ Updated 2026-12-06. Rewritten, not appended; old content goes to `journal/`.
 - Old branches: about 17 local branches (with `feature/serit-edge`) are merged; go on Berke's word.
 
 ## Recent decisions
+- ADR 0030 The Hidden look shows the brief; one switch for track and output briefs
+- ADR 0029 One indicator per change: the island or the seal, never both
+- ADR 0028 The island sits at the monitor top
+- ADR 0027 The situation decides presence
 - ADR 0026 Protocol v3 carries `Prefs`; a monitor is known by its device path
-- ADR 0025 0.4.0 ships without the output picker and before the console list is done
-- ADR 0024 Parity with WPF is a signed-off list, and WPF leaves before 0.4.0 ships
-- ADR 0022 Themes are material worlds in data packs (supersedes 0007)
-- ADR 0021 Plith installs with its own setup and an elevated worker

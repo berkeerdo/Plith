@@ -45,6 +45,14 @@ fn turkish_display_and_timing_copy_exact() {
     assert_eq!(tr(SheetText::RowOsdHold), "Ekranda kalma");
     assert_eq!(tr(SheetText::SubOsdHold), "De\u{11f}i\u{15f}iklikten sonra");
     assert_eq!(tr(SheetText::UnitSeconds), "SN");
+    assert_eq!(
+        tr(SheetText::RowBriefMedia),
+        "Par\u{e7}a ve \u{e7}\u{131}k\u{131}\u{15f}"
+    );
+    assert_eq!(
+        tr(SheetText::SubBriefMedia),
+        "De\u{11f}i\u{15f}ince adada g\u{f6}ster"
+    );
 }
 
 #[test]

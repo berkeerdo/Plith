@@ -22,6 +22,7 @@ fn delays_round_trip_through_the_file() {
             monitor_name: "LG ULTRAGEAR".to_owned(),
             collapse: CollapseDelay::S5,
             osd_hold: OsdHold::S3,
+            brief_media: false,
         },
         ..Settings::default()
     };
@@ -34,13 +35,14 @@ fn delays_round_trip_through_the_file() {
 }
 
 #[test]
-fn defaults_write_all_four_keys() {
+fn defaults_write_every_key() {
     let text = serialize(&Settings::default());
     for line in [
         "display.monitor=\n",
         "display.monitor_name=\n",
         "display.collapse_ms=400\n",
         "display.osd_hold_ms=1500\n",
+        "display.brief_media=on\n",
     ] {
         assert!(text.contains(line), "missing {line:?} in {text}");
     }
@@ -114,4 +116,38 @@ fn each_change_reports_its_effect() {
     );
     assert_eq!(s.display.collapse, CollapseDelay::S2);
     assert_eq!(s.display.osd_hold, OsdHold::S5);
+}
+
+#[test]
+fn brief_media_parses_on_off_and_rejects_others() {
+    let mut d = DisplayPrefs::default();
+    assert!(d.brief_media, "on by default");
+    assert_eq!(apply(&mut d, "display.brief_media", "off"), Some(true));
+    assert!(!d.brief_media);
+    assert_eq!(apply(&mut d, "display.brief_media", "maybe"), Some(false));
+    assert!(!d.brief_media, "a bad value keeps what was there");
+    assert_eq!(apply(&mut d, "display.brief_media", "on"), Some(true));
+    assert!(d.brief_media);
+    assert!(lines(&DisplayPrefs::default()).ends_with("display.brief_media=on\n"));
+    let (s, problems) = parse("display.brief_media=maybe\n");
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert!(s.display.brief_media);
+}
+
+#[test]
+fn brief_media_change_sets_the_pref_and_its_effect() {
+    let mut s = Settings::default();
+    let effects = apply_change(&mut s, SettingChange::BriefMedia(false));
+    assert_eq!(
+        effects,
+        Effects {
+            brief: true,
+            ..Effects::default()
+        }
+    );
+    assert!(!s.display.brief_media);
+    assert_eq!(
+        apply_change(&mut s, SettingChange::BriefMedia(false)),
+        Effects::default()
+    );
 }

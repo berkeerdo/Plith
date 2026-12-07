@@ -229,11 +229,21 @@ fn output_places(lang: Lang) -> Vec<Place> {
 /// choice words as the code builds them.
 fn display_places(lang: Lang) -> Vec<Place> {
     use SheetText as S;
-    let mut out: Vec<Place> = [S::RowDisplay, S::RowCollapse, S::RowOsdHold]
-        .into_iter()
-        .map(|id| place(id, lang, TextStyle::Name, LABEL_W))
-        .collect();
-    for id in [S::SubDisplay, S::SubCollapse, S::SubOsdHold] {
+    let mut out: Vec<Place> = [
+        S::RowDisplay,
+        S::RowCollapse,
+        S::RowOsdHold,
+        S::RowBriefMedia,
+    ]
+    .into_iter()
+    .map(|id| place(id, lang, TextStyle::Name, LABEL_W))
+    .collect();
+    for id in [
+        S::SubDisplay,
+        S::SubCollapse,
+        S::SubOsdHold,
+        S::SubBriefMedia,
+    ] {
         out.push(place(id, lang, TextStyle::Body, LINE_W));
     }
     out.extend(

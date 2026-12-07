@@ -1,5 +1,6 @@
 //! The General section: language, the page the island opens on, start and update switches,
-//! the display the island is on and how long it waits before closing.
+//! the display the island is on, how long it waits before closing and whether it shows track
+//! and output changes.
 
 use super::controls::{Page, TOGGLE_W, Word, choice_w, word};
 use super::layout::{FIRST_ROW, ROW};
@@ -80,10 +81,30 @@ pub(super) fn build(p: &mut Page, facts: &SheetFacts, view: &SheetView) {
 
     t += collapse_row(p, facts, t);
     p.rule(t);
+
+    t += media_row(p, facts, t);
+    p.rule(t);
 }
 
 /// The row index of the Kapanma choice.
 const COLLAPSE_ROW: u8 = 5;
+/// The row index of the Parça ve çıkış switch.
+const MEDIA_ROW: u8 = 6;
+
+/// The Parça ve çıkış row at `t`: one switch for track and output briefs; returns its height.
+fn media_row(p: &mut Page, facts: &SheetFacts, t: f64) -> f64 {
+    let media = facts.settings.display.brief_media;
+    let h = p.head_beside(
+        t,
+        p.word(S::RowBriefMedia),
+        Some(p.word(S::SubBriefMedia)),
+        true,
+        TOGGLE_W,
+    );
+    let to = SettingChange::BriefMedia(!media);
+    p.toggle(MEDIA_ROW, t, media, to, true);
+    h
+}
 
 /// The Kapanma row at `t`: one choice per delay; returns its height.
 fn collapse_row(p: &mut Page, facts: &SheetFacts, t: f64) -> f64 {

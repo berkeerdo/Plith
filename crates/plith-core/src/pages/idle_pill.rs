@@ -46,7 +46,7 @@ pub struct IdleFacts {
     pub scroll_start: Option<SystemTime>,
     /// The game hint line; while it is `Some` it replaces every look for its few seconds.
     pub hint: Option<String>,
-    /// A change worth a short moment; while it is `Some` it replaces every look but Hidden.
+    /// A change worth a short moment; while it is `Some` it replaces every look.
     pub brief: Option<Brief>,
 }
 
@@ -120,7 +120,7 @@ pub fn idle_pill(look: IdleLook, f: &IdleFacts) -> DisplayList {
     if let Some(line) = &f.hint {
         return hint::hint_pill(line);
     }
-    if let Some(brief) = f.brief.as_ref().filter(|_| look != IdleLook::Hidden) {
+    if let Some(brief) = &f.brief {
         return brief_pill(brief, f.lang);
     }
     let (w, h) = (shapes::REST.width, shapes::REST.height);
@@ -150,15 +150,17 @@ pub fn rest_shape(look: IdleLook) -> IslandShape {
     rest_shape_for(look, false, false)
 }
 
-/// The island shape for `look`: Hidden stays a sliver unless a hint line shows (it has no room
-/// for one), and never wears the brief shape. A hint is drawn at `REST` size, so it wins over
-/// the brief. Every other look is `BRIEF` while `brief` is on, else `REST`.
+/// The island shape for `look`: a hint is drawn at `REST` size, so it wins over the brief; a
+/// brief is `BRIEF` in every look, Hidden included (the sliver grows into it). Otherwise Hidden
+/// stays a sliver and every other look is `REST`.
 #[must_use]
 pub fn rest_shape_for(look: IdleLook, hint: bool, brief: bool) -> IslandShape {
-    if look == IdleLook::Hidden && !hint {
-        shapes::REST_HIDDEN
-    } else if brief && !hint && look != IdleLook::Hidden {
+    if hint {
+        shapes::REST
+    } else if brief {
         shapes::BRIEF
+    } else if look == IdleLook::Hidden {
+        shapes::REST_HIDDEN
     } else {
         shapes::REST
     }

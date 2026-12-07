@@ -686,3 +686,22 @@ fn preview_pills_are_raised_and_outlined() {
         assert!((outer[0].0 - shape.drawn_radius() * scale).abs() < 1e-9);
     }
 }
+
+#[test]
+fn general_has_the_brief_media_switch_under_kapanma() {
+    for lang in Lang::ALL {
+        for on in [true, false] {
+            let mut f = facts_in(lang);
+            f.settings.display.brief_media = on;
+            f.settings.osd = false;
+            let (list, targets) = sheet_build(&f, &view(Section::General));
+            let change = SheetAction::Change(SettingChange::BriefMedia(!on));
+            let row = target_for(&targets, &change);
+            assert_eq!(row.id, FocusId::Row(6, 0), "live even with the OSD off");
+            assert!(row.rect.y + row.rect.h <= SHEET_H - 24.0, "{lang:?}");
+            let shown = texts(&list);
+            assert!(shown.contains(&sheet_text(SheetText::RowBriefMedia, lang).to_owned()));
+            assert!(shown.contains(&sheet_text(SheetText::SubBriefMedia, lang).to_owned()));
+        }
+    }
+}

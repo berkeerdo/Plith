@@ -80,10 +80,10 @@ fn level_inside_the_seal_hold_extends_it() {
 }
 
 #[test]
-fn hidden_look_and_hint_go_to_seal() {
+fn no_idle_model_and_hint_go_to_seal() {
     for stage in [
         Stage {
-            hidden_look: true,
+            no_idle: true,
             ..free()
         },
         Stage {

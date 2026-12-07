@@ -11,7 +11,6 @@ use plith_core::brief::{
 };
 use plith_core::geometry::IslandShape;
 use plith_core::scene::{Scene, SceneMailbox, ShapeCell, ShapeFrame};
-use plith_core::settings::IdleLook;
 use plith_core::settings::display::OsdHold;
 use plith_shell::FIRST_APP_TIMER;
 use std::sync::Arc;
@@ -138,10 +137,7 @@ impl Feed {
         Stage {
             collapsed: !scene.expanded,
             suppressed: scene.suppression.any(),
-            hidden_look: self
-                .idle
-                .as_ref()
-                .is_none_or(|idle| idle.look() == IdleLook::Hidden),
+            no_idle: self.idle.is_none(),
             hint: self.idle.as_ref().is_some_and(Idle::has_hint),
             settled: settled(frame, scene.target()),
         }
@@ -155,7 +151,12 @@ impl Feed {
         let stage = self.stage(scene);
         let now = self.brief.now_ms();
         if matches!(change, Brief::Output { .. }) {
+            // Even with the media briefs off: the new device's own volume still settles silently.
             self.brief.output_at = Some(now);
+        }
+        let media = matches!(change, Brief::Track { .. } | Brief::Output { .. });
+        if media && !self.idle.as_ref().is_some_and(Idle::brief_media) {
+            return Route::Drop;
         }
         let hold = if self.osd.has_sink() {
             self.brief.seal_hold_ms

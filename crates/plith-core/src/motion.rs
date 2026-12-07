@@ -1,7 +1,7 @@
 //! Per-motion frame statistics and the `motion` log line.
 
 use crate::geometry::IslandShape;
-use crate::shapes::{BRIEF, REST, is_pill};
+use crate::shapes::{BRIEF, REST, REST_HIDDEN, is_pill};
 use std::fmt;
 
 /// A gap between frames above this many periods is a hitch.
@@ -84,12 +84,14 @@ impl MotionKind {
         }
     }
 
-    /// Classifies a motion from its start and end shapes.
+    /// Classifies a motion from its start and end shapes. A brief grows from either rest shape,
+    /// the Hidden sliver included, and shrinks back to it.
     #[must_use]
     pub fn classify(from: IslandShape, to: IslandShape, page_changed: bool) -> Self {
-        if from == REST && to == BRIEF {
+        let rest = |s: IslandShape| s == REST || s == REST_HIDDEN;
+        if rest(from) && to == BRIEF {
             Self::BriefIn
-        } else if from == BRIEF && to == REST {
+        } else if from == BRIEF && rest(to) {
             Self::BriefOut
         } else if is_pill(to) {
             Self::Collapse

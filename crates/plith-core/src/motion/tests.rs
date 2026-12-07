@@ -1,5 +1,5 @@
 use super::*;
-use crate::shapes::{BRIEF, PAGES, REST};
+use crate::shapes::{BRIEF, PAGES, REST, REST_HIDDEN};
 
 const HZ: f64 = 240.0;
 const CALM: FramePhases = FramePhases {
@@ -250,6 +250,15 @@ fn classify_brief() {
     assert_eq!(
         MotionKind::classify(page, REST, false),
         MotionKind::Collapse
+    );
+    // The Hidden look grows its sliver straight to the brief and back.
+    assert_eq!(
+        MotionKind::classify(REST_HIDDEN, BRIEF, false),
+        MotionKind::BriefIn
+    );
+    assert_eq!(
+        MotionKind::classify(BRIEF, REST_HIDDEN, false),
+        MotionKind::BriefOut
     );
     assert_eq!(MotionKind::BriefIn.as_str(), "brief in");
     assert_eq!(MotionKind::BriefOut.as_str(), "brief out");
