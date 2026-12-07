@@ -82,7 +82,18 @@ pub(super) fn build(p: &mut Page, facts: &SheetFacts, view: &SheetView) {
     t += collapse_row(p, facts, t);
     p.rule(t);
 
-    let media = s.display.brief_media;
+    t += media_row(p, facts, t);
+    p.rule(t);
+}
+
+/// The row index of the Kapanma choice.
+const COLLAPSE_ROW: u8 = 5;
+/// The row index of the Parça ve çıkış switch.
+const MEDIA_ROW: u8 = 6;
+
+/// The Parça ve çıkış row at `t`: one switch for track and output briefs; returns its height.
+fn media_row(p: &mut Page, facts: &SheetFacts, t: f64) -> f64 {
+    let media = facts.settings.display.brief_media;
     let h = p.head_beside(
         t,
         p.word(S::RowBriefMedia),
@@ -92,13 +103,8 @@ pub(super) fn build(p: &mut Page, facts: &SheetFacts, view: &SheetView) {
     );
     let to = SettingChange::BriefMedia(!media);
     p.toggle(MEDIA_ROW, t, media, to, true);
-    p.rule(t + h);
+    h
 }
-
-/// The row index of the Kapanma choice.
-const COLLAPSE_ROW: u8 = 5;
-/// The row index of the Parça ve çıkış switch.
-const MEDIA_ROW: u8 = 6;
 
 /// The Kapanma row at `t`: one choice per delay; returns its height.
 fn collapse_row(p: &mut Page, facts: &SheetFacts, t: f64) -> f64 {

@@ -35,7 +35,7 @@ fn delays_round_trip_through_the_file() {
 }
 
 #[test]
-fn defaults_write_all_four_keys() {
+fn defaults_write_every_key() {
     let text = serialize(&Settings::default());
     for line in [
         "display.monitor=\n",

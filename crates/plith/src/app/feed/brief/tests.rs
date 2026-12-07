@@ -304,6 +304,13 @@ fn switching_to_hidden_ends_the_brief() {
 
 /// A resting Karot island whose media briefs are `on`, with "First" playing on output "a".
 fn resting_media(on: bool) -> Rig {
+    let mut settings = Settings::default();
+    settings.display.brief_media = on;
+    resting_media_with(settings)
+}
+
+/// `resting_media` under any settings.
+fn resting_media_with(settings: Settings) -> Rig {
     let mut rig = rig();
     {
         let mut facts = rig.facts.borrow_mut();
@@ -313,11 +320,28 @@ fn resting_media(on: bool) -> Rig {
         facts.audio.default_id = Some("a".to_owned());
     }
     rig.feed.on_wake(&rig.mailbox);
-    let mut settings = Settings::default();
-    settings.display.brief_media = on;
     let (rig, _cell) = resting_with(rig, settings);
     assert_eq!(brief_of(&rig), None);
     rig
+}
+
+#[test]
+fn hidden_track_change_grows_the_sliver() {
+    let settings = Settings {
+        look: IdleLook::Hidden,
+        ..Settings::default()
+    };
+    let mut rig = resting_media_with(settings);
+    assert_eq!(rig.mailbox.latest().scene.rest, shapes::REST_HIDDEN);
+    next_track(&mut rig, "Second");
+    assert!(
+        matches!(brief_of(&rig), Some(Brief::Track { ref title, .. }) if title == "Second"),
+        "{:?}",
+        brief_of(&rig)
+    );
+    assert_eq!(rig.mailbox.latest().scene.rest, shapes::BRIEF);
+    rig.feed.on_brief_tick(&rig.mailbox);
+    assert_eq!(rig.mailbox.latest().scene.rest, shapes::REST_HIDDEN);
 }
 
 fn next_track(rig: &mut Rig, title: &str) {

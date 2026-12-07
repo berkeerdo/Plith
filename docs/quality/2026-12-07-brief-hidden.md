@@ -6,7 +6,7 @@ No script moved the pointer; the demo driver triggered every motion.
 
 ## Gates
 
-Every CI step ran locally on `25b83290`: fmt, clippy `-D warnings`, the workspace suite (2320
+Every CI step ran locally on `25b83290`, and again after the minors (2321 passed): fmt, clippy `-D warnings`, the workspace suite (2320
 passed, 0 failed), the structure check (931 files, 0 violations), the deps check and its test.
 
 ## Console run
@@ -38,12 +38,13 @@ One reviewer on the whole branch: 0 Critical, 1 Important, 6 Minor.
 - Fixed (`25b83290`): `MotionKind::classify` named the Hidden grow and shrink `collapse` and
   `expand`, because it compared against `REST` only. A test failed first, then passed.
 
-Deferred minors:
+Minors, fixed before the merge (2026-12-08):
 
-1. `sheet::general::build` is 82 raw lines against the 80 limit (clippy does not count blank
-   lines). A small helper for one row fixes it.
-2. `defaults_write_all_four_keys` in `settings/display/tests.rs` now covers five keys.
-3. No feed test shows a track change growing the sliver in Hidden; the console run covers it.
+1. `sheet::general::build` was 82 raw lines against the 80 limit; the switch row moved to
+   `media_row`.
+2. `defaults_write_all_four_keys` covered five keys; now `defaults_write_every_key`.
+3. No feed test showed a track change growing the sliver in Hidden; added
+   `hidden_track_change_grows_the_sliver`.
 
 ## Rulings made during the run
 
