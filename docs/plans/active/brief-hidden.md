@@ -70,6 +70,11 @@ idle model and drops track and output briefs when it is off.
 
 ### Task 2: The `display.brief_media` setting and its Osd row
 
+> **Deviation (2026-12-07):** the row went to Settings > General under Kapanma (`sheet/general.rs`,
+> row 6), not the Osd page. On Osd it pushed the games list from four entries to two
+> (`osd_caps_games_at_four_plus_more` failed); Idle has no room with the weather on. Test:
+> `general_has_the_brief_media_switch_under_kapanma`. `sheet/osd.rs` and `games_rows.rs` are unchanged.
+
 **Files:**
 - Modify: `crates/plith-core/src/settings/display.rs` (`DisplayPrefs`, `apply`, `lines`)
 - Modify: `crates/plith-core/src/settings/change.rs` (`SettingChange`, `Effects`, apply)
@@ -85,15 +90,15 @@ idle model and drops track and output briefs when it is off.
   ("nothing to redo: the feed reads it from the settings it is handed"),
   `SheetText::RowBriefMedia`, `SheetText::SubBriefMedia`.
 
-- [ ] **Step 1: Tests.** `brief_media_parses_on_off_and_rejects_others`: `apply(d,
+- [x] **Step 1: Tests.** `brief_media_parses_on_off_and_rejects_others`: `apply(d,
   "display.brief_media", "off")` gives `Some(true)` and `false`; `"on"` gives `true`;
   `"maybe"` gives `Some(false)` and leaves the value. `lines` ends with
   `display.brief_media=on\n` for the default. A change test: `BriefMedia(false)` sets the pref
   and `effects.brief`. String test: Turkish row `"Parça ve çıkış"`, sub
   `"Değişince adada göster"`. A sheet test: the Osd page has a toggle on row 4 whose click is
   `SettingChange::BriefMedia(!on)`, and the first game row is 5.
-- [ ] **Step 2:** Run them; expect failures.
-- [ ] **Step 3: Implement.** Strings in `Lang::ALL` order (English, Turkish, German, Spanish,
+- [x] **Step 2:** Run them; expect failures.
+- [x] **Step 3: Implement.** Strings in `Lang::ALL` order (English, Turkish, German, Spanish,
   French, Portuguese, Italian, Polish):
   row `Track and output`, `Parça ve çıkış`, `Titel und Ausgabe`, `Pista y salida`,
   `Piste et sortie`, `Faixa e saída`, `Brano e uscita`, `Utwór i wyjście`;
@@ -103,8 +108,8 @@ idle model and drops track and output briefs when it is off.
   non-ASCII as `\u{..}` escapes like the file does). The row sits after the hold choice,
   always live (it does not depend on `s.osd`), toggle row index 4; `FIRST_GAME_ROW` becomes 5.
   Add both strings to the fit list so the width check covers them.
-- [ ] **Step 4:** Tests pass; `cargo test --package plith-core` green.
-- [ ] **Step 5: Commit** `feat(settings): a switch for track and output briefs`.
+- [x] **Step 4:** Tests pass; `cargo test --package plith-core` green.
+- [x] **Step 5: Commit** `feat(settings): a switch for track and output briefs`.
 
 ### Task 3: The feed follows the Hidden rules and the switch
 
@@ -148,6 +153,6 @@ idle model and drops track and output briefs when it is off.
   `plith.exe --fixture banana --idle-look hidden --demo brief --exit-after-demo`. Expected:
   three `brief in` and three `brief out`, each 240 fps with 0 to 1 hitches, `retargets 0`.
 - [ ] **Step 4: By hand, with Berke** in his Hidden look: volume (held), mute, next track,
-  output switch; the switch off and on in Settings > Osd; record what he says.
+  output switch; the switch off and on in Settings > General; record what he says.
 - [ ] **Step 5: Ask Berke** before merging to `main`; record the run; close both brief plans
   with the honest banner.

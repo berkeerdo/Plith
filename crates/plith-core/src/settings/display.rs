@@ -89,8 +89,9 @@ fn nearest<T: Copy>(all: &[T], ms: i64, value: impl Fn(T) -> i64) -> T {
     best
 }
 
-/// Where the island and the OSD live, and their two timings.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+/// Where the island and the OSD live, their two timings, and whether the island shows track
+/// and output changes.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DisplayPrefs {
     /// The chosen monitor's device path; empty means the primary monitor.
     pub monitor_path: String,
@@ -100,6 +101,20 @@ pub struct DisplayPrefs {
     pub collapse: CollapseDelay,
     /// The OSD hold.
     pub osd_hold: OsdHold,
+    /// Track and output changes show as a brief on the island; levels always do.
+    pub brief_media: bool,
+}
+
+impl Default for DisplayPrefs {
+    fn default() -> Self {
+        Self {
+            monitor_path: String::new(),
+            monitor_name: String::new(),
+            collapse: CollapseDelay::default(),
+            osd_hold: OsdHold::default(),
+            brief_media: true,
+        }
+    }
 }
 
 /// Applies one display line. `None` for a key it does not own; otherwise whether the value was
@@ -120,20 +135,27 @@ pub(super) fn apply(d: &mut DisplayPrefs, key: &str, value: &str) -> Option<bool
             };
             d.osd_hold = OsdHold::nearest(ms);
         }
+        "display.brief_media" => {
+            let Some(on) = super::parse_bool(value) else {
+                return Some(false);
+            };
+            d.brief_media = on;
+        }
         _ => return None,
     }
     Some(true)
 }
 
-/// The four display lines in a fixed order, each ending with a newline.
+/// The five display lines in a fixed order, each ending with a newline.
 pub(super) fn lines(d: &DisplayPrefs) -> String {
     format!(
         "display.monitor={}\ndisplay.monitor_name={}\ndisplay.collapse_ms={}\n\
-         display.osd_hold_ms={}\n",
+         display.osd_hold_ms={}\ndisplay.brief_media={}\n",
         d.monitor_path,
         d.monitor_name,
         d.collapse.ms(),
         d.osd_hold.ms(),
+        super::on_off(d.brief_media),
     )
 }
 

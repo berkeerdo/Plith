@@ -232,6 +232,10 @@ pub enum SheetText {
     RowOsdHold,
     /// Sub line of the OSD hold row.
     SubOsdHold,
+    /// Label of the media brief switch row.
+    RowBriefMedia,
+    /// Sub line of the media brief switch row.
+    SubBriefMedia,
     /// The seconds unit after a delay choice (`0,4 SN`).
     UnitSeconds,
     /// Label of the games list row.
@@ -250,7 +254,7 @@ pub enum SheetText {
 
 impl SheetText {
     /// Every variant, for exhaustive checks.
-    pub const ALL: [SheetText; 110] = [
+    pub const ALL: [SheetText; 112] = [
         SheetText::WindowTitle,
         SheetText::SectionGeneral,
         SheetText::SectionLook,
@@ -354,6 +358,8 @@ impl SheetText {
         SheetText::SubCollapse,
         SheetText::RowOsdHold,
         SheetText::SubOsdHold,
+        SheetText::RowBriefMedia,
+        SheetText::SubBriefMedia,
         SheetText::UnitSeconds,
         SheetText::RowGames,
         SheetText::SubGames,

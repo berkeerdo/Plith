@@ -1,6 +1,6 @@
-//! The copy of the display and timing rows (Ekran, Kapanma, Ekranda kalma) in the eight
-//! languages. Each entry lists the languages in `Lang::ALL` order: English, Turkish, German,
-//! Spanish, French, Portuguese, Italian, Polish.
+//! The copy of the display and timing rows (Ekran, Kapanma, Ekranda kalma, Parça ve çıkış) in
+//! the eight languages. Each entry lists the languages in `Lang::ALL` order: English, Turkish,
+//! German, Spanish, French, Portuguese, Italian, Polish.
 
 use super::SheetText;
 use crate::lang::Lang;
@@ -23,6 +23,8 @@ pub(super) fn is_display(t: SheetText) -> bool {
             | SheetText::SubCollapse
             | SheetText::RowOsdHold
             | SheetText::SubOsdHold
+            | SheetText::RowBriefMedia
+            | SheetText::SubBriefMedia
             | SheetText::UnitSeconds
     )
 }
@@ -129,6 +131,39 @@ fn timing(t: SheetText, lang: Lang) -> &'static str {
             ],
         ),
         SheetText::UnitSeconds => pick(lang, ["S", "SN", "S", "S", "S", "S", "S", "S"]),
+        _ => brief_media(t, lang),
+    }
+}
+
+/// The Parça ve çıkış switch row.
+fn brief_media(t: SheetText, lang: Lang) -> &'static str {
+    match t {
+        SheetText::RowBriefMedia => pick(
+            lang,
+            [
+                "Track and output",
+                "Par\u{e7}a ve \u{e7}\u{131}k\u{131}\u{15f}",
+                "Titel und Ausgabe",
+                "Pista y salida",
+                "Piste et sortie",
+                "Faixa e sa\u{ed}da",
+                "Brano e uscita",
+                "Utw\u{f3}r i wyj\u{15b}cie",
+            ],
+        ),
+        SheetText::SubBriefMedia => pick(
+            lang,
+            [
+                "Show changes on the island",
+                "De\u{11f}i\u{15f}ince adada g\u{f6}ster",
+                "\u{c4}nderungen auf der Insel zeigen",
+                "Mostrar cambios en la isla",
+                "Afficher les changements sur l'\u{ee}le",
+                "Mostrar mudan\u{e7}as na ilha",
+                "Mostra le modifiche sull'isola",
+                "Pokazuj zmiany na wyspie",
+            ],
+        ),
         _ => "",
     }
 }
