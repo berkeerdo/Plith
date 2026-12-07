@@ -7,6 +7,7 @@ use plith_core::geometry::IslandShape;
 use plith_core::lang::Lang;
 use plith_core::page::{PageLayer, PageLayers};
 use plith_core::scene::{ShapeCell, ShapeFrame};
+use plith_core::settings::change::Effects;
 use plith_core::settings::{IdleLook, Settings};
 use plith_core::shapes;
 use std::sync::Arc;
@@ -26,11 +27,16 @@ fn frame(shape: IslandShape, previous: IslandShape) -> ShapeFrame {
 
 /// A collapsed island at rest under `look`, its drawn frame still on the rest shape, with the
 /// OSD baseline taken.
-fn resting(mut rig: Rig, look: IdleLook) -> (Rig, Arc<ShapeCell>) {
+fn resting(rig: Rig, look: IdleLook) -> (Rig, Arc<ShapeCell>) {
     let settings = Settings {
         look,
         ..Settings::default()
     };
+    resting_with(rig, settings)
+}
+
+/// `resting` under any settings.
+fn resting_with(mut rig: Rig, settings: Settings) -> (Rig, Arc<ShapeCell>) {
     rig.feed
         .set_idle(Idle::new(settings, Lang::En), &rig.mailbox);
     let cell = Arc::new(ShapeCell::default());
@@ -243,12 +249,127 @@ fn hint_wins_over_a_brief() {
 }
 
 #[test]
-fn hidden_look_sends_levels_to_sink() {
+fn hidden_look_shows_levels_on_the_island() {
     let (mut rig, _cell) = resting(rig(), IdleLook::Hidden);
+    assert_eq!(rig.mailbox.latest().scene.rest, shapes::REST_HIDDEN);
     set_volume(&rig, 0.8);
     rig.feed.on_wake(&rig.mailbox);
-    assert_eq!(rig.shown.borrow().len(), 1);
+    assert!(rig.shown.borrow().is_empty(), "no seal: one indicator");
+    assert_eq!(rig.mailbox.latest().scene.rest, shapes::BRIEF);
+    assert!(
+        matches!(brief_of(&rig), Some(Brief::Level(level)) if level.percent == 80),
+        "{:?}",
+        brief_of(&rig)
+    );
+    rig.feed.on_brief_tick(&rig.mailbox);
+    assert_eq!(brief_of(&rig), None);
     assert_eq!(rig.mailbox.latest().scene.rest, shapes::REST_HIDDEN);
+}
+
+#[test]
+fn hidden_held_key_keeps_one_brief() {
+    let (mut rig, _cell) = resting(rig(), IdleLook::Hidden);
+    let mut rests = vec![rig.mailbox.latest().scene.rest];
+    for scalar in [0.6, 0.7] {
+        set_volume(&rig, scalar);
+        rig.feed.on_wake(&rig.mailbox);
+        rests.push(rig.mailbox.latest().scene.rest);
+    }
+    let rest_changes = rests.windows(2).filter(|w| w[0] != w[1]).count();
+    assert_eq!(rest_changes, 1, "{rests:?}");
+    assert_eq!(rests.last(), Some(&shapes::BRIEF));
+    assert!(rig.shown.borrow().is_empty());
+    assert!(matches!(brief_of(&rig), Some(Brief::Level(level)) if level.percent == 70));
+}
+
+#[test]
+fn switching_to_hidden_ends_the_brief() {
+    let (mut rig, _cell) = resting(rig(), IdleLook::Karot);
+    set_volume(&rig, 0.8);
+    rig.feed.on_wake(&rig.mailbox);
+    assert!(brief_of(&rig).is_some());
+    let hidden = Settings {
+        look: IdleLook::Hidden,
+        ..Settings::default()
+    };
+    let effects = Effects {
+        pill: true,
+        ..Effects::default()
+    };
+    rig.feed
+        .apply_settings(&hidden, Lang::En, effects, &rig.mailbox);
+    assert_eq!(brief_of(&rig), None);
+    assert_eq!(rig.mailbox.latest().scene.rest, shapes::REST_HIDDEN);
+}
+
+/// A resting Karot island whose media briefs are `on`, with "First" playing on output "a".
+fn resting_media(on: bool) -> Rig {
+    let mut rig = rig();
+    {
+        let mut facts = rig.facts.borrow_mut();
+        facts.media.has_session = true;
+        facts.media.playing = true;
+        facts.media.title = "First".to_string();
+        facts.audio.default_id = Some("a".to_owned());
+    }
+    rig.feed.on_wake(&rig.mailbox);
+    let mut settings = Settings::default();
+    settings.display.brief_media = on;
+    let (rig, _cell) = resting_with(rig, settings);
+    assert_eq!(brief_of(&rig), None);
+    rig
+}
+
+fn next_track(rig: &mut Rig, title: &str) {
+    title.clone_into(&mut rig.facts.borrow_mut().media.title);
+    rig.drained.set(Changes::MEDIA);
+    rig.feed.on_wake(&rig.mailbox);
+}
+
+#[test]
+fn media_briefs_off_drop_track_and_output() {
+    let mut rig = resting_media(false);
+    next_track(&mut rig, "Second");
+    assert_eq!(brief_of(&rig), None);
+    rig.facts.borrow_mut().audio.default_id = Some("b".to_owned());
+    rig.feed.on_wake(&rig.mailbox);
+    assert_eq!(brief_of(&rig), None);
+    assert_eq!(rig.mailbox.latest().scene.rest, shapes::REST);
+    // The new device's own volume still settles silently, as with the brief on.
+    set_volume(&rig, 0.3);
+    rig.feed.on_wake(&rig.mailbox);
+    assert_eq!(brief_of(&rig), None);
+    assert!(rig.shown.borrow().is_empty());
+}
+
+#[test]
+fn media_briefs_off_keep_levels() {
+    let mut settings = Settings::default();
+    settings.display.brief_media = false;
+    let (mut rig, _cell) = resting_with(rig(), settings);
+    set_volume(&rig, 0.8);
+    rig.feed.on_wake(&rig.mailbox);
+    assert!(matches!(brief_of(&rig), Some(Brief::Level(_))));
+}
+
+#[test]
+fn turning_media_briefs_off_keeps_the_shown_one() {
+    let mut rig = resting_media(true);
+    next_track(&mut rig, "Second");
+    assert!(matches!(brief_of(&rig), Some(Brief::Track { .. })));
+    let mut off = Settings::default();
+    off.display.brief_media = false;
+    let effects = Effects {
+        brief: true,
+        ..Effects::default()
+    };
+    rig.feed
+        .apply_settings(&off, Lang::En, effects, &rig.mailbox);
+    assert!(matches!(brief_of(&rig), Some(Brief::Track { .. })));
+    assert_eq!(rig.mailbox.latest().scene.rest, shapes::BRIEF);
+    rig.feed.on_brief_tick(&rig.mailbox);
+    assert_eq!(brief_of(&rig), None);
+    next_track(&mut rig, "Third");
     assert_eq!(brief_of(&rig), None);
 }
 

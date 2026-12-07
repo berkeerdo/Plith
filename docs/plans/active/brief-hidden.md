@@ -122,7 +122,7 @@ idle model and drops track and output briefs when it is off.
 - Consumes: Task 1 `Stage::no_idle`; Task 2 `DisplayPrefs::brief_media`.
 - Produces: `Idle::brief_media(&self) -> bool` (`self.settings.display.brief_media`).
 
-- [ ] **Step 1: Tests.** Replace `hidden_look_sends_levels_to_sink` with
+- [x] **Step 1: Tests.** Replace `hidden_look_sends_levels_to_sink` with
   `hidden_look_shows_levels_on_the_island`: resting in Hidden, a volume change leaves the sink
   empty, `scene.rest == shapes::BRIEF`, `brief_of(&rig)` is the level; after
   `on_brief_tick` the rest is `REST_HIDDEN`. Add `hidden_held_key_keeps_one_brief` (two levels
@@ -131,12 +131,12 @@ idle model and drops track and output briefs when it is off.
   `media_briefs_off_drop_track_and_output` (pref off: a track change and an output change
   show nothing; a level still shows), `turning_media_briefs_off_keeps_the_shown_one` (a track
   brief shows, the pref turns off, the brief stays until `on_brief_tick`).
-- [ ] **Step 2:** Run `cargo test --package plith --bin plith app::feed`; expect failures.
-- [ ] **Step 3:** `stage` sets `no_idle: self.idle.is_none()`; `offer_queued` skips
+- [x] **Step 2:** Run `cargo test --package plith --bin plith app::feed`; expect failures.
+- [x] **Step 3:** `stage` sets `no_idle: self.idle.is_none()`; `offer_queued` skips
   `Brief::Track` and `Brief::Output` when `self.idle` says `brief_media` is off (no idle model:
   they drop already).
-- [ ] **Step 4:** Tests pass.
-- [ ] **Step 5: Commit** `feat(feed): briefs in Hidden and the media switch`.
+- [x] **Step 4:** Tests pass.
+- [x] **Step 5: Commit** `feat(feed): briefs in Hidden and the media switch`.
 
 ### Task 4: ADR, gates, console
 

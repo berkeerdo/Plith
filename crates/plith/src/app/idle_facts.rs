@@ -107,6 +107,12 @@ impl Idle {
         self.settings.look
     }
 
+    /// True while track and output changes show as a brief (`display.brief_media`).
+    #[must_use]
+    pub fn brief_media(&self) -> bool {
+        self.settings.display.brief_media
+    }
+
     /// Sets or clears the hint line.
     pub fn set_hint(&mut self, hint: Option<String>) {
         self.hint = hint;
