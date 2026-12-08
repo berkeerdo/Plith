@@ -1,0 +1,223 @@
+use super::*;
+
+fn at(x: f64, y: f64) -> Sample {
+    Sample {
+        at: Some((x, y)),
+        left: false,
+        ctrl: false,
+        move_size: false,
+    }
+}
+
+fn out() -> Sample {
+    Sample {
+        at: None,
+        left: false,
+        ctrl: false,
+        move_size: false,
+    }
+}
+
+fn ready_gate() -> Gate {
+    let mut g = Gate::new();
+    g.on_sample(at(10.0, 10.0), 0);
+    assert_eq!(
+        g.on_sample(at(10.0, 10.0), 300),
+        GateState::Ready(Why::Rest)
+    );
+    g
+}
+
+#[test]
+fn a_pass_by_stays_through() {
+    let mut g = Gate::new();
+    assert_eq!(g.on_sample(at(10.0, 10.0), 0), GateState::Through);
+    assert_eq!(g.on_sample(at(10.0, 10.0), 100), GateState::Through);
+    assert_eq!(g.on_sample(out(), 150), GateState::Through);
+}
+
+#[test]
+fn a_rest_turns_ready() {
+    let mut g = Gate::new();
+    assert_eq!(g.on_sample(at(10.0, 10.0), 0), GateState::Through);
+    assert_eq!(g.on_sample(at(11.0, 10.0), 299), GateState::Through);
+    assert_eq!(
+        g.on_sample(at(11.0, 10.0), 300),
+        GateState::Ready(Why::Rest)
+    );
+}
+
+#[test]
+fn jitter_past_the_slop_restarts() {
+    let mut g = Gate::new();
+    assert_eq!(g.on_sample(at(10.0, 10.0), 0), GateState::Through);
+    assert_eq!(g.on_sample(at(15.0, 10.0), 200), GateState::Through);
+    assert_eq!(g.on_sample(at(15.0, 10.0), 499), GateState::Through);
+    assert_eq!(
+        g.on_sample(at(15.0, 10.0), 500),
+        GateState::Ready(Why::Rest)
+    );
+}
+
+#[test]
+fn ready_holds_while_moving_inside() {
+    let mut g = ready_gate();
+    assert_eq!(
+        g.on_sample(at(60.0, 10.0), 400),
+        GateState::Ready(Why::Rest)
+    );
+}
+
+#[test]
+fn leaving_ends_ready() {
+    let mut g = ready_gate();
+    assert_eq!(g.on_sample(out(), 400), GateState::Through);
+    assert_eq!(g.on_sample(at(10.0, 10.0), 500), GateState::Through);
+    assert_eq!(g.on_sample(at(10.0, 10.0), 799), GateState::Through);
+    assert_eq!(
+        g.on_sample(at(10.0, 10.0), 800),
+        GateState::Ready(Why::Rest)
+    );
+}
+
+#[test]
+fn ctrl_is_ready_at_once() {
+    let mut g = Gate::new();
+    let s = Sample {
+        ctrl: true,
+        ..at(10.0, 10.0)
+    };
+    assert_eq!(g.on_sample(s, 0), GateState::Ready(Why::Ctrl));
+}
+
+#[test]
+fn ctrl_released_early_goes_through() {
+    let ctrl = Sample {
+        ctrl: true,
+        ..at(10.0, 10.0)
+    };
+    let mut g = Gate::new();
+    assert_eq!(g.on_sample(ctrl, 0), GateState::Ready(Why::Ctrl));
+    assert_eq!(g.on_sample(at(10.0, 10.0), 100), GateState::Through);
+    assert_eq!(
+        g.on_sample(at(10.0, 10.0), 300),
+        GateState::Ready(Why::Rest)
+    );
+
+    let mut g = Gate::new();
+    assert_eq!(g.on_sample(ctrl, 0), GateState::Ready(Why::Ctrl));
+    assert_eq!(
+        g.on_sample(at(10.0, 10.0), 350),
+        GateState::Ready(Why::Rest)
+    );
+}
+
+#[test]
+fn button_down_never_rests() {
+    let mut g = Gate::new();
+    let s = Sample {
+        left: true,
+        move_size: true,
+        ..at(10.0, 10.0)
+    };
+    for t in (0..=1000).step_by(100) {
+        assert_eq!(g.on_sample(s, t), GateState::Through);
+    }
+}
+
+#[test]
+fn button_down_on_the_shape_is_drag() {
+    let mut g = Gate::new();
+    let s = Sample {
+        left: true,
+        ..at(10.0, 10.0)
+    };
+    let st = g.on_sample(s, 0);
+    assert_eq!(st, GateState::Drag);
+    assert!(st.takes_input());
+    assert!(!st.cue());
+}
+
+#[test]
+fn ctrl_does_not_count_while_the_button_is_down() {
+    let mut g = Gate::new();
+    let s = Sample {
+        left: true,
+        ctrl: true,
+        ..at(10.0, 10.0)
+    };
+    assert_eq!(g.on_sample(s, 0), GateState::Drag);
+}
+
+#[test]
+fn release_starts_a_fresh_rest() {
+    let mut g = Gate::new();
+    let down = Sample {
+        left: true,
+        ..at(10.0, 10.0)
+    };
+    for t in (0..=400).step_by(100) {
+        assert_eq!(g.on_sample(down, t), GateState::Drag);
+    }
+    assert_eq!(g.on_sample(at(10.0, 10.0), 400), GateState::Through);
+    assert_eq!(g.on_sample(at(10.0, 10.0), 699), GateState::Through);
+    assert_eq!(
+        g.on_sample(at(10.0, 10.0), 700),
+        GateState::Ready(Why::Rest)
+    );
+}
+
+#[test]
+fn a_press_begun_ready_holds_until_release() {
+    let mut g = ready_gate();
+    let down = Sample {
+        left: true,
+        ..at(10.0, 10.0)
+    };
+    assert_eq!(g.on_sample(down, 400), GateState::Ready(Why::Rest));
+    let away = Sample {
+        left: true,
+        ..out()
+    };
+    assert_eq!(g.on_sample(away, 450), GateState::Ready(Why::Rest));
+    assert_eq!(g.on_sample(out(), 500), GateState::Through);
+}
+
+#[test]
+fn a_changing_shape_keeps_the_rest() {
+    let mut g = Gate::new();
+    g.on_sample(at(10.0, 10.0), 0);
+    assert_eq!(
+        g.on_sample(at(13.0, 10.0), 300),
+        GateState::Ready(Why::Rest)
+    );
+}
+
+#[test]
+fn reset_forgets_everything() {
+    let mut g = ready_gate();
+    assert_eq!(g.reset(), GateState::Through);
+    assert_eq!(g.state(), GateState::Through);
+    assert_eq!(g.on_sample(at(10.0, 10.0), 400), GateState::Through);
+    assert_eq!(g.on_sample(at(10.0, 10.0), 699), GateState::Through);
+    assert_eq!(
+        g.on_sample(at(10.0, 10.0), 700),
+        GateState::Ready(Why::Rest)
+    );
+}
+
+#[test]
+fn gate_line_names_both_ends() {
+    assert_eq!(
+        gate_line(GateState::Through, GateState::Ready(Why::Rest)),
+        "gate: through -> ready (rest)"
+    );
+    assert_eq!(
+        gate_line(GateState::Ready(Why::Ctrl), GateState::Through),
+        "gate: ready (ctrl) -> through"
+    );
+    assert_eq!(
+        gate_line(GateState::Through, GateState::Drag),
+        "gate: through -> drag"
+    );
+}
