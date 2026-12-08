@@ -239,17 +239,30 @@ fn step(inner: &Inner, st: &mut State, now: Reading, was_inside: bool, at: Insta
         return;
     }
     let since = st.arrived.map_or(0, |a| at.duration_since(a).as_millis());
+    let pressed = now.left_async || now.left_state;
+    if pressed {
+        // A held button never rests. Outside a move-size loop the window takes input at once
+        // so a file drag finds the drop target; a dragged window passes.
+        if st.through && !now.move_size {
+            flip(inner, st, false);
+        }
+        if !st.took_input {
+            st.took_input = true;
+            log(
+                inner,
+                &format!(
+                    "pressed inside arrival_ms={since} move_size={} through={}",
+                    u8::from(now.move_size),
+                    u8::from(st.through)
+                ),
+            );
+        }
+        // The rest starts fresh at the release.
+        st.arrived = Some(at);
+        return;
+    }
     if st.through && since >= REST_MS {
         flip(inner, st, false);
         log(inner, &format!("ready arrival_to_ready_ms={since}"));
-    }
-    let pressed = now.left_async || now.left_state;
-    if pressed && !now.move_size && !st.took_input {
-        st.took_input = true;
-        let state = if st.through { "still-through" } else { "ready" };
-        log(
-            inner,
-            &format!("take-input arrival_to_take_input_ms={since} window={state}"),
-        );
     }
 }
