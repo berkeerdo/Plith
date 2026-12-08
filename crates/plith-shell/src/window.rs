@@ -139,6 +139,7 @@ fn build(inner: &Inner) -> windows::core::Result<()> {
     }
     let hook = topmost::install_hook()?;
     topmost::guard::sync(inner);
+    crate::gate_spike::start(inner);
     inner.registrations.borrow_mut().win_event_hook = Some(hook);
     apply_latest(inner);
     Ok(())
@@ -367,6 +368,7 @@ fn shell_timer(inner: &Inner, id: usize) -> bool {
         topmost::RETRY_TIMER_ID => topmost::on_timer(inner),
         crate::away::SHOW_TIMER_ID => crate::away::on_timer(inner),
         topmost::guard::TIMER_ID => topmost::guard::on_tick(inner),
+        crate::gate_spike::TIMER_ID => crate::gate_spike::on_tick(inner),
         _ => return false,
     }
     true

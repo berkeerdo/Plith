@@ -4,6 +4,7 @@ mod away;
 mod drag_in;
 pub mod drag_out;
 mod foreground;
+mod gate_spike;
 mod handles;
 pub mod hit;
 pub mod hotkeys;
