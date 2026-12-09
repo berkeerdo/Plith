@@ -374,6 +374,8 @@ impl App {
                 resolved,
             )),
             ShellEvent::TopGuard(line) => self.log.line(&line),
+            // The pointer gate is wired in a later task; the sampler is off until then.
+            ShellEvent::Pointer(_) => {}
             ShellEvent::Raised {
                 foreground,
                 above,

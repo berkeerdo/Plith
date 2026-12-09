@@ -242,6 +242,13 @@ impl AwayHandle {
         }
     }
 
+    /// Starts (`true`) or stops the pointer sampler, which reports `ShellEvent::Pointer`.
+    pub fn set_sampling(&self, on: bool) {
+        if let Some(inner) = self.inner.upgrade() {
+            crate::sampler::set_sampling(&inner, on);
+        }
+    }
+
     /// Lets clicks pass through the window to the one below, or takes them again.
     pub fn set_click_through(&self, on: bool) {
         if let Some(inner) = self.inner.upgrade() {
