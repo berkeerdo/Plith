@@ -40,6 +40,8 @@ pub struct Idle {
     hint: Option<String>,
     /// The change the pill shows as a brief, while there is one.
     brief: Option<Brief>,
+    /// The pointer has rested on the pill: a click would open the island (the ready cue).
+    ready: bool,
 }
 
 /// The minute of the day and the second of `now`.
@@ -70,6 +72,7 @@ impl Idle {
             wall: Box::new(SystemTime::now),
             hint: None,
             brief: None,
+            ready: false,
         }
     }
 
@@ -129,14 +132,21 @@ impl Idle {
         self.brief = brief;
     }
 
+    /// Sets or clears the ready cue; true when it changed.
+    pub fn set_ready(&mut self, ready: bool) -> bool {
+        std::mem::replace(&mut self.ready, ready) != ready
+    }
+
     /// The island shape the app rests in: the look's, the resting size while a hint shows, or
-    /// the brief size while a brief shows (see `rest_shape_for`).
+    /// the brief size while a brief shows, each a little larger while the cue shows (see
+    /// `rest_shape_for`).
     #[must_use]
     pub fn rest(&self) -> IslandShape {
         rest_shape_for(
             self.settings.look,
             self.hint.is_some(),
             self.brief.is_some(),
+            self.ready,
         )
     }
 

@@ -228,7 +228,13 @@ impl App {
                 "hint: click-through transparent"
             });
         }
-        self.sync_gate();
+        if hint == matches!(was, Island::Hint(_)) {
+            self.sync_gate();
+        } else {
+            // A hint begins or ends: sampling stops or starts with it, so the rest the gate
+            // held is stale either way.
+            self.reset_gate();
+        }
         let away = matches!(island, Island::Away);
         if away == self.away {
             return;

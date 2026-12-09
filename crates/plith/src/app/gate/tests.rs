@@ -1,11 +1,17 @@
 //! The gate through the app: what the window is told and which clicks open the island.
 
-use crate::app::tests::{FakeWindow, Rig, flip, inside_pill, rig};
-use plith_core::gate::{REST_MS, Sample};
+use crate::app::presence::IslandWindow;
+use crate::app::tests::{FakeWindow, Rig, flip, inside_pill, rest_on_pill, rig};
+use plith_core::gate::{GateState, REST_MS, Sample, Why};
+use plith_core::geometry::IslandShape;
+use plith_core::presence::Island;
+use plith_core::scene::SceneMailbox;
 use plith_core::settings::{IdleLook, OpenOn};
+use plith_core::shapes::{REST, REST_READY};
 use plith_shell::ShellEvent;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::sync::Arc;
 
 const CLICK: ShellEvent = ShellEvent::Click { x: 5.0, y: 296.0 };
 
@@ -67,12 +73,6 @@ fn a_rest_takes_input() {
         through_calls(&window),
         vec!["through true", "through false"]
     );
-}
-
-#[test]
-#[ignore = "Task 5"]
-fn ready_takes_input_before_the_cue() {
-    // cue order: click-through off first, then the scene's rest changes (Task 5).
 }
 
 #[test]
@@ -185,4 +185,92 @@ fn a_demo_run_never_samples() {
         rig.app.gate.gate_state(),
         plith_core::gate::GateState::Through
     );
+}
+/// A window that notes the scene's rest shape at every click-through call, to prove the order
+/// of the window and the cue.
+struct OrderWindow {
+    mailbox: Arc<SceneMailbox>,
+    calls: Rc<RefCell<Vec<(bool, IslandShape)>>>,
+}
+
+impl IslandWindow for OrderWindow {
+    fn set_away(&self, _away: bool) {}
+
+    fn set_click_through(&self, on: bool) {
+        let rest = self.mailbox.latest().scene.rest;
+        self.calls.borrow_mut().push((on, rest));
+    }
+
+    fn set_sampling(&self, _on: bool) {}
+}
+
+fn rest_now(rig: &Rig) -> IslandShape {
+    rig.app.mailbox.latest().scene.rest
+}
+
+#[test]
+fn ready_takes_input_before_the_cue() {
+    let mut rig = rig("gate-order", IdleLook::Karot, OpenOn::Welcome);
+    let calls = Rc::new(RefCell::new(Vec::new()));
+    rig.app.attach_window(OrderWindow {
+        mailbox: Arc::clone(&rig.app.mailbox),
+        calls: Rc::clone(&calls),
+    });
+    assert_eq!(rest_now(&rig), REST);
+    rest_on_pill(&mut rig.app);
+    // The window took input while the scene still had the plain rest shape ...
+    assert_eq!(calls.borrow().last().copied(), Some((false, REST)));
+    // ... and the cue came after it.
+    assert_eq!(rest_now(&rig), REST_READY);
+}
+
+#[test]
+fn leaving_takes_the_cue_back() {
+    let (mut rig, _window, _) = gated("gate-cue-back");
+    rest_on_pill(&mut rig.app);
+    assert_eq!(rest_now(&rig), REST_READY);
+    rig.app.on_pointer_at(outside(), 3_000);
+    assert_eq!(rest_now(&rig), REST);
+}
+
+#[test]
+fn drag_shows_no_cue() {
+    let (mut rig, _window, _) = gated("gate-drag-cue");
+    let held = Sample {
+        left: true,
+        ..inside_pill()
+    };
+    rig.app.on_pointer_at(held, 1_000);
+    assert_eq!(rig.app.gate.gate_state(), GateState::Drag);
+    assert_eq!(rest_now(&rig), REST);
+}
+
+#[test]
+fn a_hint_ending_leaves_the_gate_through() {
+    let (mut rig, window, _) = gated("gate-hint-end");
+    rest_on_pill(&mut rig.app);
+    assert_eq!(rig.app.gate.gate_state(), GateState::Ready(Why::Rest));
+    rig.app.presence_toggled("doom.exe", true);
+    assert!(matches!(rig.app.applied_island(), Island::Hint(_)));
+    // The hint begins: the rest is forgotten, and the hint is never ready-shaped.
+    assert_eq!(rig.app.gate.gate_state(), GateState::Through);
+    assert_eq!(rest_now(&rig), REST);
+    rig.app.on_hint_tick();
+    assert!(!matches!(rig.app.applied_island(), Island::Hint(_)));
+    assert_eq!(rig.app.gate.gate_state(), GateState::Through);
+    assert_eq!(rest_now(&rig), REST);
+    assert_ne!(
+        through_calls(&window).last().map(String::as_str),
+        Some("through false")
+    );
+}
+
+#[test]
+fn a_ready_gate_publishes_the_cue_once() {
+    let (mut rig, _window, _) = gated("gate-cue-once");
+    rest_on_pill(&mut rig.app);
+    let generation = rig.app.mailbox.latest().generation;
+    rig.app.on_pointer_at(inside_pill(), 5_000);
+    rig.app.on_pointer_at(inside_pill(), 6_000);
+    assert_eq!(rig.app.mailbox.latest().generation, generation);
 }

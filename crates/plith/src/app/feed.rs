@@ -7,6 +7,7 @@ pub mod drag;
 pub mod hint;
 mod idle;
 mod osd;
+mod ready;
 mod route;
 pub use route::open_volume_mixer;
 mod settings;

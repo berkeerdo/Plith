@@ -17,11 +17,47 @@ pub const BRIEF: IslandShape = IslandShape {
     radius: 16.0,
 };
 
-/// True for the two pill shapes, `REST` and `BRIEF`.
+/// `REST` once the pointer has rested on it and a click would open the island: a little larger,
+/// so the user can see the island is ready.
+pub const REST_READY: IslandShape = IslandShape {
+    width: 208.0,
+    height: 34.0,
+    radius: 17.0,
+};
+
+/// `BRIEF` in the ready state.
+pub const BRIEF_READY: IslandShape = IslandShape {
+    width: 308.0,
+    height: 34.0,
+    radius: 17.0,
+};
+
+/// True for the pill shapes: `REST`, `BRIEF` and their ready twins.
 #[must_use]
 pub fn is_pill(s: IslandShape) -> bool {
-    s == REST || s == BRIEF
+    s == REST || s == BRIEF || s == REST_READY || s == BRIEF_READY
 }
+
+/// The plain twin of a ready shape; any other shape comes back unchanged.
+#[must_use]
+pub fn plain(s: IslandShape) -> IslandShape {
+    if s == REST_READY {
+        REST
+    } else if s == BRIEF_READY {
+        BRIEF
+    } else if s == REST_HIDDEN_READY {
+        REST_HIDDEN
+    } else {
+        s
+    }
+}
+
+/// `REST_HIDDEN` in the ready state: the sliver grows a little, still no rounding.
+pub const REST_HIDDEN_READY: IslandShape = IslandShape {
+    width: 200.0,
+    height: 8.0,
+    radius: 0.0,
+};
 
 /// The collapsed island when the look is `Hidden`: a 3 DIP sliver, no rounding.
 pub const REST_HIDDEN: IslandShape = IslandShape {
@@ -84,3 +120,6 @@ pub const QUICK: IslandShape = IslandShape {
     height: 208.0,
     radius: 24.0,
 };
+
+#[cfg(test)]
+mod tests;

@@ -440,12 +440,18 @@ fn hint_replaces_look_and_uses_rest() {
             other => panic!("{look:?}: not a text node: {other:?}"),
         }
     }
-    assert_eq!(rest_shape_for(IdleLook::Hidden, true, false), shapes::REST);
     assert_eq!(
-        rest_shape_for(IdleLook::Hidden, false, false),
+        rest_shape_for(IdleLook::Hidden, true, false, false),
+        shapes::REST
+    );
+    assert_eq!(
+        rest_shape_for(IdleLook::Hidden, false, false, false),
         shapes::REST_HIDDEN
     );
-    assert_eq!(rest_shape_for(IdleLook::Karot, true, false), shapes::REST);
+    assert_eq!(
+        rest_shape_for(IdleLook::Karot, true, false, false),
+        shapes::REST
+    );
 }
 
 #[test]
@@ -458,13 +464,59 @@ fn brief_shape_for_every_look() {
         IdleLook::Plain,
         IdleLook::Hidden,
     ] {
-        assert_eq!(rest_shape_for(look, false, true), shapes::BRIEF, "{look:?}");
+        assert_eq!(
+            rest_shape_for(look, false, true, false),
+            shapes::BRIEF,
+            "{look:?}"
+        );
     }
-    assert_eq!(rest_shape_for(IdleLook::Hidden, true, true), shapes::REST);
+    assert_eq!(
+        rest_shape_for(IdleLook::Hidden, true, true, false),
+        shapes::REST
+    );
     // A hint is drawn at rest size, so it wins over the brief.
-    assert_eq!(rest_shape_for(IdleLook::Karot, true, true), shapes::REST);
+    assert_eq!(
+        rest_shape_for(IdleLook::Karot, true, true, false),
+        shapes::REST
+    );
     assert!((shapes::BRIEF.width - 300.0).abs() < f64::EPSILON);
     assert!((shapes::BRIEF.height - shapes::REST.height).abs() < f64::EPSILON);
     assert!(shapes::is_pill(shapes::REST) && shapes::is_pill(shapes::BRIEF));
     assert!(!shapes::is_pill(shapes::PAGES[0]) && !shapes::is_pill(shapes::REST_HIDDEN));
+}
+
+#[test]
+fn ready_shape_for_every_look() {
+    for look in IdleLook::ALL {
+        let hidden = look == IdleLook::Hidden;
+        let rest = if hidden {
+            shapes::REST_HIDDEN
+        } else {
+            shapes::REST
+        };
+        let rest_ready = if hidden {
+            shapes::REST_HIDDEN_READY
+        } else {
+            shapes::REST_READY
+        };
+        assert_eq!(rest_shape_for(look, false, false, false), rest, "{look:?}");
+        assert_eq!(
+            rest_shape_for(look, false, false, true),
+            rest_ready,
+            "{look:?}"
+        );
+        assert_eq!(
+            rest_shape_for(look, false, true, false),
+            shapes::BRIEF,
+            "{look:?}"
+        );
+        assert_eq!(
+            rest_shape_for(look, false, true, true),
+            shapes::BRIEF_READY,
+            "{look:?}"
+        );
+        // A hint is never ready-shaped.
+        assert_eq!(rest_shape_for(look, true, false, true), shapes::REST);
+        assert_eq!(rest_shape_for(look, true, true, true), shapes::REST);
+    }
 }

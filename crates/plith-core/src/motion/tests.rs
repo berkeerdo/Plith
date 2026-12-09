@@ -263,3 +263,50 @@ fn classify_brief() {
     assert_eq!(MotionKind::BriefIn.as_str(), "brief in");
     assert_eq!(MotionKind::BriefOut.as_str(), "brief out");
 }
+
+#[test]
+fn classify_ready() {
+    use crate::shapes::{BRIEF_READY, REST_HIDDEN_READY, REST_READY};
+    let page = PAGES[0];
+    for (plain, ready) in [
+        (REST, REST_READY),
+        (REST_HIDDEN, REST_HIDDEN_READY),
+        (BRIEF, BRIEF_READY),
+    ] {
+        assert_eq!(
+            MotionKind::classify(plain, ready, false),
+            MotionKind::ReadyIn
+        );
+        assert_eq!(
+            MotionKind::classify(ready, plain, false),
+            MotionKind::ReadyOut
+        );
+    }
+    assert_eq!(
+        MotionKind::classify(REST_READY, page, false),
+        MotionKind::Expand
+    );
+    assert_eq!(
+        MotionKind::classify(page, REST, false),
+        MotionKind::Collapse
+    );
+    assert_eq!(
+        MotionKind::classify(REST_HIDDEN_READY, BRIEF, false),
+        MotionKind::BriefIn
+    );
+    assert_eq!(MotionKind::ReadyIn.as_str(), "ready in");
+    assert_eq!(MotionKind::ReadyOut.as_str(), "ready out");
+}
+
+#[test]
+fn ready_brief_keeps_one_motion_kind() {
+    use crate::shapes::{BRIEF_READY, REST_READY};
+    assert_eq!(
+        MotionKind::classify(REST_READY, BRIEF_READY, false),
+        MotionKind::BriefIn
+    );
+    assert_eq!(
+        MotionKind::classify(BRIEF_READY, REST_READY, false),
+        MotionKind::BriefOut
+    );
+}

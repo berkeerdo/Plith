@@ -82,16 +82,20 @@ impl App {
             self.log.line(&gate_line(from, state));
         }
         let (through, sampling) = self.gate_wants();
-        let Some(window) = self.presence.window.as_deref() else {
-            return;
-        };
-        if self.gate.through != Some(through) {
-            self.gate.through = Some(through);
-            window.set_click_through(through);
+        if let Some(window) = self.presence.window.as_deref() {
+            if self.gate.through != Some(through) {
+                self.gate.through = Some(through);
+                window.set_click_through(through);
+            }
+            if self.gate.sampling != Some(sampling) {
+                self.gate.sampling = Some(sampling);
+                window.set_sampling(sampling);
+            }
         }
-        if self.gate.sampling != Some(sampling) {
-            self.gate.sampling = Some(sampling);
-            window.set_sampling(sampling);
+        // The window takes input before the cue shows: a pill that looks ready must be ready.
+        // The feed republishes only when the flag changed, so this runs on every sync.
+        if let Some(feed) = &mut self.feed {
+            feed.set_ready(state.cue(), &self.mailbox);
         }
     }
 
