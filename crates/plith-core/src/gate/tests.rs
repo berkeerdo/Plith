@@ -125,33 +125,97 @@ fn button_down_never_rests() {
     }
 }
 
+fn held_out() -> Sample {
+    Sample {
+        left: true,
+        ..out()
+    }
+}
+
 #[test]
-fn button_down_on_the_shape_is_drag() {
+fn a_button_held_onto_the_shape_is_drag() {
     let mut g = Gate::new();
+    g.on_sample(held_out(), 0);
     let s = Sample {
         left: true,
         ..at(10.0, 10.0)
     };
-    let st = g.on_sample(s, 0);
+    let st = g.on_sample(s, 10);
     assert_eq!(st, GateState::Drag);
     assert!(st.takes_input());
     assert!(!st.cue());
 }
 
 #[test]
+fn a_press_begun_on_the_shape_stays_through() {
+    let mut g = Gate::new();
+    g.on_sample(at(10.0, 10.0), 0);
+    let down = Sample {
+        left: true,
+        ..at(10.0, 10.0)
+    };
+    for t in (10..=400).step_by(10) {
+        assert_eq!(g.on_sample(down, t), GateState::Through);
+    }
+}
+
+#[test]
+fn a_drag_keeps_the_pointer_wherever_it_moves_on_the_shape() {
+    let mut g = Gate::new();
+    g.on_sample(held_out(), 0);
+    let down = Sample {
+        left: true,
+        ..at(10.0, 10.0)
+    };
+    assert_eq!(g.on_sample(down, 10), GateState::Drag);
+    let moved = Sample {
+        left: true,
+        ..at(60.0, 10.0)
+    };
+    assert_eq!(g.on_sample(moved, 20), GateState::Drag);
+}
+
+#[test]
+fn a_drag_that_leaves_and_comes_back_held_is_drag_again() {
+    let mut g = Gate::new();
+    g.on_sample(held_out(), 0);
+    let down = Sample {
+        left: true,
+        ..at(10.0, 10.0)
+    };
+    assert_eq!(g.on_sample(down, 10), GateState::Drag);
+    assert_eq!(g.on_sample(held_out(), 20), GateState::Through);
+    assert_eq!(g.on_sample(down, 30), GateState::Drag);
+}
+
+#[test]
+fn a_press_through_the_shape_and_out_and_back_is_drag() {
+    let mut g = Gate::new();
+    let down = Sample {
+        left: true,
+        ..at(10.0, 10.0)
+    };
+    assert_eq!(g.on_sample(down, 0), GateState::Through);
+    g.on_sample(held_out(), 10);
+    assert_eq!(g.on_sample(down, 20), GateState::Drag);
+}
+
+#[test]
 fn ctrl_does_not_count_while_the_button_is_down() {
     let mut g = Gate::new();
+    g.on_sample(held_out(), 0);
     let s = Sample {
         left: true,
         ctrl: true,
         ..at(10.0, 10.0)
     };
-    assert_eq!(g.on_sample(s, 0), GateState::Drag);
+    assert_eq!(g.on_sample(s, 10), GateState::Drag);
 }
 
 #[test]
 fn release_starts_a_fresh_rest() {
     let mut g = Gate::new();
+    g.on_sample(held_out(), 0);
     let down = Sample {
         left: true,
         ..at(10.0, 10.0)

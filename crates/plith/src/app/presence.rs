@@ -18,8 +18,8 @@ pub trait IslandWindow {
     /// Lets clicks pass through the window, or takes them again.
     fn set_click_through(&self, on: bool);
 
-    /// Starts or stops the pointer sampler the gate reads.
-    fn set_sampling(&self, on: bool);
+    /// Starts or stops the pointer sampler the gate reads. `false` means it could not start.
+    fn set_sampling(&self, on: bool) -> bool;
 }
 
 impl IslandWindow for AwayHandle {
@@ -31,8 +31,8 @@ impl IslandWindow for AwayHandle {
         AwayHandle::set_click_through(self, on);
     }
 
-    fn set_sampling(&self, on: bool) {
-        AwayHandle::set_sampling(self, on);
+    fn set_sampling(&self, on: bool) -> bool {
+        AwayHandle::set_sampling(self, on)
     }
 }
 

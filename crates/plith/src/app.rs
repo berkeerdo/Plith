@@ -389,11 +389,7 @@ fn attach_render_and_demo(
     app.attach_relayout(render.relayouter());
     // A material theme from the settings file: the render thread starts on a plain palette.
     app.resend_material();
-    let (steps, demo_steps) = mpsc::channel();
-    if demo {
-        app.attach_demo(demo_steps);
-    }
-    steps
+    gate::attach_demo_channel(&mut app, demo)
 }
 
 /// Starts the OSD side and attaches the settings side.

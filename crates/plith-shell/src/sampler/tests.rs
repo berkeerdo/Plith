@@ -62,6 +62,12 @@ fn a_button_change_outside_is_emitted() {
 }
 
 #[test]
+fn swapped_buttons_read_the_physical_right_key_as_left() {
+    assert_eq!(left_button_key(false), VK_LBUTTON.0);
+    assert_eq!(left_button_key(true), VK_RBUTTON.0);
+}
+
+#[test]
 fn near_is_the_window_grown_by_the_margin() {
     let window = (100, 0, 500, 60);
     assert!(is_near((100, 0), window));

@@ -157,6 +157,8 @@ fn away_resets_the_gate_and_stops_sampling() {
         rig.app.gate.gate_state(),
         plith_core::gate::GateState::Through
     );
+    flip(&mut rig.app, false);
+    assert_eq!(sampling_calls(&window).last(), Some(&true));
 }
 
 #[test]
@@ -222,7 +224,9 @@ impl IslandWindow for OrderWindow {
         self.calls.borrow_mut().push((on, rest));
     }
 
-    fn set_sampling(&self, _on: bool) {}
+    fn set_sampling(&self, _on: bool) -> bool {
+        true
+    }
 }
 
 fn rest_now(rig: &Rig) -> IslandShape {
@@ -257,6 +261,11 @@ fn leaving_takes_the_cue_back() {
 #[test]
 fn drag_shows_no_cue() {
     let (mut rig, _window, _) = gated("gate-drag-cue");
+    let held_outside = Sample {
+        left: true,
+        ..outside()
+    };
+    rig.app.on_pointer_at(held_outside, 990);
     let held = Sample {
         left: true,
         ..inside_pill()
@@ -264,6 +273,56 @@ fn drag_shows_no_cue() {
     rig.app.on_pointer_at(held, 1_000);
     assert_eq!(rig.app.gate.gate_state(), GateState::Drag);
     assert_eq!(rest_now(&rig), REST);
+}
+
+#[test]
+fn a_press_begun_on_the_pill_leaves_the_window_through() {
+    let (mut rig, window, _) = gated("gate-press-through");
+    let held = Sample {
+        left: true,
+        ..inside_pill()
+    };
+    rig.app.on_pointer_at(held, 1_000);
+    rig.app.on_pointer_at(held, 1_010);
+    assert_eq!(rig.app.gate.gate_state(), GateState::Through);
+    assert_eq!(through_calls(&window), vec!["through true"]);
+}
+
+#[test]
+fn a_launch_without_demo_leaves_the_sampler_on() {
+    let mut rig = rig("gate-no-demo", IdleLook::Karot, OpenOn::Welcome);
+    let window = FakeWindow::default();
+    rig.app.attach_window(window.clone());
+    let _steps = super::attach_demo_channel(&mut rig.app, false);
+    assert_eq!(sampling_calls(&window).last(), Some(&true));
+}
+
+#[test]
+fn a_launch_with_demo_stops_the_sampler() {
+    let mut rig = rig("gate-with-demo", IdleLook::Karot, OpenOn::Welcome);
+    let window = FakeWindow::default();
+    rig.app.attach_window(window.clone());
+    let _steps = super::attach_demo_channel(&mut rig.app, true);
+    assert_eq!(sampling_calls(&window).last(), Some(&false));
+}
+
+#[test]
+fn coming_back_from_away_samples_again() {
+    let (mut rig, window, _) = gated("gate-back");
+    flip(&mut rig.app, true);
+    assert_eq!(sampling_calls(&window).last(), Some(&false));
+    flip(&mut rig.app, false);
+    assert_eq!(sampling_calls(&window).last(), Some(&true));
+}
+
+#[test]
+fn summon_then_collapse_samples_again() {
+    let (mut rig, window, _) = gated("gate-summon-collapse");
+    rig.app
+        .on_event(ShellEvent::Hotkey(plith_core::hotkey::HotkeyId::Summon));
+    assert_eq!(sampling_calls(&window).last(), Some(&false));
+    rig.app.collapse_now();
+    assert_eq!(sampling_calls(&window).last(), Some(&true));
 }
 
 #[test]
@@ -284,6 +343,7 @@ fn a_hint_ending_leaves_the_gate_through() {
         through_calls(&window).last().map(String::as_str),
         Some("through false")
     );
+    assert_eq!(sampling_calls(&window).last(), Some(&true));
 }
 
 #[test]

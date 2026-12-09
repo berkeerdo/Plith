@@ -243,10 +243,12 @@ impl AwayHandle {
     }
 
     /// Starts (`true`) or stops the pointer sampler, which reports `ShellEvent::Pointer`.
-    pub fn set_sampling(&self, on: bool) {
-        if let Some(inner) = self.inner.upgrade() {
-            crate::sampler::set_sampling(&inner, on);
-        }
+    /// Returns `false` when the timer could not start; a later call retries.
+    #[must_use]
+    pub fn set_sampling(&self, on: bool) -> bool {
+        self.inner
+            .upgrade()
+            .is_none_or(|inner| crate::sampler::set_sampling(&inner, on))
     }
 
     /// Lets clicks pass through the window to the one below, or takes them again.

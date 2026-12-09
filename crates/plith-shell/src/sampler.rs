@@ -12,10 +12,12 @@ use crate::window::state::Inner;
 use plith_core::gate::Sample;
 use windows::Win32::Foundation::{POINT, RECT};
 use windows::Win32::Graphics::Gdi::ScreenToClient;
-use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_CONTROL, VK_LBUTTON};
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    GetAsyncKeyState, VK_CONTROL, VK_LBUTTON, VK_RBUTTON,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
-    GUI_INMOVESIZE, GUITHREADINFO, GetCursorPos, GetGUIThreadInfo, GetWindowRect, KillTimer,
-    SetTimer,
+    GUI_INMOVESIZE, GUITHREADINFO, GetCursorPos, GetGUIThreadInfo, GetSystemMetrics, GetWindowRect,
+    KillTimer, SM_SWAPBUTTON, SetTimer,
 };
 
 /// Timer id of the sampler, owned by the visual window (below the app timer range).
@@ -51,29 +53,46 @@ pub(crate) fn is_near(point: (i32, i32), window: (i32, i32, i32, i32)) -> bool {
 }
 
 /// Starts the timer at the slow period, or stops it and forgets the last sample.
-pub(crate) fn set_sampling(inner: &Inner, on: bool) {
+/// Returns `false` when the timer could not start; `sample_ms` then stays 0 so a later call retries.
+pub(crate) fn set_sampling(inner: &Inner, on: bool) -> bool {
     let hwnd = hwnd_of(inner.visual.get());
     if on {
         if inner.sample_ms.get() != 0 {
             // Already sampling: keep the period and the last sample.
-            return;
+            return true;
         }
         inner.last_sample.set(None);
-        inner.sample_ms.set(SLOW_MS);
         // SAFETY: the visual window belongs to this thread; no callback, so ticks are WM_TIMER.
-        let _ = unsafe { SetTimer(Some(hwnd), TIMER_ID, SLOW_MS, None) };
+        if unsafe { SetTimer(Some(hwnd), TIMER_ID, SLOW_MS, None) } == 0 {
+            return false;
+        }
+        inner.sample_ms.set(SLOW_MS);
     } else {
         inner.last_sample.set(None);
         inner.sample_ms.set(0);
         // SAFETY: the visual window belongs to this thread; failing because no timer runs is fine.
         let _ = unsafe { KillTimer(Some(hwnd), TIMER_ID) };
     }
+    true
+}
+
+/// The virtual key of the logical left button: the physical right one when the buttons are swapped.
+/// `GetAsyncKeyState` reports physical buttons, so the swap is applied here.
+pub(crate) fn left_button_key(swapped: bool) -> u16 {
+    if swapped { VK_RBUTTON.0 } else { VK_LBUTTON.0 }
 }
 
 /// Whether the high bit of an async key state is set.
 fn key_down(vk: u16) -> bool {
     // SAFETY: plain state read with a virtual key code.
     unsafe { GetAsyncKeyState(i32::from(vk)) < 0 }
+}
+
+/// Whether the logical left button is down, honouring swapped buttons.
+fn left_down() -> bool {
+    // SAFETY: plain system metric read.
+    let swapped = unsafe { GetSystemMetrics(SM_SWAPBUTTON) } != 0;
+    key_down(left_button_key(swapped))
 }
 
 /// Whether some window is being moved or resized on the desktop.
@@ -127,7 +146,7 @@ pub(crate) fn on_tick(inner: &Inner) {
     let (at, near) = read_pointer(inner);
     let sample = Sample {
         at,
-        left: key_down(VK_LBUTTON.0),
+        left: left_down(),
         ctrl: key_down(VK_CONTROL.0),
         move_size: in_move_size(),
     };

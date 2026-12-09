@@ -367,8 +367,9 @@ impl super::presence::IslandWindow for FakeWindow {
         self.0.borrow_mut().push(format!("through {on}"));
     }
 
-    fn set_sampling(&self, on: bool) {
+    fn set_sampling(&self, on: bool) -> bool {
         self.1.borrow_mut().push(on);
+        true
     }
 }
 
@@ -505,7 +506,9 @@ impl super::presence::IslandWindow for OrderWindow {
 
     fn set_click_through(&self, _on: bool) {}
 
-    fn set_sampling(&self, _on: bool) {}
+    fn set_sampling(&self, _on: bool) -> bool {
+        true
+    }
 }
 
 #[test]

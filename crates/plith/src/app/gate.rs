@@ -2,9 +2,11 @@
 //! readings and is the only place that sets the window's click-through bit and sampler.
 
 use super::state::App;
+use plith_core::demo::DemoStep;
 use plith_core::gate::{Gate, GateState, REST_MS, Sample, gate_line};
 use plith_core::presence::Island;
 use plith_core::shapes::REST;
+use std::sync::mpsc::{self, Sender};
 use std::time::Duration;
 
 /// The gate and what was last applied to the window.
@@ -18,6 +20,16 @@ pub(super) struct GateHost {
     sampling: Option<bool>,
     /// Whether a reading, and one inside the island, arrived since sampling last started.
     heard: (bool, bool),
+}
+
+/// Makes the demo's step channel and attaches its receiving end only on a demo run: an attached
+/// demo stops the pointer sampler, so a normal run must never attach one.
+pub(super) fn attach_demo_channel(app: &mut App, demo: bool) -> Sender<DemoStep> {
+    let (steps, demo_steps) = mpsc::channel();
+    if demo {
+        app.attach_demo(demo_steps);
+    }
+    steps
 }
 
 impl GateHost {
@@ -132,7 +144,11 @@ impl App {
                 } else {
                     "gate: sampling off"
                 });
-                window.set_sampling(sampling);
+                if !window.set_sampling(sampling) {
+                    // The timer did not start: forget the switch so the next sync retries.
+                    self.gate.sampling = None;
+                    self.log.line("gate: sampling failed to start");
+                }
             }
         }
         // The window takes input before the cue shows: a pill that looks ready must be ready.

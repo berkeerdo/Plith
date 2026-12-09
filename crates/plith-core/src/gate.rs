@@ -35,7 +35,8 @@ pub enum GateState {
     Through,
     /// The island will take the next click and shows a cue.
     Ready(Why),
-    /// A press began on the island and it keeps the pointer until release.
+    /// A button already down came onto the island (a drag from outside) and it keeps the pointer
+    /// until release.
     Drag,
 }
 
@@ -68,6 +69,8 @@ pub struct Gate {
     state: GateState,
     /// Where the current rest began, and when.
     rest: Option<((f64, f64), u64)>,
+    /// The last reading was outside the shape with the button down.
+    entered_held: bool,
 }
 
 impl Default for Gate {
@@ -83,6 +86,7 @@ impl Gate {
         Self {
             state: GateState::Through,
             rest: None,
+            entered_held: false,
         }
     }
 
@@ -95,6 +99,7 @@ impl Gate {
     /// Forgets the rest and lets clicks through.
     pub fn reset(&mut self) -> GateState {
         self.rest = None;
+        self.entered_held = false;
         self.state = GateState::Through;
         self.state
     }
@@ -111,7 +116,11 @@ impl Gate {
             }
             Some(_) if s.left => {
                 self.rest = None;
-                if s.move_size {
+                // Only a button that was already down as the pointer came onto the shape is a
+                // drag from outside. A press that begins on the shape stays a click for the
+                // window below, until release.
+                let arrived_held = self.state == GateState::Drag || self.entered_held;
+                if s.move_size || !arrived_held {
                     GateState::Through
                 } else {
                     GateState::Drag
@@ -119,6 +128,7 @@ impl Gate {
             }
             Some(p) => self.resting(p, s.ctrl, now_ms),
         };
+        self.entered_held = s.at.is_none() && s.left;
         self.state
     }
 
