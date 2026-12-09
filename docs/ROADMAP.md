@@ -42,3 +42,8 @@ Status: `✅ done, actual` / `🔄 in progress` / `⬜ next` / `⬜ waiting on <
   the user-driven form: Plith shows notifications at the top, and tells the user where to turn off
   Windows' own banners (a link to `ms-settings:notifications`), so Plith only reads and writes
   nothing undocumented. Research before any brainstorm.
+- The OSD seal drawn like the brief (Berke 2026-12-09). In a game the island is hidden, so a
+  volume change still shows the older seal, not the brief of 0.4.6. The seal in `plith-osd`
+  would take the brief's shape and motion, which also works in exclusive fullscreen. Rejected:
+  showing the island over a game for the brief (breaks "in a game the island hides", no use in
+  exclusive). First look at the seal over a game by hand, which is still owed.
