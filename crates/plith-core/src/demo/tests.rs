@@ -265,3 +265,40 @@ fn builtin_brief_parses() {
         ]
     );
 }
+
+#[test]
+fn rest_words_parse() {
+    let script = DemoScript::parse("rest on; rest off").unwrap();
+    assert_eq!(
+        script.steps,
+        vec![DemoStep::Rest(true), DemoStep::Rest(false)]
+    );
+}
+
+#[test]
+fn rest_needs_on_or_off() {
+    for bad in ["rest", "rest maybe", "rest on off", "rest 1"] {
+        assert!(DemoScript::parse(bad).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn builtin_gate_parses() {
+    let script = DemoScript::builtin("gate").expect("builtin exists");
+    assert_eq!(script.repeat, 1);
+    let rests: Vec<bool> = script
+        .steps
+        .iter()
+        .filter_map(|step| match step {
+            DemoStep::Rest(on) => Some(*on),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        rests,
+        vec![true, false, true, false, true, false, true, true, false]
+    );
+    assert_eq!(script.steps.first(), Some(&DemoStep::Wait(1500)));
+    assert_eq!(script.steps.last(), Some(&DemoStep::Wait(1500)));
+    assert!(script.steps.contains(&DemoStep::Volume(30)));
+}

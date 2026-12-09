@@ -142,6 +142,7 @@ impl App {
                     }
                 }
                 DemoStep::Summon => self.on_hotkey(HotkeyId::Summon),
+                DemoStep::Rest(on) => self.demo_rest(on),
                 DemoStep::Wait(_) | DemoStep::Content(_) => {}
             }
         }

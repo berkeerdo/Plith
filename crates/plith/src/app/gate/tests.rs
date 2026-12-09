@@ -186,6 +186,27 @@ fn a_demo_run_never_samples() {
         plith_core::gate::GateState::Through
     );
 }
+
+#[test]
+fn demo_rest_steps_turn_the_gate_without_a_sampler() {
+    use plith_core::demo::DemoStep;
+    let mut rig = rig("gate-demo-rest", IdleLook::Karot, OpenOn::Welcome);
+    let (tx, steps) = std::sync::mpsc::channel();
+    rig.app.attach_demo(steps);
+    let window = FakeWindow::default();
+    rig.app.attach_window(window.clone());
+    assert_eq!(sampling_calls(&window), vec![false]);
+    tx.send(DemoStep::Rest(true)).unwrap();
+    rig.app.on_event(ShellEvent::Wake);
+    assert!(matches!(rig.app.gate.gate_state(), GateState::Ready(_)));
+    assert_eq!(through_calls(&window).last().unwrap(), "through false");
+    tx.send(DemoStep::Rest(false)).unwrap();
+    rig.app.on_event(ShellEvent::Wake);
+    assert_eq!(rig.app.gate.gate_state(), GateState::Through);
+    assert_eq!(through_calls(&window).last().unwrap(), "through true");
+    assert_eq!(sampling_calls(&window), vec![false]);
+}
+
 /// A window that notes the scene's rest shape at every click-through call, to prove the order
 /// of the window and the cue.
 struct OrderWindow {

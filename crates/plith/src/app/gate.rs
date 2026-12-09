@@ -2,8 +2,9 @@
 //! readings and is the only place that sets the window's click-through bit and sampler.
 
 use super::state::App;
-use plith_core::gate::{Gate, GateState, Sample, gate_line};
+use plith_core::gate::{Gate, GateState, REST_MS, Sample, gate_line};
 use plith_core::presence::Island;
+use plith_core::shapes::REST;
 use std::time::Duration;
 
 /// The gate and what was last applied to the window.
@@ -37,8 +38,31 @@ impl App {
         if !self.gate_wants().1 {
             return;
         }
+        self.feed_gate(sample, now_ms);
+    }
+
+    /// Feeds the gate one reading and applies the answer.
+    fn feed_gate(&mut self, sample: Sample, now_ms: u64) {
         self.gate.gate.on_sample(sample, now_ms);
         self.sync_gate();
+    }
+
+    /// The demo's `rest` step: it stands in for the pointer while no sampler runs. `on` feeds two
+    /// readings `REST_MS` apart at the pill's centre, so the gate is ready at once; off feeds one
+    /// reading outside the pill. Real pointer readings still pass the sampling guard of
+    /// `on_pointer_at`.
+    pub(super) fn demo_rest(&mut self, on: bool) {
+        let now = self.now_ms();
+        let sample = Sample {
+            at: on.then_some((REST.width / 2.0, REST.height / 2.0)),
+            left: false,
+            ctrl: false,
+            move_size: false,
+        };
+        self.feed_gate(sample, now);
+        if on {
+            self.feed_gate(sample, now + REST_MS);
+        }
     }
 
     /// Forgets the rest, lets clicks through and applies it.
