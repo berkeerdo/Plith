@@ -1,5 +1,7 @@
 # Click Pass-Through Implementation Plan
 
+> A ticked box means the step was taken, not that nothing deviated. Deviations, deliberate omissions and decisions are in STATUS / journal. Task 1 Steps 2 to 5 stay open: the spike ran only in part (see the note under Task 1); the file drag, flicker and cost were then measured on the real gate in Task 6.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** The collapsed island lets every click through to the window below unless the pointer
@@ -229,7 +231,7 @@ when `next != last`.
 - [x] **Step 3: Implement.** Keep `presence.rs` under its size: the gate lives in `gate.rs`.
 - [x] **Step 4: Run** the focused tests, then the whole suite once through `heavy-run.mjs`
   (`cargo test --workspace`), and clippy on the workspace.
-- [ ] **Step 5: Start it** (release, this PC, `CreateNoWindow`): the island shows, the log has
+- [x] **Step 5: Start it** (release, this PC, `CreateNoWindow`): the island shows, the log has
   `gate:` lines when the pointer rests and leaves, no panic in `plith.log`. Close with
   `WM_CLOSE` to `Plith.Notch`. Say which half was measured.
 - [x] **Step 6: Commit** `feat(app): collapsed island lets clicks through`.
@@ -291,16 +293,16 @@ Named demo `gate` (it presses in the middle of each motion):
 - [x] **Step 2: Implement, run** focused tests, then every CI step locally in order: fmt,
   clippy `-D warnings`, the workspace suite, `node scripts/structure-check.mjs`, the deps
   check and its test.
-- [ ] **Step 3: Console run.** `query session` shows console Active, log `remote false`, Warp
+- [x] **Step 3: Console run.** `query session` shows console Active, log `remote false`, Warp
   minimized. `plith.exe --fixture banana --demo gate --exit-after-demo`, then again with
   `--idle-look hidden`. Table of every `motion` line (frames, fps, hitches, worst gap,
   retargets). Pass: 240 fps, 0 to 1 hitches each.
-- [ ] **Step 4: Berke by hand at the console**, normal start: click a browser tab under the
+- [x] **Step 4: Berke by hand at the console**, normal start: click a browser tab under the
   pill; drag a window by a title bar under it; rest and click; Ctrl and click; drag a file to
   the shelf; a text selection across it; the same clicks over a brief and in the Hidden look;
   a click right after a collapse. His words go in the quality doc. Tune the cue sizes and
   `REST_MS` on his word (constants only; rerun Step 3 after a change).
-- [ ] **Step 5: Commit** `feat(demo): gate demo and console numbers`.
+- [x] **Step 5: Commit** `feat(demo): gate demo and console numbers`.
 
 ### Task 7: Decision, record, review
 
@@ -311,11 +313,11 @@ Named demo `gate` (it presses in the middle of each motion):
   at most 120 lines: move stale lines to `journal/2026-12.md`), `docs/ROADMAP.md` (the island
   in context row), this plan (boxes, honest banner, move to `plans/done/`)
 
-- [ ] **Step 1: ADR 0032** with the spike's numbers: what 0004 said ("clicks inside toggle"),
+- [x] **Step 1: ADR 0032** with the spike's numbers: what 0004 said ("clicks inside toggle"),
   what holds now, the rejected routes (re-sent click, hook, raw input), the known limits
-  (touch and pen pass through; the first 300 ms).
-- [ ] **Step 2: Review** the whole branch with one reviewer (skill
+  (touch and pen pass through; the first 200 ms).
+- [x] **Step 2: Review** the whole branch with one reviewer (skill
   `superpowers:requesting-code-review`); fix Critical and Important, list the Minors.
 - [ ] **Step 3: Every CI step again** on the final commit; start the release build once more.
-- [ ] **Step 4: Docs** (STATUS, ROADMAP, journal, plan to `done/` with the banner).
+- [x] **Step 4: Docs** (STATUS, ROADMAP, journal, plan to `done/` with the banner).
 - [ ] **Step 5: Ask Berke** for the commit, the push and the PR; merge is his word.

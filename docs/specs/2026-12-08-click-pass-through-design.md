@@ -1,6 +1,6 @@
 # Click pass-through: the collapsed island never steals a click
 
-Date: 2026-12-08. Status: proposed, waiting for Berke's approval. Goal 2 of
+Date: 2026-12-08. Status: built; the decision is ADR 0032. Goal 2 of
 `2026-11-29-island-in-context-design.md`. Narrows ADR 0004 and amends ADR 0011 through a new
 ADR 0032.
 

@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-08. Rewritten, not appended; old content goes to `journal/`.
+Updated 2026-12-09. Rewritten, not appended; old content goes to `journal/`.
 
 ## Now
 - R0 to R3, R5, R7 languages, theme switch, settings window, identity r3 and the app icon are
@@ -14,28 +14,26 @@ Updated 2026-12-08. Rewritten, not appended; old content goes to `journal/`.
 - Label rule (Berke 2026-11-16): Turkish UI strings upper-case with Turkish rules; names from
   Windows or Voicemeeter with invariant rules ("DISPLAY", never "DİSPLAY").
 - Engine: frame latency 2 (ADR 0008), tune `brisk`. R3 direction Ray Paneli (ADR 0007).
-- **Theme worlds done** (ADR 0022, 0023; Gece, Halka, Firn, Kablo, Şerit as data packs),
-  merged `a1621ad` 2026-11-29; details, console run and open checks in `journal/2026-12.md`.
-- Open: Berke's word on the matte collapsed Halka pill (`make-halka.ps1` writes dropped files).
-- Şerit tape (`41c8426`) and display and timing (`070601f`, ADR 0026) merged 2026-12-01;
-  details and owed checks (a second monitor) in `journal/2026-12.md`.
-- **0.4.3 published** 2026-12-03 (`c636fc7`, tag `v0.4.3`, Latest, signed setup, CI green): the
-  output picker, its two console checks still owed (Berke's call). In-app update 0.4.2 to 0.4.3
-  measured 2026-12-04: 5.9 s to the new island, installed hash equals the build, both exes
-  `Valid` (`quality/2026-12-03-in-app-update.md`); this PC runs 0.4.3. Older: `journal/2026-12.md`.
-- **Game mode merged** `66bdf90` (2026-12-02, plan `plans/done/game-mode.md`, ADR 0027): in a
-  game the island hides, clicks never open it, Ctrl+Alt+N summons it (refused in exclusive),
-  the hint "AÇMAK İÇİN <keys>" shows for 3 s on every entry into a game and lets clicks through;
-  a game list (game key, Settings > Osd). Console: `quality/2026-12-02-game-mode.md`. Rules
-  changed at the console (every-entry hint, cover check, another monitor keeps the island) and
-  every ruling: `journal/2026-12.md`. Owed: the game key and Osd list, the OSD seal in a game,
-  a windowed and a second game, a second monitor. Follow-up: a sign when summon is refused in
-  exclusive (OSD note, protocol change).
-- **Island at the monitor top merged** (2026-12-03, ADR 0028): the island sits at rcMonitor.top,
-  over top bars (Muelle's menu bar, a top taskbar); a keep-on-top guard every 100 ms re-raises
-  it over unowned, non-transparent windows that touch the monitor top, with a fight brake
-  (30 s doubling to 300 s). Berke checked with Muelle: above the bar, shelf drag and the snap
-  bar fine. Owed: Magnifier or another higher-band window (brake path) on screen.
+- Older merges (theme worlds, Şerit tape, display and timing, 0.4.3, game mode, island at the
+  monitor top) and their owed checks: `journal/2026-12.md`, "Moved from STATUS on 2026-12-09".
+  Owed from them: Berke's word on the matte collapsed Halka pill, the game key and Osd list, a
+  second monitor, Magnifier over the island, the output picker's two console checks.
+- **Click pass-through built** (branch `feature/click-pass-through`, ADR 0032, plan
+  `plans/done/click-pass-through.md`, record `quality/2026-12-09-click-pass-through.md`; not
+  merged, push and PR are Berke's word): the collapsed island lets clicks through until the
+  pointer rested 200 ms on it (Ctrl opens at once); a ready pill grows a small cue. Drag (file
+  to the shelf) only when the left button was already down as the pointer came on; a press
+  begun on the pill stays through. Berke by hand at the console: Ctrl and rest open, file drag
+  to the shelf, tab under the pill, title bar drag all work. Console run of the `gate` demo: 21
+  of 22 motions at the bar (one `ready out` after a collapse had 3 hitches in one run). Bug
+  found by hand and fixed (`256919d3`): the demo channel was attached on every launch and kept
+  the sampler off, now pinned by a test. Limits: touch and pen pass through; the first 200 ms;
+  a very fast drag begun under 100 ms before the pill stays through.
+- **Owed by hand for click pass-through:** a text selection across the pill, over a brief, in
+  the Hidden look, a click right after a collapse, how content sits in the ready shape. Parked
+  minors from the final review (`.superpowers/sdd/click-pass-through/final-review-report.md`):
+  `demo_rest` ignores `gate_wants`; idle-check runs sample the pointer; log volume of
+  `gate: sampling` lines; unnamed `FakeWindow` fields; slop boundary test at exactly 4.0.
 - **0.4.7 published** 2026-12-08 (`8e31fb40`, tag `v0.4.7`, Latest, signed setup, CI green),
   an hour after 0.4.6 (`780b657b`, the briefs): in 0.4.6 a level that came while the brief
   shrank back went to the seal and stayed there (Berke: volume up fine, volume down the old
@@ -49,13 +47,14 @@ Updated 2026-12-08. Rewritten, not appended; old content goes to `journal/`.
   briefs off. `quality/2026-12-07-brief-hidden.md`. Not by hand: brightness, a brief over a game.
 - Kernel token leak (journal): 163,350 `Toke` on 2026-12-08, 33 h after the reboot (7330), about
   1.3 a second; trouble began near 615k, so reboot every 3 to 4 days. Driver unknown.
-- **Next:** Berke updates to 0.4.7 in the app; then click pass-through. Idea: update check at start.
+- **Next:** Berke's word on the push and PR for click pass-through, then the next goal of the island in
+  context (film mode or the quiet dot; order is Berke's call). Berke updates to 0.4.7 in the app. Idea: update check at start.
 - Builds and runs from the tool shell start with `CreateNoWindow` (`ProcessStartInfo`, no `pwsh
   -File` wrapper): `Start-Process -WindowStyle Hidden` still opened Windows Terminal windows.
   Motion runs: minimize Warp first (54% of the GPU spoiled a run on both builds, 2026-12-03).
 - Parity builds (ADR 0024) Part A and B merged and shipped; owed checks by hand (recorder edge
   keys, taken row text, pin, picker resize motion, G733 unplug) in `journal/2026-12.md`.
-- **Island in context**, left: click pass-through (ADR narrowing 0004), film mode, quiet dot.
+- **Island in context**, left: film mode, quiet dot (click pass-through is built, above).
 - **Ideas, not started:** Hidden look, hover slides down an info strip (2026-11-24); a click on
   the media art brings the playing source to the front (2026-12-08; a window, not a tab).
 - **Owed on the console, Berke present** (any day): the relayout check (plan
@@ -65,7 +64,7 @@ Updated 2026-12-08. Rewritten, not appended; old content goes to `journal/`.
   click-to-window delay, caret); identity r3 Task 5 Step 2 (title bar and taskbar icon). Known
   open: the quick page Playing preview title can vanish during its one-shot scroll; preview
   text is about 5 px at 1x.
-- Still owed on screen, another day: weather on to `OKUMA`; osd Task 9 over a game (`--flyout
+- Still owed on screen, another day: the OSD seal over a game by hand (ROADMAP idea); weather on to `OKUMA`; osd Task 9 over a game (`--flyout
   hide`); 20 s ambient on the audio and media page (pages Task 18 Step 3) and the square-top look
   (Task 7a Step 5); audio-clarity Task 8 box; an Explorer restart with the tray icon; the tray
   icon look.
@@ -113,8 +112,8 @@ Updated 2026-12-08. Rewritten, not appended; old content goes to `journal/`.
   branches and 2 worktrees (`theme-packs`, `plith-notch-loft`) remain; go on Berke's word.
 
 ## Recent decisions
+- ADR 0032 The collapsed island lets clicks through until the pointer rested
 - ADR 0031 A shrinking brief takes the change back
 - ADR 0030 The Hidden look shows the brief; one switch for track and output briefs
 - ADR 0029 One indicator per change: the island or the seal, never both
 - ADR 0028 The island sits at the monitor top
-- ADR 0027 The situation decides presence
