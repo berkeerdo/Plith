@@ -16,6 +16,8 @@ pub(super) struct GateHost {
     /// The click-through bit and the sampling switch last sent; `None` before the first sync.
     through: Option<bool>,
     sampling: Option<bool>,
+    /// Whether a reading, and one inside the island, arrived since sampling last started.
+    heard: (bool, bool),
 }
 
 impl GateHost {
@@ -37,6 +39,17 @@ impl App {
     pub(super) fn on_pointer_at(&mut self, sample: Sample, now_ms: u64) {
         if !self.gate_wants().1 {
             return;
+        }
+        if !self.gate.heard.0 {
+            self.gate.heard.0 = true;
+            self.log.line("gate: first reading");
+        }
+        if let Some((x, y)) = sample.at
+            && !self.gate.heard.1
+        {
+            self.gate.heard.1 = true;
+            self.log
+                .line(&format!("gate: first reading inside at {x:.0},{y:.0}"));
         }
         self.feed_gate(sample, now_ms);
     }
@@ -113,6 +126,12 @@ impl App {
             }
             if self.gate.sampling != Some(sampling) {
                 self.gate.sampling = Some(sampling);
+                self.gate.heard = (false, false);
+                self.log.line(if sampling {
+                    "gate: sampling on"
+                } else {
+                    "gate: sampling off"
+                });
                 window.set_sampling(sampling);
             }
         }
