@@ -180,15 +180,15 @@ the pointer within the window rectangle grown by 40 px; the timer period follows
 `should_emit`: always while `next.at` is `Some` (the gate needs time to pass), otherwise only
 when `next != last`.
 
-- [ ] **Step 1: Failing tests** in `sampler/tests.rs`: `rate(true) == 15`, `rate(false) ==
+- [x] **Step 1: Failing tests** in `sampler/tests.rs`: `rate(true) == 10`, `rate(false) ==
   100`; `should_emit(None, outside)` true; `should_emit(Some(outside), outside)` false;
   `should_emit(Some(inside), inside)` true; `should_emit(Some(inside), outside)` true; the
   button changing while outside emits.
-- [ ] **Step 2: Run** `cargo test -p plith-shell sampler`: fails.
-- [ ] **Step 3: Implement** `sampler.rs`, the event, the handle method, the dispatch line.
+- [x] **Step 2: Run** `cargo test -p plith-shell sampler`: fails.
+- [x] **Step 3: Implement** `sampler.rs`, the event, the handle method, the dispatch line.
   Remove the spike.
-- [ ] **Step 4: Run** the focused tests and `cargo clippy -p plith-shell -- -D warnings`.
-- [ ] **Step 5: Commit** `feat(shell): pointer sampler for the gate`.
+- [x] **Step 4: Run** the focused tests and `cargo clippy -p plith-shell -- -D warnings`.
+- [x] **Step 5: Commit** `feat(shell): pointer sampler for the gate`.
 
 ### Task 4: The app owns the gate and the click-through bit
 
@@ -211,7 +211,7 @@ when `next != last`.
 - A `Click` that arrives while the gate is `Through` or `Drag` and the island is collapsed is
   dropped (a queued message from before the flip must not open the island).
 
-- [ ] **Step 1: Failing tests** in `app/gate/tests.rs` with the fake window recording calls:
+- [x] **Step 1: Failing tests** in `app/gate/tests.rs` with the fake window recording calls:
   - `collapsed_island_starts_through_and_sampling`
   - `a_rest_takes_input` (two samples 300 ms apart: `set_click_through(false)` once)
   - `ready_takes_input_before_the_cue` (call order: click-through off, then the scene's rest
@@ -225,14 +225,14 @@ when `next != last`.
   - `away_resets_the_gate_and_stops_sampling`
   - `summoned_island_takes_input`
   - `a_demo_run_never_samples`
-- [ ] **Step 2: Run** `cargo test -p plith gate`: fails.
-- [ ] **Step 3: Implement.** Keep `presence.rs` under its size: the gate lives in `gate.rs`.
-- [ ] **Step 4: Run** the focused tests, then the whole suite once through `heavy-run.mjs`
+- [x] **Step 2: Run** `cargo test -p plith gate`: fails.
+- [x] **Step 3: Implement.** Keep `presence.rs` under its size: the gate lives in `gate.rs`.
+- [x] **Step 4: Run** the focused tests, then the whole suite once through `heavy-run.mjs`
   (`cargo test --workspace`), and clippy on the workspace.
 - [ ] **Step 5: Start it** (release, this PC, `CreateNoWindow`): the island shows, the log has
   `gate:` lines when the pointer rests and leaves, no panic in `plith.log`. Close with
   `WM_CLOSE` to `Plith.Notch`. Say which half was measured.
-- [ ] **Step 6: Commit** `feat(app): collapsed island lets clicks through`.
+- [x] **Step 6: Commit** `feat(app): collapsed island lets clicks through`.
 
 ### Task 5: The ready cue
 
@@ -255,7 +255,7 @@ impl Feed { pub fn set_ready(&mut self, on: bool, mailbox: &SceneMailbox); }
 ```
 The sizes are a first guess; Task 6 tunes them with Berke. A hint is never ready-shaped.
 
-- [ ] **Step 1: Failing tests.**
+- [x] **Step 1: Failing tests.**
   - shapes: `is_pill` is true for `REST_READY` and `BRIEF_READY` and false for both Hidden
     shapes, as today; `plain(REST_READY) == REST`, `plain(BRIEF_READY) == BRIEF`,
     `plain(REST_HIDDEN_READY) == REST_HIDDEN`, `plain(PAGES[0]) == PAGES[0]`.
@@ -268,11 +268,11 @@ The sizes are a first guess; Task 6 tunes them with Berke. A hint is never ready
     ready combinations give the six shapes.
   - app: enable `ready_takes_input_before_the_cue`; `leaving_takes_the_cue_back`;
     `drag_shows_no_cue`.
-- [ ] **Step 2: Run** the focused tests in `plith-core` and `plith`: fail.
-- [ ] **Step 3: Implement.** `sync_gate` calls `feed.set_ready(gate.cue(), ..)` after the
+- [x] **Step 2: Run** the focused tests in `plith-core` and `plith`: fail.
+- [x] **Step 3: Implement.** `sync_gate` calls `feed.set_ready(gate.cue(), ..)` after the
   click-through call. Every existing caller of `rest_shape_for` passes its ready flag.
-- [ ] **Step 4: Run** the focused tests, the whole suite through `heavy-run.mjs`, clippy.
-- [ ] **Step 5: Commit** `feat(island): ready cue on a rested pointer`.
+- [x] **Step 4: Run** the focused tests, the whole suite through `heavy-run.mjs`, clippy.
+- [x] **Step 5: Commit** `feat(island): ready cue on a rested pointer`.
 
 ### Task 6: Demo, console run, Berke's hand check
 
@@ -280,15 +280,15 @@ The sizes are a first guess; Task 6 tunes them with Berke. A hint is never ready
 - Modify: `crates/plith-core/src/demo.rs` and `demo/tests.rs` (`DemoStep::Rest(bool)`, words
   `rest on` / `rest off`, named demo `gate`), `crates/plith/src/app/input.rs` (the step feeds
   the gate two inside samples `REST_MS` apart at the pill's centre, or one outside sample)
-- Create: `docs/quality/2026-12-XX-click-pass-through.md` (real date)
+- Create: `docs/quality/2026-12-09-click-pass-through.md`
 
 Named demo `gate` (it presses in the middle of each motion):
 `wait 1500; rest on; wait 1500; rest off; wait 1500; rest on; wait 60; rest off; wait 1500; volume 30; wait 600; rest on; wait 2500; rest off; wait 2500; rest on; wait 400; expand; wait 1500; collapse; wait 100; rest on; wait 1500; rest off; wait 1500`
 
-- [ ] **Step 1: Failing tests:** the parser accepts `rest on` and `rest off`, rejects `rest`
+- [x] **Step 1: Failing tests:** the parser accepts `rest on` and `rest off`, rejects `rest`
   and `rest maybe`; the `gate` demo parses; an app test runs `Rest(true)` then `Rest(false)`
   and sees ready then through with no sampler.
-- [ ] **Step 2: Implement, run** focused tests, then every CI step locally in order: fmt,
+- [x] **Step 2: Implement, run** focused tests, then every CI step locally in order: fmt,
   clippy `-D warnings`, the workspace suite, `node scripts/structure-check.mjs`, the deps
   check and its test.
 - [ ] **Step 3: Console run.** `query session` shows console Active, log `remote false`, Warp
