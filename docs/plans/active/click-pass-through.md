@@ -3,7 +3,7 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** The collapsed island lets every click through to the window below unless the pointer
-rested on it for 300 ms or Ctrl is held; when it is ready to take a click it shows a small cue.
+rested on it for 200 ms or Ctrl is held; when it is ready to take a click it shows a small cue.
 
 **Architecture:** A pure `Gate` in `plith-core` turns pointer samples into `Through`, `Ready` or
 `Drag`. The shell samples the pointer on its own timer (the window gets no mouse messages while
@@ -19,7 +19,7 @@ from it. Older rules it touches: ADR 0004 (hit testing), 0011 (click to expand),
 drag), 0027 (presence).
 
 ## Global Constraints
-- Rest: inside the drawn shape for `REST_MS = 300` while moving at most `REST_SLOP = 4.0` DIP.
+- Rest: inside the drawn shape for `REST_MS = 200` while moving at most `REST_SLOP = 4.0` DIP.
   Ctrl with the pointer on the shape and the left button up: ready at once.
 - A left button that is already down never makes the gate ready. Button down on the shape and
   no move-size loop: `Drag` (takes input for the drop target, no cue).
@@ -69,7 +69,7 @@ steps 3 to 5; flicker in step 2 only counts at the console).
 - Modify: `crates/plith-shell/src/lib.rs` (module), `crates/plith-shell/src/window.rs`
   (`shell_timer` dispatch, start when the env var `PLITH_GATE_SPIKE=1` is set)
 
-- [ ] **Step 1: Write the spike.** A shell timer (id below `FIRST_APP_TIMER`, 15 ms). Each
+- [x] **Step 1: Write the spike.** A shell timer (id below `FIRST_APP_TIMER`, 15 ms). Each
   tick: `GetCursorPos`, inside or outside the island shape (`shapes.latest()`), left button and
   Ctrl read **both** ways (`GetAsyncKeyState` and `GetKeyState`), `GetGUIThreadInfo(0)`
   `GUI_INMOVESIZE`. Start click-through. After 300 ms inside: `set_click_through(false)`; on
@@ -88,10 +88,15 @@ steps 3 to 5; flicker in step 2 only counts at the console).
 - [ ] **Step 5: Readings.** From the log: which of `GetAsyncKeyState` / `GetKeyState` told the
   truth for the left button and for Ctrl while another program had the foreground; whether
   `Enter` and `Leave` still arrive after a flip back; arrival to ready in ms.
-- [ ] **Step 6: Record.** Write `docs/quality/2026-12-XX-gate-spike.md` (real date) with the
+- [x] **Step 6: Record.** Write `docs/quality/2026-12-09-gate-spike.md` with the
   numbers and Berke's words. **Stop and report if** the flip flickers or hitches, a file drag
   is not found, or neither key call reads the button: that is a design round, not a patch.
-- [ ] **Step 7: Commit** `chore(shell): gate spike`.
+- [x] **Step 7: Commit** `chore(shell): gate spike`.
+
+Steps 2 to 5 ran in part (2026-12-09): the key readings, the flip cost and the arrival time are
+in the record; flicker, the file drag and the text selection were not looked at. Berke disliked
+the cue-less spike, so the real gate is built with `REST_MS = 200` and judged with its cue. The
+file drag is checked by hand first in Task 6 and still carries the stop rule.
 
 ### Task 2: The gate, pure logic
 
@@ -101,7 +106,7 @@ steps 3 to 5; flicker in step 2 only counts at the console).
 
 **Interfaces (produces):**
 ```rust
-pub const REST_MS: u64 = 300;
+pub const REST_MS: u64 = 200;
 pub const REST_SLOP: f64 = 4.0;
 /// One reading of the pointer. `at` is island DIP, `Some` only inside the drawn shape.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -124,9 +129,9 @@ pub fn gate_line(from: GateState, to: GateState) -> String;
 Rules the tests pin (the rest anchors at the first inside sample; a sample more than
 `REST_SLOP` from the anchor moves the anchor there and restarts the clock):
 
-- [ ] **Step 1: Write the failing tests** in `gate/tests.rs`, one per line, values as given:
+- [x] **Step 1: Write the failing tests** in `gate/tests.rs`, one per line, values as given:
   - `a_pass_by_stays_through`: inside at 0 and 100 ms, outside at 150: `Through` each time.
-  - `a_rest_turns_ready`: inside (10, 10) at 0, (11, 10) at 299: `Through`; at 300: `Ready(Rest)`.
+  - `a_rest_turns_ready`: inside (10, 10) at 0, (11, 10) at 199: `Through`; at 200: `Ready(Rest)`.
   - `jitter_past_the_slop_restarts`: (10, 10) at 0, (15, 10) at 200, (15, 10) at 499:
     `Through`; at 500: `Ready(Rest)`.
   - `ready_holds_while_moving_inside`: ready, then (60, 10): still `Ready(Rest)`.
@@ -148,11 +153,11 @@ Rules the tests pin (the rest anchors at the first inside sample; a sample more 
   - `reset_forgets_everything`: ready, `reset()`: `Through`; the same inside sample right
     after: `Through` until 300 ms from it.
   - `gate_line_names_both_ends`: the three strings in the doc comment above.
-- [ ] **Step 2: Run** `cargo test -p plith-core gate` (focused, local): fails to compile.
-- [ ] **Step 3: Implement** `gate.rs`. Add or adjust the key read rules only if Task 1 Step 5
+- [x] **Step 2: Run** `cargo test -p plith-core gate` (focused, local): fails to compile.
+- [x] **Step 3: Implement** `gate.rs`. Add or adjust the key read rules only if Task 1 Step 5
   says a reading is not available; then stop and report instead of guessing.
-- [ ] **Step 4: Run** the same command: all pass. `cargo clippy -p plith-core -- -D warnings`.
-- [ ] **Step 5: Commit** `feat(core): pointer gate for the collapsed island`.
+- [x] **Step 4: Run** the same command: all pass. `cargo clippy -p plith-core -- -D warnings`.
+- [x] **Step 5: Commit** `feat(core): pointer gate for the collapsed island`.
 
 ### Task 3: The shell samples the pointer
 
@@ -165,7 +170,7 @@ Rules the tests pin (the rest anchors at the first inside sample; a sample more 
 **Interfaces:**
 - Consumes: `plith_core::gate::Sample`; `window::mouse::island_point`.
 - Produces: `ShellEvent::Pointer(Sample)`; `AwayHandle::set_sampling(&self, on: bool)`;
-  pure helpers `pub(crate) fn rate(near: bool) -> u32` (`SLOW_MS = 100`, `FAST_MS = 15`) and
+  pure helpers `pub(crate) fn rate(near: bool) -> u32` (`SLOW_MS = 100`, `FAST_MS = 10`) and
   `pub(crate) fn should_emit(last: Option<Sample>, next: Sample) -> bool`.
 
 Behaviour: `set_sampling(true)` starts the timer at `SLOW_MS`, `false` kills it and forgets

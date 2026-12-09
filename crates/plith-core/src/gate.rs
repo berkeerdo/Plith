@@ -2,7 +2,7 @@
 //! Pure logic: the app feeds it pointer readings and applies the answer.
 
 /// How long the pointer must rest on the island before it takes input, in milliseconds.
-pub const REST_MS: u64 = 300;
+pub const REST_MS: u64 = 200;
 /// How far the pointer may drift and still count as resting, in DIP.
 pub const REST_SLOP: f64 = 4.0;
 

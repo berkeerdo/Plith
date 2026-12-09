@@ -40,9 +40,9 @@ fn a_pass_by_stays_through() {
 fn a_rest_turns_ready() {
     let mut g = Gate::new();
     assert_eq!(g.on_sample(at(10.0, 10.0), 0), GateState::Through);
-    assert_eq!(g.on_sample(at(11.0, 10.0), 299), GateState::Through);
+    assert_eq!(g.on_sample(at(11.0, 10.0), 199), GateState::Through);
     assert_eq!(
-        g.on_sample(at(11.0, 10.0), 300),
+        g.on_sample(at(11.0, 10.0), 200),
         GateState::Ready(Why::Rest)
     );
 }
@@ -52,9 +52,9 @@ fn jitter_past_the_slop_restarts() {
     let mut g = Gate::new();
     assert_eq!(g.on_sample(at(10.0, 10.0), 0), GateState::Through);
     assert_eq!(g.on_sample(at(15.0, 10.0), 200), GateState::Through);
-    assert_eq!(g.on_sample(at(15.0, 10.0), 499), GateState::Through);
+    assert_eq!(g.on_sample(at(15.0, 10.0), 399), GateState::Through);
     assert_eq!(
-        g.on_sample(at(15.0, 10.0), 500),
+        g.on_sample(at(15.0, 10.0), 400),
         GateState::Ready(Why::Rest)
     );
 }
@@ -73,9 +73,9 @@ fn leaving_ends_ready() {
     let mut g = ready_gate();
     assert_eq!(g.on_sample(out(), 400), GateState::Through);
     assert_eq!(g.on_sample(at(10.0, 10.0), 500), GateState::Through);
-    assert_eq!(g.on_sample(at(10.0, 10.0), 799), GateState::Through);
+    assert_eq!(g.on_sample(at(10.0, 10.0), 699), GateState::Through);
     assert_eq!(
-        g.on_sample(at(10.0, 10.0), 800),
+        g.on_sample(at(10.0, 10.0), 700),
         GateState::Ready(Why::Rest)
     );
 }
@@ -160,9 +160,9 @@ fn release_starts_a_fresh_rest() {
         assert_eq!(g.on_sample(down, t), GateState::Drag);
     }
     assert_eq!(g.on_sample(at(10.0, 10.0), 400), GateState::Through);
-    assert_eq!(g.on_sample(at(10.0, 10.0), 699), GateState::Through);
+    assert_eq!(g.on_sample(at(10.0, 10.0), 599), GateState::Through);
     assert_eq!(
-        g.on_sample(at(10.0, 10.0), 700),
+        g.on_sample(at(10.0, 10.0), 600),
         GateState::Ready(Why::Rest)
     );
 }
@@ -199,9 +199,9 @@ fn reset_forgets_everything() {
     assert_eq!(g.reset(), GateState::Through);
     assert_eq!(g.state(), GateState::Through);
     assert_eq!(g.on_sample(at(10.0, 10.0), 400), GateState::Through);
-    assert_eq!(g.on_sample(at(10.0, 10.0), 699), GateState::Through);
+    assert_eq!(g.on_sample(at(10.0, 10.0), 599), GateState::Through);
     assert_eq!(
-        g.on_sample(at(10.0, 10.0), 700),
+        g.on_sample(at(10.0, 10.0), 600),
         GateState::Ready(Why::Rest)
     );
 }

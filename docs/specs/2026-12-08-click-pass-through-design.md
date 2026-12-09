@@ -23,7 +23,7 @@ A window that lets clicks through gets no mouse messages, so the rest cannot be 
 ## Goals
 - Collapsed island (every idle look, the Hidden sliver, a brief): input passes to the window
   below unless the gate is **ready**.
-- Ready when the pointer rested on the drawn shape: inside it for 300 ms while moving no more
+- Ready when the pointer rested on the drawn shape: inside it for 200 ms while moving no more
   than 4 DIP. Ready at once when Ctrl is held with the pointer on the shape.
 - Ready ends when the pointer leaves the shape (or Ctrl is released before a rest completed).
   Until then it holds: a ready gate does not fall back because the pointer moves inside.
@@ -55,7 +55,7 @@ A window that lets clicks through gets no mouse messages, so the rest cannot be 
 
 ## Non-goals
 - No setting in this round. If the rest feels slow at the console, the answer is tuning the
-  300 ms, not a switch; a switch comes only on Berke's word (then eight languages).
+  200 ms, not a switch; a switch comes only on Berke's word (then eight languages).
 - No "getting out of the way" motion (option 2), no change to the expanded island, no change
   to the OSD process or its protocol.
 - Film mode and the quiet dot are their own plans.
@@ -100,7 +100,7 @@ Call (mine, Berke handed over the how on 2026-11-29 and again today): A.
    still: no further move may come to make OLE look again.
 3. After the flip back to taking input, do `Enter`, `Leave` and leave tracking arrive as before
    (ADR 0011)? The pointer is already inside when the window starts taking input.
-4. The real total from arrival to ready with the slow tick in front (target: 300 to 400 ms),
+4. The real total from arrival to ready with the slow tick in front (target: 200 to 300 ms),
    and the real gaps between samples (`WM_TIMER` is coarse and low priority).
 
 If 1 fails, the fallback is the split ADR 0004 dropped unverified (a separate input window);
@@ -109,7 +109,7 @@ that would be a new design round, not a silent switch.
 ## Known limits (accepted)
 - Touch and pen have no rest before a tap, so a tap on the collapsed pill passes through. The
   summon hotkey and the tray still open the island. ADR 0004 already lists both as untested.
-- Within the first 300 ms a deliberate click on the pill is lost to the window below. That is
+- Within the first 200 ms a deliberate click on the pill is lost to the window below. That is
   the trade Berke asked for.
 
 ## Measuring
