@@ -318,6 +318,6 @@ Named demo `gate` (it presses in the middle of each motion):
   (touch and pen pass through; the first 200 ms).
 - [x] **Step 2: Review** the whole branch with one reviewer (skill
   `superpowers:requesting-code-review`); fix Critical and Important, list the Minors.
-- [ ] **Step 3: Every CI step again** on the final commit; start the release build once more.
+- [x] **Step 3: Every CI step again** on the final commit; start the release build once more.
 - [x] **Step 4: Docs** (STATUS, ROADMAP, journal, plan to `done/` with the banner).
 - [ ] **Step 5: Ask Berke** for the commit, the push and the PR; merge is his word.
