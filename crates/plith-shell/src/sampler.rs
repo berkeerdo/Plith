@@ -53,12 +53,17 @@ pub(crate) fn is_near(point: (i32, i32), window: (i32, i32, i32, i32)) -> bool {
 /// Starts the timer at the slow period, or stops it and forgets the last sample.
 pub(crate) fn set_sampling(inner: &Inner, on: bool) {
     let hwnd = hwnd_of(inner.visual.get());
-    inner.last_sample.set(None);
     if on {
+        if inner.sample_ms.get() != 0 {
+            // Already sampling: keep the period and the last sample.
+            return;
+        }
+        inner.last_sample.set(None);
         inner.sample_ms.set(SLOW_MS);
         // SAFETY: the visual window belongs to this thread; no callback, so ticks are WM_TIMER.
         let _ = unsafe { SetTimer(Some(hwnd), TIMER_ID, SLOW_MS, None) };
     } else {
+        inner.last_sample.set(None);
         inner.sample_ms.set(0);
         // SAFETY: the visual window belongs to this thread; failing because no timer runs is fine.
         let _ = unsafe { KillTimer(Some(hwnd), TIMER_ID) };
@@ -93,12 +98,13 @@ fn read_pointer(inner: &Inner) -> (Option<(f64, f64)>, bool) {
         return (None, false);
     }
     let mut rect = RECT::default();
-    // SAFETY: `rect` is a writable RECT; a failure leaves it empty, so nothing is near.
-    let _ = unsafe { GetWindowRect(hwnd, &raw mut rect) };
-    let near = is_near(
-        (point.x, point.y),
-        (rect.left, rect.top, rect.right, rect.bottom),
-    );
+    // SAFETY: `rect` is a writable RECT. A failure means the window rectangle is unknown, so the
+    // pointer is not near.
+    let near = unsafe { GetWindowRect(hwnd, &raw mut rect) }.is_ok()
+        && is_near(
+            (point.x, point.y),
+            (rect.left, rect.top, rect.right, rect.bottom),
+        );
     // SAFETY: the visual window belongs to this thread and `point` is writable.
     if !unsafe { ScreenToClient(hwnd, &raw mut point) }.as_bool() {
         return (None, near);

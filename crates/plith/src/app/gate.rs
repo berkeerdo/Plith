@@ -1,0 +1,106 @@
+//! The app side of the pointer gate: it owns `plith_core::gate::Gate`, feeds it the sampler's
+//! readings and is the only place that sets the window's click-through bit and sampler.
+
+use super::state::App;
+use plith_core::gate::{Gate, GateState, Sample, gate_line};
+use plith_core::presence::Island;
+use std::time::Duration;
+
+/// The gate and what was last applied to the window.
+#[derive(Default)]
+pub(super) struct GateHost {
+    gate: Gate,
+    /// The state last logged, so a change is logged once.
+    logged: Option<GateState>,
+    /// The click-through bit and the sampling switch last sent; `None` before the first sync.
+    through: Option<bool>,
+    sampling: Option<bool>,
+}
+
+impl GateHost {
+    /// The gate's state, for tests.
+    #[cfg(test)]
+    pub(super) fn gate_state(&self) -> GateState {
+        self.gate.state()
+    }
+}
+
+impl App {
+    /// One pointer reading from the sampler. Ignored while sampling is off (a reading that was
+    /// already queued when it stopped).
+    pub(super) fn on_pointer(&mut self, sample: Sample) {
+        self.on_pointer_at(sample, self.now_ms());
+    }
+
+    /// `on_pointer` for a reading taken at `now_ms` on the app clock.
+    pub(super) fn on_pointer_at(&mut self, sample: Sample, now_ms: u64) {
+        if !self.gate_wants().1 {
+            return;
+        }
+        self.gate.gate.on_sample(sample, now_ms);
+        self.sync_gate();
+    }
+
+    /// Forgets the rest, lets clicks through and applies it.
+    pub(super) fn reset_gate(&mut self) {
+        self.gate.gate.reset();
+        self.sync_gate();
+    }
+
+    /// A click that reaches a collapsed island the gate lets through was queued before the flip
+    /// and must not open it.
+    pub(super) fn gate_drops_click(&self) -> bool {
+        !self.mailbox.latest().scene.expanded
+            && !matches!(self.gate.gate.state(), GateState::Ready(_))
+    }
+
+    /// The window is attached: the first sync sends both settings.
+    pub(super) fn gate_attached(&mut self) {
+        self.gate.through = None;
+        self.gate.sampling = None;
+        self.sync_gate();
+    }
+
+    /// What the window should get now: click-through, and whether the sampler runs.
+    fn gate_wants(&self) -> (bool, bool) {
+        let state = self.gate.gate.state();
+        let island = self.applied_island();
+        let scene = self.mailbox.latest().scene;
+        let shown = *island == Island::Shown && !scene.expanded;
+        let through = matches!(island, Island::Hint(_)) || (shown && !state.takes_input());
+        let sampling = shown && !scene.suppression.any() && self.demo.is_none();
+        (through, sampling)
+    }
+
+    /// Applies the click-through bit and the sampling switch the state asks for, each only when
+    /// it changed, and logs a gate change.
+    pub(super) fn sync_gate(&mut self) {
+        let state = self.gate.gate.state();
+        if let Some(from) = self.gate.logged.replace(state)
+            && from != state
+        {
+            self.log.line(&gate_line(from, state));
+        }
+        let (through, sampling) = self.gate_wants();
+        let Some(window) = self.presence.window.as_deref() else {
+            return;
+        };
+        if self.gate.through != Some(through) {
+            self.gate.through = Some(through);
+            window.set_click_through(through);
+        }
+        if self.gate.sampling != Some(sampling) {
+            self.gate.sampling = Some(sampling);
+            window.set_sampling(sampling);
+        }
+    }
+
+    /// Milliseconds on the app clock, the one tests drive.
+    fn now_ms(&self) -> u64 {
+        Duration::try_from_secs_f64((self.now)())
+            .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
+    }
+}
+
+#[cfg(test)]
+mod tests;

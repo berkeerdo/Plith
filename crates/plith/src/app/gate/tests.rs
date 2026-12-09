@@ -1,0 +1,188 @@
+//! The gate through the app: what the window is told and which clicks open the island.
+
+use crate::app::tests::{FakeWindow, Rig, flip, inside_pill, rig};
+use plith_core::gate::{REST_MS, Sample};
+use plith_core::settings::{IdleLook, OpenOn};
+use plith_shell::ShellEvent;
+use std::cell::Cell;
+use std::rc::Rc;
+
+const CLICK: ShellEvent = ShellEvent::Click { x: 5.0, y: 296.0 };
+
+/// A rig with a fake window attached whose start calls are kept, and a clock the test drives
+/// (seconds).
+fn gated(name: &str) -> (Rig, FakeWindow, Rc<Cell<f64>>) {
+    let mut rig = rig(name, IdleLook::Karot, OpenOn::Welcome);
+    let seconds = Rc::new(Cell::new(1.0));
+    let clock = Rc::clone(&seconds);
+    rig.app.now = Box::new(move || clock.get());
+    let window = FakeWindow::default();
+    rig.app.attach_window(window.clone());
+    (rig, window, seconds)
+}
+
+fn through_calls(window: &FakeWindow) -> Vec<String> {
+    window
+        .0
+        .borrow()
+        .iter()
+        .filter(|call| call.starts_with("through"))
+        .cloned()
+        .collect()
+}
+
+fn sampling_calls(window: &FakeWindow) -> Vec<bool> {
+    window.1.borrow().clone()
+}
+
+/// A reading at the app's current time, delivered as the shell does.
+fn point(rig: &mut Rig, seconds: &Cell<f64>, sample: Sample, advance_ms: u64) {
+    // Allowed: a few hundred milliseconds in a test.
+    #[allow(clippy::cast_precision_loss)]
+    seconds.set(seconds.get() + advance_ms as f64 / 1000.0);
+    rig.app.on_event(ShellEvent::Pointer(sample));
+}
+
+fn outside() -> Sample {
+    Sample {
+        at: None,
+        ..inside_pill()
+    }
+}
+
+#[test]
+fn collapsed_island_starts_through_and_sampling() {
+    let (_rig, window, _) = gated("gate-start");
+    assert_eq!(through_calls(&window), vec!["through true"]);
+    assert_eq!(sampling_calls(&window), vec![true]);
+}
+
+#[test]
+fn a_rest_takes_input() {
+    let (mut rig, window, seconds) = gated("gate-rest");
+    point(&mut rig, &seconds, inside_pill(), 0);
+    assert_eq!(through_calls(&window), vec!["through true"]);
+    point(&mut rig, &seconds, inside_pill(), REST_MS);
+    assert_eq!(
+        through_calls(&window),
+        vec!["through true", "through false"]
+    );
+}
+
+#[test]
+#[ignore = "Task 5"]
+fn ready_takes_input_before_the_cue() {
+    // cue order: click-through off first, then the scene's rest changes (Task 5).
+}
+
+#[test]
+fn leaving_goes_through_again() {
+    let (mut rig, window, seconds) = gated("gate-leave");
+    point(&mut rig, &seconds, inside_pill(), 0);
+    point(&mut rig, &seconds, inside_pill(), REST_MS);
+    point(&mut rig, &seconds, outside(), 10);
+    assert_eq!(
+        through_calls(&window),
+        vec!["through true", "through false", "through true"]
+    );
+}
+
+#[test]
+fn expand_stops_sampling_and_takes_input() {
+    let (mut rig, window, seconds) = gated("gate-expand");
+    point(&mut rig, &seconds, inside_pill(), 0);
+    point(&mut rig, &seconds, inside_pill(), REST_MS);
+    rig.app.on_event(CLICK);
+    assert!(rig.app.mailbox.latest().scene.expanded);
+    assert_eq!(sampling_calls(&window), vec![true, false]);
+    assert_eq!(
+        through_calls(&window).last().map(String::as_str),
+        Some("through false")
+    );
+}
+
+#[test]
+fn collapse_starts_through_at_once() {
+    let (mut rig, window, _) = gated("gate-collapse");
+    crate::app::tests::rest_on_pill(&mut rig.app);
+    rig.app.on_event(CLICK);
+    assert!(rig.app.mailbox.latest().scene.expanded);
+    rig.app.collapse_now();
+    assert!(!rig.app.mailbox.latest().scene.expanded);
+    assert_eq!(
+        through_calls(&window).last().map(String::as_str),
+        Some("through true")
+    );
+    assert_eq!(sampling_calls(&window), vec![true, false, true]);
+    // The pointer is still inside, but a click right after is dropped.
+    rig.app.on_event(CLICK);
+    assert!(!rig.app.mailbox.latest().scene.expanded);
+}
+
+#[test]
+fn a_click_on_a_pill_that_never_rested_is_dropped() {
+    let (mut rig, _window, _) = gated("gate-drop");
+    rig.app.on_event(CLICK);
+    assert!(!rig.app.mailbox.latest().scene.expanded);
+}
+
+#[test]
+fn a_hint_stays_through_when_the_gate_is_ready() {
+    let (mut rig, window, seconds) = gated("gate-hint");
+    point(&mut rig, &seconds, inside_pill(), 0);
+    point(&mut rig, &seconds, inside_pill(), REST_MS);
+    assert_eq!(
+        through_calls(&window).last().map(String::as_str),
+        Some("through false")
+    );
+    rig.app.presence_toggled("doom.exe", true);
+    assert!(matches!(
+        rig.app.applied_island(),
+        plith_core::presence::Island::Hint(_)
+    ));
+    assert_eq!(
+        through_calls(&window).last().map(String::as_str),
+        Some("through true")
+    );
+}
+
+#[test]
+fn away_resets_the_gate_and_stops_sampling() {
+    let (mut rig, window, seconds) = gated("gate-away");
+    point(&mut rig, &seconds, inside_pill(), 0);
+    point(&mut rig, &seconds, inside_pill(), REST_MS);
+    flip(&mut rig.app, true);
+    assert_eq!(sampling_calls(&window), vec![true, false]);
+    assert_eq!(
+        rig.app.gate.gate_state(),
+        plith_core::gate::GateState::Through
+    );
+}
+
+#[test]
+fn summoned_island_takes_input() {
+    let (mut rig, window, _) = gated("gate-summon");
+    rig.app
+        .on_event(ShellEvent::Hotkey(plith_core::hotkey::HotkeyId::Summon));
+    assert!(rig.app.mailbox.latest().scene.expanded);
+    assert_eq!(
+        through_calls(&window).last().map(String::as_str),
+        Some("through false")
+    );
+    assert_eq!(sampling_calls(&window), vec![true, false]);
+}
+
+#[test]
+fn a_demo_run_never_samples() {
+    let mut rig = rig("gate-demo", IdleLook::Karot, OpenOn::Welcome);
+    let window = FakeWindow::default();
+    let (_tx, steps) = std::sync::mpsc::channel();
+    rig.app.attach_demo(steps);
+    rig.app.attach_window(window.clone());
+    assert_eq!(sampling_calls(&window), vec![false]);
+    crate::app::tests::rest_on_pill(&mut rig.app);
+    assert_eq!(
+        rig.app.gate.gate_state(),
+        plith_core::gate::GateState::Through
+    );
+}

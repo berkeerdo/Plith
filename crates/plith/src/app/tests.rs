@@ -187,7 +187,7 @@ fn expand_lands_on_welcome_by_default_and_last_page_when_set() {
         page: PageId::Media.index(),
         ..scene
     });
-    first.app.on_event(CLICK);
+    click_pill(&mut first.app);
     let scene = first.app.mailbox.latest().scene;
     assert!(scene.expanded);
     assert_eq!(scene.page, PageId::Welcome.index());
@@ -197,7 +197,7 @@ fn expand_lands_on_welcome_by_default_and_last_page_when_set() {
         page: PageId::Media.index(),
         ..scene
     });
-    last.app.on_event(CLICK);
+    click_pill(&mut last.app);
     assert_eq!(
         last.app.mailbox.latest().scene.page,
         PageId::Media.index(),
@@ -212,7 +212,7 @@ fn last_page_never_records_the_quick_page() {
         page: PageId::Quick.index(),
         ..scene
     });
-    rig.app.on_event(CLICK);
+    click_pill(&mut rig.app);
     assert_eq!(
         rig.app.mailbox.latest().scene.page,
         PageId::Welcome.index(),
@@ -230,7 +230,7 @@ fn collapse_by_demo(app: &mut App) {
 #[test]
 fn collapsing_ends_the_probe_so_leave_rebuilds_nothing() {
     let mut rig = rig("probe-collapse", IdleLook::Plain, OpenOn::Welcome);
-    rig.app.on_event(CLICK);
+    click_pill(&mut rig.app);
     rig.app.on_event(ShellEvent::Move { x: 100.0, y: 150.0 });
     assert!(rig.app.feed.as_ref().unwrap().probe().is_some());
     collapse_by_demo(&mut rig.app);
@@ -279,7 +279,7 @@ fn a_plain_look_wakes_nothing_while_collapsed() {
 #[test]
 fn the_welcome_page_follows_its_facts_when_open() {
     let mut rig = rig("welcome-live", IdleLook::Plain, OpenOn::Welcome);
-    rig.app.on_event(CLICK);
+    click_pill(&mut rig.app);
     let before = rig.app.mailbox.latest().content.pages[PageId::Welcome.index()].clone();
     rig.minute.set(52);
     rig.app.on_event(ShellEvent::Timer(CLOCK_TIMER));
@@ -356,7 +356,7 @@ fn display_change_logs_and_forwards() {
 
 /// Records what presence asks of the window.
 #[derive(Clone, Default)]
-pub(super) struct FakeWindow(Rc<RefCell<Vec<String>>>);
+pub(super) struct FakeWindow(pub Rc<RefCell<Vec<String>>>, pub Rc<RefCell<Vec<bool>>>);
 
 impl super::presence::IslandWindow for FakeWindow {
     fn set_away(&self, away: bool) {
@@ -366,6 +366,10 @@ impl super::presence::IslandWindow for FakeWindow {
     fn set_click_through(&self, on: bool) {
         self.0.borrow_mut().push(format!("through {on}"));
     }
+
+    fn set_sampling(&self, on: bool) {
+        self.1.borrow_mut().push(on);
+    }
 }
 
 /// A karot rig with a fake window attached.
@@ -373,11 +377,36 @@ pub(super) fn windowed(name: &str) -> (Rig, FakeWindow) {
     let mut rig = rig(name, IdleLook::Karot, OpenOn::Welcome);
     let window = FakeWindow::default();
     rig.app.attach_window(window.clone());
+    // The start state (through, sampling) is the gate tests' business, not these tests'.
+    window.0.borrow_mut().clear();
     (rig, window)
 }
 
 pub(super) fn calls(window: &FakeWindow) -> Vec<String> {
     window.0.borrow().clone()
+}
+
+/// A reading of the pointer resting inside the pill, button up.
+pub(super) fn inside_pill() -> plith_core::gate::Sample {
+    plith_core::gate::Sample {
+        at: Some((5.0, 296.0)),
+        left: false,
+        ctrl: false,
+        move_size: false,
+    }
+}
+
+/// Feeds the gate a rest at the pill's centre: two readings `REST_MS` apart on the app's own
+/// timeline, so a click that follows reaches a collapsed island the way a rested pointer's does.
+pub(super) fn rest_on_pill(app: &mut App) {
+    app.on_pointer_at(inside_pill(), 1_000);
+    app.on_pointer_at(inside_pill(), 1_000 + plith_core::gate::REST_MS);
+}
+
+/// Clicks the pill as a user does: the pointer rests on it first, then the click lands.
+pub(super) fn click_pill(app: &mut App) {
+    rest_on_pill(app);
+    app.on_event(CLICK);
 }
 
 const SUMMON: ShellEvent = ShellEvent::Hotkey(plith_core::hotkey::HotkeyId::Summon);
@@ -427,11 +456,14 @@ fn the_flag_over_a_window_that_does_not_cover_leaves_the_island_shown() {
 fn away_hides_and_stops_feed() {
     let (mut rig, window) = windowed("away-hides");
     flip(&mut rig.app, true);
-    assert_eq!(calls(&window), vec!["away true"]);
+    assert_eq!(calls(&window), vec!["through false", "away true"]);
     assert!(rig.app.mailbox.latest().scene.suppression.away);
     assert!(running(&rig.timers).is_empty(), "the feed rests");
     flip(&mut rig.app, false);
-    assert_eq!(calls(&window), vec!["away true", "away false"]);
+    assert_eq!(
+        calls(&window),
+        vec!["through false", "away true", "through true", "away false"]
+    );
     assert!(!rig.app.mailbox.latest().scene.suppression.away);
 }
 
@@ -440,7 +472,10 @@ fn summon_while_away_shows_open() {
     let (mut rig, window) = windowed("away-summon");
     flip(&mut rig.app, true);
     rig.app.on_event(SUMMON);
-    assert_eq!(calls(&window), vec!["away true", "away false"]);
+    assert_eq!(
+        calls(&window),
+        vec!["through false", "away true", "away false"]
+    );
     let scene = rig.app.mailbox.latest().scene;
     assert!(scene.expanded && !scene.suppression.away);
 }
@@ -451,7 +486,10 @@ fn collapse_after_summon_goes_away() {
     flip(&mut rig.app, true);
     rig.app.on_event(SUMMON);
     rig.app.on_event(SUMMON);
-    assert_eq!(calls(&window), vec!["away true", "away false", "away true"]);
+    assert_eq!(
+        calls(&window),
+        vec!["through false", "away true", "away false", "away true"]
+    );
     let scene = rig.app.mailbox.latest().scene;
     assert!(!scene.expanded && scene.suppression.away);
 }
@@ -466,6 +504,8 @@ impl super::presence::IslandWindow for OrderWindow {
     }
 
     fn set_click_through(&self, _on: bool) {}
+
+    fn set_sampling(&self, _on: bool) {}
 }
 
 #[test]
@@ -485,7 +525,7 @@ fn the_window_hears_back_before_the_scene_is_published() {
 fn click_while_away_never_expands() {
     let (mut rig, _) = windowed("away-click");
     flip(&mut rig.app, true);
-    rig.app.on_event(CLICK);
+    click_pill(&mut rig.app);
     assert!(!rig.app.mailbox.latest().scene.expanded);
 }
 
@@ -516,7 +556,10 @@ fn summon_after_away_with_an_open_island_opens() {
     rig.app.on_event(SUMMON);
     let scene = rig.app.mailbox.latest().scene;
     assert!(scene.expanded && !scene.suppression.away);
-    assert_eq!(calls(&window), vec!["away true", "away false"]);
+    assert_eq!(
+        calls(&window),
+        vec!["through false", "away true", "away false"]
+    );
 }
 
 #[test]
@@ -533,7 +576,7 @@ fn a_start_with_a_game_in_front_ends_away() {
         false,
     );
     assert!(rig.app.mailbox.latest().scene.suppression.away);
-    assert_eq!(calls(&window), vec!["away true"]);
+    assert_eq!(calls(&window), vec!["through false", "away true"]);
 }
 
 #[test]
@@ -572,7 +615,7 @@ fn a_start_over_a_covering_window_is_away_on_its_monitor_only() {
     let (mut rig, window) = windowed("start-covers");
     rig.app.start_situation(unknown(true), true);
     assert_eq!(*rig.app.island_now(), plith_core::presence::Island::Away);
-    assert_eq!(calls(&window), vec!["away true"]);
+    assert_eq!(calls(&window), vec!["through false", "away true"]);
     let (mut rig, window) = windowed("start-covers-other");
     rig.app.start_situation(unknown(false), true);
     assert!(!rig.app.mailbox.latest().scene.suppression.away);
@@ -611,7 +654,7 @@ fn demo_game_steps_go_away_and_summon_opens() {
             DemoStep::Fullscreen(true),
         ],
     );
-    assert_eq!(calls(&window), vec!["away true"]);
+    assert_eq!(calls(&window), vec!["through false", "away true"]);
     demo_steps(&mut rig.app, vec![DemoStep::Summon]);
     let scene = rig.app.mailbox.latest().scene;
     assert!(scene.expanded && !scene.suppression.away);

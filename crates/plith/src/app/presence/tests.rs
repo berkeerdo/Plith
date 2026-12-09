@@ -96,12 +96,14 @@ fn the_hint_timer_ends_a_hint_on_the_desktop_and_clears_the_line() {
     let island = rig.app.presence.presence.on_toggled("doom.exe", false);
     rig.app.apply_island(&island);
     assert_eq!(pill_texts(&rig.app), vec!["DOOM OYUN DEĞİL"]);
-    assert_eq!(calls(&window), vec!["through true"]);
+    // Already through from the gate: the hint changes nothing on the window.
+    assert!(calls(&window).is_empty());
 
     rig.app.on_event(ShellEvent::Timer(HINT_TIMER));
     assert_eq!(*rig.app.presence.presence.island(), Island::Shown);
     assert!(!rig.app.mailbox.latest().scene.suppression.away);
     assert!(!pill_texts(&rig.app).contains(&String::from("DOOM OYUN DEĞİL")));
-    assert_eq!(calls(&window), vec!["through true", "through false"]);
+    // A collapsed island the pointer has not rested on stays through after the hint.
+    assert!(calls(&window).is_empty());
     assert!(!running(&rig.timers).contains(&HINT_TIMER));
 }

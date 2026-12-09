@@ -6,6 +6,7 @@ mod backstop;
 mod card_art;
 mod display_side;
 mod feed;
+mod gate;
 mod hotkeys;
 mod idle_facts;
 mod idle_wiring;
