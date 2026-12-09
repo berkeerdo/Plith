@@ -44,9 +44,42 @@ still), a tab under the pill, a title bar drag and the feel, his answer: "evet d
 oluyor". The stop rule did not fire. The motions of this try, at 240 Hz in the console: all at
 240 fps with 0 hitches but one `resize` (237.5 fps, 2 hitches, worst gap 8.3 ms).
 
+## Console run of the gate demo (20:51, build b73c9d83)
+
+Session `console`, log `remote false`, 240 Hz, Warp minimized by script. Both looks exited with
+code 0. Columns: frames, visible ms, fps, hitches, worst gap ms, present p99 ms.
+
+| Look | Motion | Frames | Visible | fps | Hitches | Worst | Present p99 |
+|---|---|---|---|---|---|---|---|
+| Pill | ready in | 91 | 129 | 240.0 | 0 | 4.2 | 1.11 |
+| Pill | ready out | 117 | 192 | 240.0 | 0 | 4.2 | 0.14 |
+| Pill | ready in (60 ms rest, turned around) | 135 | 250 | 240.0 | 0 | 4.2 | 0.12 |
+| Pill | brief in | 133 | 304 | 240.0 | 0 | 4.2 | 0.15 |
+| Pill | ready in (over the brief) | 91 | 129 | 240.0 | 0 | 4.2 | 0.16 |
+| Pill | brief out | 92 | 292 | 240.0 | 0 | 4.2 | 0.15 |
+| Pill | ready out | 117 | 192 | 240.0 | 0 | 4.2 | 0.17 |
+| Pill | ready in | 91 | 129 | 240.0 | 0 | 4.2 | 0.14 |
+| Pill | expand | 130 | 346 | 240.0 | 0 | 4.2 | 0.17 |
+| Pill | collapse | 159 | 346 | 240.0 | 0 | 4.2 | 0.16 |
+| Pill | ready out | 115 | 192 | 233.9 | 3 | 8.3 | 4.18 |
+| Hidden | ready in | 75 | 150 | 240.0 | 0 | 4.2 | 0.71 |
+| Hidden | ready out | 75 | 142 | 240.0 | 0 | 4.2 | 0.11 |
+| Hidden | ready in (60 ms rest, turned around) | 88 | 192 | 240.0 | 0 | 4.2 | 0.31 |
+| Hidden | brief in | 132 | 304 | 238.2 | 1 | 8.3 | 0.18 |
+| Hidden | ready in (over the brief) | 91 | 129 | 240.0 | 0 | 4.2 | 0.15 |
+| Hidden | brief out | 186 | 446 | 240.0 | 0 | 4.2 | 0.16 |
+| Hidden | ready out | 75 | 142 | 240.0 | 0 | 4.2 | 0.26 |
+| Hidden | ready in | 75 | 150 | 240.0 | 0 | 4.2 | 0.14 |
+| Hidden | expand (logs `resize`) | 130 | 346 | 240.0 | 0 | 4.2 | 0.16 |
+| Hidden | collapse (logs `resize`) | 195 | 479 | 240.0 | 0 | 4.2 | 0.15 |
+| Hidden | ready out | 75 | 142 | 240.0 | 0 | 4.2 | 0.21 |
+
+21 of 22 motions meet the bar (240 fps, 0 to 1 hitches); the Hidden `brief in` with 1 hitch is
+inside it. One misses: the last Pill `ready out` (3 hitches, one present at 4.18 ms p99), the
+`ready out` that follows the collapse. It is a single run; the same motion earlier in the run
+had 0 hitches, so this reads as a present stall, not the motion. Watch it in the next run.
+
 ## Owed
 
-- The console run of the gate demo (240 Hz, Warp minimized) with the table of every `motion`
-  line.
 - By hand, not asked yet: a text selection across the pill, the same over a brief and in the
   Hidden look, a click right after a collapse, how the drawn content sits in the ready shape.
