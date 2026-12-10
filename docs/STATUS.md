@@ -47,14 +47,18 @@ Updated 2026-12-09. Rewritten, not appended; old content goes to `journal/`.
   briefs off. `quality/2026-12-07-brief-hidden.md`. Not by hand: brightness, a brief over a game.
 - Kernel token leak (journal): 163,350 `Toke` on 2026-12-08, 33 h after the reboot (7330), about
   1.3 a second; trouble began near 615k, so reboot every 3 to 4 days. Driver unknown.
-- **Next:** Berke's word on the push and PR for click pass-through, then the next goal of the island in
-  context (film mode or the quiet dot; order is Berke's call). Berke updates to 0.4.7 in the app. Idea: update check at start.
+- **Click pass-through merged** 2026-12-11 (PR #11, `8e0103c9`, ADR 0032); not released yet.
+- **desktop-shell asks** (its ADR 0002 to 0004): ADR 0033 island state publisher and ADR 0034
+  kit staging, both accepted and not built. Kit stage 1 (render loop split) is desktop-shell's
+  critical path.
+- **Next:** Berke orders kit stage 1, the publisher, film mode and the quiet dot. Berke updates to
+  0.4.7 in the app. Idea: update check at start.
 - Builds and runs from the tool shell start with `CreateNoWindow` (`ProcessStartInfo`, no `pwsh
   -File` wrapper): `Start-Process -WindowStyle Hidden` still opened Windows Terminal windows.
   Motion runs: minimize Warp first (54% of the GPU spoiled a run on both builds, 2026-12-03).
 - Parity builds (ADR 0024) Part A and B merged and shipped; owed checks by hand (recorder edge
   keys, taken row text, pin, picker resize motion, G733 unplug) in `journal/2026-12.md`.
-- **Island in context**, left: film mode, quiet dot (click pass-through is built, above).
+- **Island in context**, left: film mode, quiet dot.
 - **Ideas, not started:** Hidden look, hover slides down an info strip (2026-11-24); a click on
   the media art brings the playing source to the front (2026-12-08; a window, not a tab).
 - **Owed on the console, Berke present** (any day): the relayout check (plan
@@ -112,8 +116,8 @@ Updated 2026-12-09. Rewritten, not appended; old content goes to `journal/`.
   branches and 2 worktrees (`theme-packs`, `plith-notch-loft`) remain; go on Berke's word.
 
 ## Recent decisions
+- ADR 0034 The motion and render code becomes a shared kit, in three stages
+- ADR 0033 Plith publishes its island state for a top bar below it
 - ADR 0032 The collapsed island lets clicks through until the pointer rested
 - ADR 0031 A shrinking brief takes the change back
 - ADR 0030 The Hidden look shows the brief; one switch for track and output briefs
-- ADR 0029 One indicator per change: the island or the seal, never both
-- ADR 0028 The island sits at the monitor top
