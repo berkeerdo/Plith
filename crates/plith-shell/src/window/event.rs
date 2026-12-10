@@ -119,6 +119,9 @@ pub enum ShellEvent {
     },
     /// The keep-on-top guard has a line for the log (a raise or a fight).
     TopGuard(String),
+    /// The pointer sampler read the pointer (see `AwayHandle::set_sampling`): the pointer on the
+    /// island in island DIP, the left button, Ctrl and the move-size flag.
+    Pointer(plith_core::gate::Sample),
     /// A foreground change reached the topmost fight.
     Raised {
         /// Class name of the new foreground window, or `?` when it is already gone.

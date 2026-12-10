@@ -26,7 +26,7 @@ impl App {
     /// went away, or one that reaches a hint, is dropped: it never opens the island over a game.
     pub(super) fn on_click(&mut self, x: f64, y: f64) {
         self.forget_wagon_press();
-        if self.input_blocked() {
+        if self.input_blocked() || self.gate_drops_click() {
             return;
         }
         let expanded = self.mailbox.latest().scene.expanded;
@@ -82,6 +82,7 @@ impl App {
         }
         self.page_shown();
         self.scene_changed();
+        self.reset_gate();
     }
 
     /// Tells the feed which page the island shows now.
@@ -141,6 +142,7 @@ impl App {
                     }
                 }
                 DemoStep::Summon => self.on_hotkey(HotkeyId::Summon),
+                DemoStep::Rest(on) => self.demo_rest(on),
                 DemoStep::Wait(_) | DemoStep::Content(_) => {}
             }
         }
@@ -262,6 +264,7 @@ impl App {
             ..scene
         });
         self.scene_changed();
+        self.reset_gate();
         self.presence_collapsed();
     }
 }

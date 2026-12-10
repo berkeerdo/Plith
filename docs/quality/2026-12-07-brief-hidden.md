@@ -69,3 +69,5 @@ demo now presses 400 ms into the shrink. Console, Hidden, 00:53:
 | brief out | 185 | 240.0 | 0 | 0 |
 | brief in (track) | 133 | 240.0 | 0 | 0 |
 | brief out | 185 | 240.0 | 0 | 0 |
+
+By hand on 0.4.7 (2026-12-08): Berke checked volume down, the case 0.4.6 got wrong. It works.

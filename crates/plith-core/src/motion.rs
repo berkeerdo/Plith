@@ -1,7 +1,7 @@
 //! Per-motion frame statistics and the `motion` log line.
 
 use crate::geometry::IslandShape;
-use crate::shapes::{BRIEF, REST, REST_HIDDEN, is_pill};
+use crate::shapes::{BRIEF, REST, REST_HIDDEN, is_pill, plain};
 use std::fmt;
 
 /// A gap between frames above this many periods is a hitch.
@@ -60,6 +60,10 @@ pub enum MotionKind {
     BriefIn,
     /// The brief shape settling back to the rest pill.
     BriefOut,
+    /// The pill growing for the ready cue.
+    ReadyIn,
+    /// The ready pill shrinking back.
+    ReadyOut,
     /// Any other size change.
     Resize,
     /// The OSD helper fading in.
@@ -78,6 +82,8 @@ impl MotionKind {
             Self::Page => "page",
             Self::BriefIn => "brief in",
             Self::BriefOut => "brief out",
+            Self::ReadyIn => "ready in",
+            Self::ReadyOut => "ready out",
             Self::Resize => "resize",
             Self::OsdShow => "osd-show",
             Self::OsdHide => "osd-hide",
@@ -89,9 +95,17 @@ impl MotionKind {
     #[must_use]
     pub fn classify(from: IslandShape, to: IslandShape, page_changed: bool) -> Self {
         let rest = |s: IslandShape| s == REST || s == REST_HIDDEN;
-        if rest(from) && to == BRIEF {
+        // The ready cue changes only the size; a brief keeps its own kind with or without it.
+        let (base_from, base_to) = (plain(from), plain(to));
+        if from != to && base_from == base_to {
+            if to == base_to {
+                Self::ReadyOut
+            } else {
+                Self::ReadyIn
+            }
+        } else if rest(base_from) && base_to == BRIEF {
             Self::BriefIn
-        } else if from == BRIEF && rest(to) {
+        } else if base_from == BRIEF && rest(base_to) {
             Self::BriefOut
         } else if is_pill(to) {
             Self::Collapse

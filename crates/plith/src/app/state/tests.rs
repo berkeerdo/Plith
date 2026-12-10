@@ -1,6 +1,6 @@
 use super::*;
 use crate::app::feed::{CLOCK_TIMER, COLLAPSE_TIMER, Feed, Timers, clock_ms};
-use crate::app::tests::flip;
+use crate::app::tests::{click_pill, flip};
 use crate::services::fixture::FixtureServices;
 use plith_core::lang::Lang;
 use plith_core::launch::Fixture;
@@ -55,10 +55,10 @@ fn closing_stops_the_attached_render() {
 #[test]
 fn click_expands_and_empty_space_keeps_it_open() {
     let mut app = app("click");
-    app.on_event(CLICK);
+    click_pill(&mut app);
     assert!(app.mailbox.latest().scene.expanded);
     show(&app, PageId::Audio);
-    app.on_event(CLICK);
+    click_pill(&mut app);
     assert!(app.mailbox.latest().scene.expanded, "no target: stays open");
     assert_eq!(app.mailbox.latest().generation, 1);
 }
@@ -204,7 +204,7 @@ fn wake_with_no_change_publishes_nothing() {
 #[test]
 fn wake_after_a_write_publishes_the_change() {
     let (mut app, _, _) = fed("feed-write", Fixture::Banana);
-    app.on_event(CLICK);
+    click_pill(&mut app);
     let before = app.mailbox.latest();
     app.feed.as_mut().unwrap().services().set_brightness(10);
     app.on_event(ShellEvent::Wake);
@@ -220,7 +220,7 @@ fn wake_after_a_write_publishes_the_change() {
 #[test]
 fn timers_follow_the_page() {
     let (mut app, timers, _, seconds) = clocked("feed-timers", Fixture::Banana);
-    app.on_event(CLICK);
+    click_pill(&mut app);
     assert_eq!(
         running(&timers),
         vec![CLOCK_TIMER],
@@ -240,7 +240,7 @@ fn timers_follow_the_page() {
 #[test]
 fn suppression_stops_the_timers() {
     let (mut app, timers, _) = fed("feed-suppress", Fixture::Banana);
-    app.on_event(CLICK);
+    click_pill(&mut app);
     assert!(!running(&timers).is_empty());
     app.on_event(ShellEvent::Suppression(Suppression {
         away: true,
@@ -255,7 +255,7 @@ fn no_media_timer_while_paused() {
     app.feed.as_mut().unwrap().services().play_pause();
     app.on_event(ShellEvent::Wake);
     go_to(&app, PageId::Media);
-    app.on_event(CLICK);
+    click_pill(&mut app);
     assert_eq!(running(&timers), vec![CLOCK_TIMER]);
 }
 
@@ -263,7 +263,7 @@ fn no_media_timer_while_paused() {
 fn opening_on_the_audio_page_reads_no_levels() {
     let (mut app, _, _) = fed("feed-lit", Fixture::Banana);
     let before = app.mailbox.latest();
-    app.on_event(CLICK);
+    click_pill(&mut app);
     let after = app.mailbox.latest();
     assert!(
         Arc::ptr_eq(&before.content.pages[0], &after.content.pages[0]),
@@ -274,7 +274,7 @@ fn opening_on_the_audio_page_reads_no_levels() {
 #[test]
 fn the_clock_tick_rewrites_the_tab_bars() {
     let (mut app, timers, minute) = fed("feed-clock", Fixture::Banana);
-    app.on_event(CLICK);
+    click_pill(&mut app);
     let generation = app.mailbox.latest().generation;
     app.on_event(ShellEvent::Timer(CLOCK_TIMER));
     assert_eq!(app.mailbox.latest().generation, generation, "same minute");
@@ -296,7 +296,7 @@ fn the_clock_tick_rewrites_the_tab_bars() {
 fn opening_after_a_minute_refreshes_the_clock() {
     let (mut app, _, minute) = fed("feed-open", Fixture::Banana);
     minute.set(50);
-    app.on_event(CLICK);
+    click_pill(&mut app);
     let latest = app.mailbox.latest();
     let has = latest.content.pages[0]
         .nodes
@@ -308,7 +308,7 @@ fn opening_after_a_minute_refreshes_the_clock() {
 #[test]
 fn a_tick_after_collapse_publishes_nothing() {
     let (mut app, timers, _, seconds) = clocked("feed-stale", Fixture::Banana);
-    app.on_event(CLICK);
+    click_pill(&mut app);
     collapse(&mut app, &seconds);
     let generation = app.mailbox.latest().generation;
     for id in [CLOCK_TIMER, COLLAPSE_TIMER + 1] {
@@ -366,7 +366,7 @@ fn collapsed_changes_publish_only_the_pill_until_opening() {
             &first.content.pages[i]
         ));
     }
-    app.on_event(CLICK);
+    click_pill(&mut app);
     let open = app.mailbox.latest();
     assert_ne!(open.content.pages[1], first.content.pages[1]);
     assert_ne!(open.content.pages[3], first.content.pages[3]);
@@ -385,9 +385,6 @@ fn clock_ms_lands_after_the_minute() {
     now.millis = 0;
     assert_eq!(clock_ms(now), 60_000 + 20);
 }
-
-/// A click on the drawn island where no page target is.
-const CLICK: ShellEvent = ShellEvent::Click { x: 5.0, y: 296.0 };
 
 /// Publishes a drawn frame that shows `page` at rest.
 fn show(app: &App, page: PageId) {
@@ -427,7 +424,7 @@ fn centre_of(app: &App, page: PageId, wanted: impl Fn(&Action) -> bool) -> (f64,
 /// Opens the island on `page` and clicks the first target matching `wanted`.
 fn press(app: &mut App, page: PageId, wanted: impl Fn(&Action) -> bool) {
     if !app.mailbox.latest().scene.expanded {
-        app.on_event(CLICK);
+        click_pill(app);
     }
     go_to(app, page);
     show(app, page);
@@ -560,7 +557,7 @@ fn the_collapse_delay_comes_from_the_settings() {
         ..Settings::default()
     });
     assert_eq!(app.collapse_ms(), 2000);
-    app.on_event(CLICK);
+    click_pill(&mut app);
     app.on_event(ShellEvent::Leave);
     seconds.set(1.9);
     app.on_event(ShellEvent::Timer(COLLAPSE_TIMER));
@@ -573,7 +570,7 @@ fn the_collapse_delay_comes_from_the_settings() {
 #[test]
 fn coming_back_before_the_delay_keeps_it_open() {
     let (mut app, timers, _, seconds) = clocked("input-back", Fixture::Banana);
-    app.on_event(CLICK);
+    click_pill(&mut app);
     app.on_event(ShellEvent::Leave);
     seconds.set(0.3);
     app.on_event(ShellEvent::Enter);
@@ -600,7 +597,7 @@ fn leaving_a_collapsed_island_arms_nothing() {
 #[test]
 fn a_tick_while_the_scene_is_closed_waits_for_the_wake() {
     let (mut app, _, minute) = fed("feed-closed-tick", Fixture::Banana);
-    app.on_event(CLICK);
+    click_pill(&mut app);
     // Another publisher (the demo) collapses; its wake has not arrived yet.
     let _ = app.mailbox.update(|scene| Scene {
         expanded: false,
@@ -617,7 +614,7 @@ fn a_tick_while_the_scene_is_closed_waits_for_the_wake() {
 #[test]
 fn a_due_collapse_while_hidden_still_collapses() {
     let (mut app, timers, _, seconds) = clocked("input-hidden", Fixture::Banana);
-    app.on_event(CLICK);
+    click_pill(&mut app);
     app.on_event(ShellEvent::Leave);
     let hidden = Suppression {
         away: true,
@@ -639,7 +636,7 @@ fn a_due_collapse_while_hidden_still_collapses() {
 #[test]
 fn a_pick_out_of_range_is_cleared_on_rebuild() {
     let (mut app, _, _) = fed("input-range", Fixture::Banana);
-    app.on_event(CLICK);
+    click_pill(&mut app);
     let feed = app.feed.as_mut().unwrap();
     feed.set_pick(PickMode::Picked(99), &app.mailbox);
     assert_eq!(pick(&app), PickMode::None);
@@ -648,7 +645,7 @@ fn a_pick_out_of_range_is_cleared_on_rebuild() {
 #[test]
 fn a_tick_while_the_scene_is_closed_stops_the_timers() {
     let (mut app, timers, _) = fed("feed-closed-kill", Fixture::Banana);
-    app.on_event(CLICK);
+    click_pill(&mut app);
     assert!(running(&timers).contains(&CLOCK_TIMER));
     // Another publisher collapses and its wake is lost: the tick itself stops the timers.
     let _ = app.mailbox.update(|scene| Scene {

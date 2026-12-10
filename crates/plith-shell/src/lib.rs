@@ -10,6 +10,7 @@ pub mod hotkeys;
 pub mod known_games;
 pub mod poster;
 pub mod process;
+mod sampler;
 pub mod setup_window;
 pub mod sheet_window;
 mod suppress;

@@ -367,6 +367,7 @@ fn shell_timer(inner: &Inner, id: usize) -> bool {
         topmost::RETRY_TIMER_ID => topmost::on_timer(inner),
         crate::away::SHOW_TIMER_ID => crate::away::on_timer(inner),
         topmost::guard::TIMER_ID => topmost::guard::on_tick(inner),
+        crate::sampler::TIMER_ID => crate::sampler::on_tick(inner),
         _ => return false,
     }
     true

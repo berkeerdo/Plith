@@ -4,6 +4,7 @@ use super::feed::brief::BRIEF_TIMER;
 use super::feed::drag::DRAG_TIMER;
 use super::feed::hint::HINT_TIMER;
 use super::feed::{COLLAPSE_TIMER, Feed};
+use super::gate::GateHost;
 use super::hotkeys::ParityHost;
 use super::input::drag::ActiveDrag;
 use super::material_art::{ArtCache, two_x};
@@ -135,6 +136,8 @@ pub struct App {
     pub(super) situation: SituationState,
     /// Whether the island is on screen, and the window it hides.
     pub(super) presence: PresenceHost,
+    /// The pointer gate of the collapsed island and what was applied to the window.
+    pub(super) gate: GateHost,
 }
 
 impl App {
@@ -182,6 +185,7 @@ impl App {
             display_choice: None,
             situation: SituationState::default(),
             presence: PresenceHost::default(),
+            gate: GateHost::default(),
         }
     }
 
@@ -228,6 +232,7 @@ impl App {
     /// Takes the demo's scene steps from `steps`; each wake applies the queued ones.
     pub fn attach_demo(&mut self, steps: Receiver<DemoStep>) {
         self.demo = Some(steps);
+        self.sync_gate();
     }
 
     /// Stops the services, once the render thread has been joined.
@@ -299,6 +304,7 @@ impl App {
             suppression,
             ..scene
         });
+        self.reset_gate();
         self.scene_changed();
         self.log.line(&format!(
             "suppression: display_off={} locked={} away={}",
@@ -374,6 +380,7 @@ impl App {
                 resolved,
             )),
             ShellEvent::TopGuard(line) => self.log.line(&line),
+            ShellEvent::Pointer(sample) => self.on_pointer(sample),
             ShellEvent::Raised {
                 foreground,
                 above,

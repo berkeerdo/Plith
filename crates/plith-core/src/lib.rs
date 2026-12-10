@@ -7,6 +7,7 @@ pub mod clock_choice;
 pub mod demo;
 pub mod display;
 pub mod draw;
+pub mod gate;
 pub mod geometry;
 pub mod gpu_health;
 pub mod hotkey;

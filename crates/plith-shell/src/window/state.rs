@@ -74,6 +74,10 @@ pub(crate) struct Inner {
     pub press: crate::window::mouse::PressRecord,
     /// The island's own drag out is running: its drop target takes nothing meanwhile.
     pub dragging_out: Cell<bool>,
+    /// The sampler timer period in milliseconds, 0 while sampling is off (see `sampler`).
+    pub sample_ms: Cell<u32>,
+    /// The last pointer sample read, to skip repeats outside the island.
+    pub last_sample: Cell<Option<plith_core::gate::Sample>>,
     /// A `WM_CLOSE` arrived during the drag out and waits for it to end.
     pub close_pending: Cell<bool>,
     /// Why the drop target could not be registered, when it could not.
@@ -118,6 +122,8 @@ impl Inner {
             last_point: Cell::new(None),
             press: crate::window::mouse::PressRecord::default(),
             dragging_out: Cell::new(false),
+            sample_ms: Cell::new(0),
+            last_sample: Cell::new(None),
             close_pending: Cell::new(false),
             drop_error: RefCell::new(None),
             applied: Cell::new(None),

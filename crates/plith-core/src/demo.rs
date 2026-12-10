@@ -32,6 +32,8 @@ pub enum DemoStep {
     Volume(u8),
     /// Press the action of the summon hotkey.
     Summon,
+    /// Stand in for a pointer resting on the pill (`true`) or away from it, for the click gate.
+    Rest(bool),
 }
 
 /// A sequence of steps and how many times to run it.
@@ -75,6 +77,7 @@ const PAGES_DEMO: &str = "content 0; expand; wait 1500; page 1; wait 1200; page 
 const MAX_CONTENT: u64 = 3;
 const BRIEF: &str = "wait 1500; volume 30; wait 2500; volume 32; wait 80; volume 34; wait 80; volume 36; wait 80; volume 38; wait 1900; volume 36; wait 2500; content 1; wait 2500";
 const GAME: &str = "foreground demo.exe; fullscreen on; wait 4000; summon; wait 1500; collapse; wait 1500; fullscreen off; foreground none; repeat 3";
+const GATE: &str = "wait 1500; rest on; wait 1500; rest off; wait 1500; rest on; wait 60; rest off; wait 1500; volume 30; wait 600; rest on; wait 2500; rest off; wait 2500; rest on; wait 400; expand; wait 1500; collapse; wait 100; rest on; wait 1500; rest off; wait 1500";
 const INTERRUPT: &str = "expand; wait 200; collapse; wait 150; expand; wait 1500; page 1; wait 120; page 0; wait 1500; collapse; wait 100; expand; wait 1500; collapse; wait 1500; repeat 3";
 
 /// A parsed step line: either a real step or the repeat count.
@@ -104,7 +107,7 @@ fn parse_step(text: &str) -> Result<Parsed, DemoError> {
         "collapse" => Ok(Parsed::Step(DemoStep::Collapse)),
         "leave" => Ok(Parsed::Step(DemoStep::Leave)),
         "summon" => Ok(Parsed::Step(DemoStep::Summon)),
-        "fullscreen" | "foreground" | "quns" => parse_game_step(name, arg, extra, text),
+        "fullscreen" | "foreground" | "quns" | "rest" => parse_game_step(name, arg, extra, text),
         "page" => {
             let index = usize::try_from(number(arg)?)
                 .map_err(|_| DemoError::PageOutOfRange(text.to_string()))?;
@@ -138,7 +141,8 @@ fn parse_step(text: &str) -> Result<Parsed, DemoError> {
     }
 }
 
-/// The game-mode steps: `fullscreen on|off`, `foreground <exe>|none`, `quns clear|d3d|busy`.
+/// The game-mode steps: `fullscreen on|off`, `foreground <exe>|none`, `quns clear|d3d|busy` and
+/// the gate's `rest on|off`.
 fn parse_game_step(
     name: &str,
     arg: Option<&str>,
@@ -150,6 +154,8 @@ fn parse_game_step(
     let step = match (name, arg) {
         ("fullscreen", "on") => DemoStep::Fullscreen(true),
         ("fullscreen", "off") => DemoStep::Fullscreen(false),
+        ("rest", "on") => DemoStep::Rest(true),
+        ("rest", "off") => DemoStep::Rest(false),
         ("foreground", "none") => DemoStep::Foreground(None),
         ("foreground", exe) => DemoStep::Foreground(Some(exe.to_lowercase())),
         ("quns", "clear") => DemoStep::Quns(Quns::Clear),
@@ -193,6 +199,7 @@ impl DemoScript {
             "interrupt" => Self::parse(INTERRUPT).ok(),
             "game" => Self::parse(GAME).ok(),
             "brief" => Self::parse(BRIEF).ok(),
+            "gate" => Self::parse(GATE).ok(),
             _ => None,
         }
     }

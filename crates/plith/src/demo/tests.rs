@@ -27,6 +27,7 @@ fn apply(step: &DemoStep, scene: Scene) -> Scene {
         | DemoStep::Foreground(_)
         | DemoStep::Quns(_)
         | DemoStep::Volume(_)
+        | DemoStep::Rest(_)
         | DemoStep::Summon => scene,
     }
 }

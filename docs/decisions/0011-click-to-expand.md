@@ -1,6 +1,6 @@
 # 0011 Input on the island: click to expand, leave to collapse, no keyboard
 
-Date: 2026-11-16. Status: accepted in code; mouse leave and click feel are measured by the R4
+Date: 2026-11-16. Status: accepted in code; amended by 0032 (a click opens only on a ready pill); mouse leave and click feel are measured by the R4
 console run. Drafted by lane `pages` (P6), filed by the master at the R4 merge (`b6bd801`).
 Decided by Berke on 2026-11-16 from R4 plan questions 10 to 12.
 

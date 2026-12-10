@@ -6,6 +6,7 @@ mod backstop;
 mod card_art;
 mod display_side;
 mod feed;
+mod gate;
 mod hotkeys;
 mod idle_facts;
 mod idle_wiring;
@@ -195,7 +196,7 @@ fn run_shell(launch: &Launch, log: &Arc<LogFile>, monitor: &MonitorInfo, display
             return 1;
         }
     };
-    let steps = attach_render_and_demo(&app, &render);
+    let steps = attach_render_and_demo(&app, &render, launch.demo.is_some());
     let stop = Arc::new(AtomicBool::new(false));
     let fired = Arc::new(AtomicBool::new(false));
     let helpers = Helpers {
@@ -375,17 +376,20 @@ fn start_osd(
         .attach_osd(OsdControl::new(slot, launch.flyout), settings);
 }
 
-/// Tells the app how to stop the render thread and hands it the demo's scene steps; returns
-/// the sender the demo thread posts them through.
-fn attach_render_and_demo(app: &Rc<RefCell<App>>, render: &RenderHandle) -> Sender<DemoStep> {
+/// Tells the app how to stop the render thread and, on a demo run, hands it the demo's scene
+/// steps; returns the sender the demo thread posts them through. A normal run attaches no demo:
+/// an attached demo stops the pointer sampler, since the demo stands in for the pointer.
+fn attach_render_and_demo(
+    app: &Rc<RefCell<App>>,
+    render: &RenderHandle,
+    demo: bool,
+) -> Sender<DemoStep> {
     let mut app = app.borrow_mut();
     app.attach_render(render.stop_handle());
     app.attach_relayout(render.relayouter());
     // A material theme from the settings file: the render thread starts on a plain palette.
     app.resend_material();
-    let (steps, demo_steps) = mpsc::channel();
-    app.attach_demo(demo_steps);
-    steps
+    gate::attach_demo_channel(&mut app, demo)
 }
 
 /// Starts the OSD side and attaches the settings side.

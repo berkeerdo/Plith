@@ -17,6 +17,9 @@ pub trait IslandWindow {
 
     /// Lets clicks pass through the window, or takes them again.
     fn set_click_through(&self, on: bool);
+
+    /// Starts or stops the pointer sampler the gate reads. `false` means it could not start.
+    fn set_sampling(&self, on: bool) -> bool;
 }
 
 impl IslandWindow for AwayHandle {
@@ -27,12 +30,16 @@ impl IslandWindow for AwayHandle {
     fn set_click_through(&self, on: bool) {
         AwayHandle::set_click_through(self, on);
     }
+
+    fn set_sampling(&self, on: bool) -> bool {
+        AwayHandle::set_sampling(self, on)
+    }
 }
 
 /// The presence state machine, the window it moves and what was applied last.
 pub(super) struct PresenceHost {
     presence: Presence,
-    window: Option<Box<dyn IslandWindow>>,
+    pub(super) window: Option<Box<dyn IslandWindow>>,
     applied: Island,
     /// The `hint_serial` of the line on the pill; `None` while no line shows.
     line_serial: Option<u32>,
@@ -71,6 +78,12 @@ impl App {
     /// Records the window presence hides and shows.
     pub fn attach_window(&mut self, window: impl IslandWindow + 'static) {
         self.presence.window = Some(Box::new(window));
+        self.gate_attached();
+    }
+
+    /// The island presence last applied to the window.
+    pub(super) fn applied_island(&self) -> &Island {
+        &self.presence.applied
     }
 
     /// The situation was measured again (the same one twice changes nothing).
@@ -207,18 +220,20 @@ impl App {
         let was = std::mem::replace(&mut self.presence.applied, island.clone());
         self.log
             .line(&format!("presence: {} -> {}", name(&was), name(island)));
-        let through = matches!(island, Island::Hint(_));
-        if through != matches!(was, Island::Hint(_)) {
-            if through {
-                self.log.line(if CLICK_THROUGH_LAYERED {
-                    "hint: click-through layered"
-                } else {
-                    "hint: click-through transparent"
-                });
-            }
-            if let Some(window) = &self.presence.window {
-                window.set_click_through(through);
-            }
+        let hint = matches!(island, Island::Hint(_));
+        if hint && !matches!(was, Island::Hint(_)) {
+            self.log.line(if CLICK_THROUGH_LAYERED {
+                "hint: click-through layered"
+            } else {
+                "hint: click-through transparent"
+            });
+        }
+        if hint == matches!(was, Island::Hint(_)) {
+            self.sync_gate();
+        } else {
+            // A hint begins or ends: sampling stops or starts with it, so the rest the gate
+            // held is stale either way.
+            self.reset_gate();
         }
         let away = matches!(island, Island::Away);
         if away == self.away {

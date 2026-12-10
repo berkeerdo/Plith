@@ -147,23 +147,25 @@ pub fn idle_pill(look: IdleLook, f: &IdleFacts) -> DisplayList {
 /// The island shape the app rests in for `look`.
 #[must_use]
 pub fn rest_shape(look: IdleLook) -> IslandShape {
-    rest_shape_for(look, false, false)
+    rest_shape_for(look, false, false, false)
 }
 
-/// The island shape for `look`: a hint is drawn at `REST` size, so it wins over the brief; a
-/// brief is `BRIEF` in every look, Hidden included (the sliver grows into it). Otherwise Hidden
-/// stays a sliver and every other look is `REST`.
+/// The island shape for `look`: a hint is drawn at `REST` size, so it wins over the brief and
+/// is never ready-shaped; a brief is `BRIEF` in every look, Hidden included (the sliver grows
+/// into it). Otherwise Hidden stays a sliver and every other look is `REST`. `ready` picks the
+/// slightly larger twin of the shape (the ready cue).
 #[must_use]
-pub fn rest_shape_for(look: IdleLook, hint: bool, brief: bool) -> IslandShape {
-    if hint {
-        shapes::REST
+pub fn rest_shape_for(look: IdleLook, hint: bool, brief: bool, ready: bool) -> IslandShape {
+    let (plain, cue) = if hint {
+        return shapes::REST;
     } else if brief {
-        shapes::BRIEF
+        (shapes::BRIEF, shapes::BRIEF_READY)
     } else if look == IdleLook::Hidden {
-        shapes::REST_HIDDEN
+        (shapes::REST_HIDDEN, shapes::REST_HIDDEN_READY)
     } else {
-        shapes::REST
-    }
+        (shapes::REST, shapes::REST_READY)
+    };
+    if ready { cue } else { plain }
 }
 
 /// The Karot right-hand text, like the welcome head's `Auto` slot: the weather now when it is

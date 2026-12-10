@@ -1,6 +1,6 @@
 # 0004 Hit testing
 
-Date: 2026-11-14. Status: accepted. Drafted by lane `engine` from the R1 console session
+Date: 2026-11-14. Status: accepted; narrowed by 0032 (clicks reach the window below until the pointer rested). Drafted by lane `engine` from the R1 console session
 (release build, RTX 5080, 240 Hz, `%LOCALAPPDATA%\Plith\plith.log`); numbers copied from the log.
 
 **Decision:** one DirectComposition window (`WS_EX_NOREDIRECTIONBITMAP`) with a `SetWindowRgn`
