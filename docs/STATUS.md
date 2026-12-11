@@ -48,11 +48,14 @@ Updated 2026-12-09. Rewritten, not appended; old content goes to `journal/`.
 - Kernel token leak (journal): 163,350 `Toke` on 2026-12-08, 33 h after the reboot (7330), about
   1.3 a second; trouble began near 615k, so reboot every 3 to 4 days. Driver unknown.
 - **Click pass-through merged** 2026-12-11 (PR #11, `8e0103c9`, ADR 0032); not released yet.
-- **desktop-shell asks** (its ADR 0002 to 0004): ADR 0033 island state publisher and ADR 0034
-  kit staging, both accepted and not built. Kit stage 1 (render loop split) is desktop-shell's
-  critical path.
-- **Next:** Berke orders kit stage 1, the publisher, film mode and the quiet dot. Berke updates to
-  0.4.7 in the app. Idea: update check at start.
+- **desktop-shell asks** (its ADR 0002 to 0004, 0009): ADR 0033 island state publisher (0036
+  adds the theme and accent), ADR 0034 kit staging (0035: stage 1 is a shared `FramePacer`, not
+  a shared loop). All accepted by desktop-shell, none built. Stage 1 is its critical path.
+- **Now:** kit stage 1, plan `plans/active/frame-pacer.md` (spec
+  `specs/2026-12-11-frame-pacer-design.md`), branch `feature/frame-pacer`, native execution.
+  Task 3 needs Berke at the console.
+- **Next:** the publisher, film mode, the quiet dot (order Berke's). Berke updates to 0.4.7 in
+  the app. Idea: update check at start.
 - Builds and runs from the tool shell start with `CreateNoWindow` (`ProcessStartInfo`, no `pwsh
   -File` wrapper): `Start-Process -WindowStyle Hidden` still opened Windows Terminal windows.
   Motion runs: minimize Warp first (54% of the GPU spoiled a run on both builds, 2026-12-03).
@@ -116,8 +119,8 @@ Updated 2026-12-09. Rewritten, not appended; old content goes to `journal/`.
   branches and 2 worktrees (`theme-packs`, `plith-notch-loft`) remain; go on Berke's word.
 
 ## Recent decisions
+- ADR 0036 The island state carries the theme world and the accent
+- ADR 0035 Kit stage 1 shares the frame pacer, not the render loop
 - ADR 0034 The motion and render code becomes a shared kit, in three stages
 - ADR 0033 Plith publishes its island state for a top bar below it
 - ADR 0032 The collapsed island lets clicks through until the pointer rested
-- ADR 0031 A shrinking brief takes the change back
-- ADR 0030 The Hidden look shows the brief; one switch for track and output briefs
