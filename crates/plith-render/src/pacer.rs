@@ -11,13 +11,16 @@
 //!   sample after a demotion, or a wake with no new vblank);
 //! - step the springs by `dt`, paint, present, and stop when they settle;
 //! - on a display change call [`FramePacer::set_display`] with the new rate and clock order.
+//!
+//! [`ClockKind`] and [`Tick`] are re-exported here, so a consumer needs no `plith-core` for them.
 
 pub(crate) mod clocks;
 
 use crate::clock::{ClockError, FrameSource};
 use clocks::Clocks;
-use plith_core::clock_choice::ClockKind;
-use plith_core::timeline::{FrameStamper, Tick, VsyncTimeline};
+pub use plith_core::clock_choice::ClockKind;
+pub use plith_core::timeline::Tick;
+use plith_core::timeline::{FrameStamper, VsyncTimeline};
 
 /// One paced frame: the locked vblank and the animation time to step to.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -58,7 +61,8 @@ where
 {
     /// A pacer that opens kinds from `order` (best first; the last one is never demoted) with
     /// `open`, reads raw seconds from `now` (the origin the clocks use) on a display at `hz`.
-    /// `None` for an empty `order`.
+    /// `None` for an empty `order`. `hz` must be positive: at zero or below no wake ever
+    /// locks, so every frame is `None` and no error says why.
     pub fn new(open: O, order: Vec<ClockKind>, now: N, hz: f64) -> Option<Self> {
         if order.is_empty() {
             return None;
@@ -84,10 +88,13 @@ where
     }
 
     /// Waits for the next tick and paces it. `on_wait` runs as soon as the clock's wait
-    /// returns (on an error too), never when no clock could be opened.
+    /// returns (on an error too), never when no clock could be opened. `wait_ms` also counts
+    /// opening a clock when this call had to open one (the first call, after a demotion,
+    /// `restart` or `set_display`).
     ///
     /// # Errors
-    /// No clock kind opens, or the last kind's wait fails.
+    /// No clock kind opens, or the last kind's wait fails. The pacer stays usable: the next
+    /// call waits on the same clock again, and [`FramePacer::restart`] tries from the best kind.
     pub fn next_frame(&mut self, on_wait: impl FnOnce()) -> Result<Waited, String> {
         let began = (self.now)();
         let source = self.clocks.source()?;

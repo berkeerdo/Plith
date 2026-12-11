@@ -83,7 +83,7 @@ fn ok(raw: f64) -> Step {
 }
 
 fn frame(waited: Waited) -> PacedFrame {
-    waited.frame.expect("a got frame")
+    waited.frame.expect("a paced frame")
 }
 
 fn near(a: f64, b: f64) -> bool {
