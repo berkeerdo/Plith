@@ -11,9 +11,9 @@ mod relayout;
 
 pub use relayout::Relayout;
 
-use super::clocks::Clocks;
 use super::{Fatal, Paint, RenderSinks};
 use crate::clock::{ClockError, FrameSource};
+use crate::pacer::clocks::Clocks;
 use ambient::AmbientEnd;
 use engine::{Engine, Taken, content_spring};
 use material::{material_at_rest, morph_at_rest};

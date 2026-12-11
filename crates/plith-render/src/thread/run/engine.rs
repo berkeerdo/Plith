@@ -1,10 +1,10 @@
 //! The loop's state between frames and the per-frame work: aiming and snapping the springs,
 //! taking a new mailbox generation, clock waits with demotion, and painting with GPU recovery.
 
-use super::super::clocks::Clocks;
 use super::super::{FrameTimes, Paint, RenderSinks};
 use super::LoopShared;
 use crate::clock::{ClockError, FrameSource};
+use crate::pacer::clocks::Clocks;
 use crate::paint::PaintFrame;
 use plith_core::ambient::{LiveValues, shows_live, wants_ambient};
 use plith_core::clock_choice::ClockKind;
