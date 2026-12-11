@@ -1,10 +1,10 @@
 //! The loop's state between frames and the per-frame work: aiming and snapping the springs,
 //! taking a new mailbox generation, clock waits with demotion, and painting with GPU recovery.
 
-use super::super::clocks::Clocks;
 use super::super::{FrameTimes, Paint, RenderSinks};
 use super::LoopShared;
 use crate::clock::{ClockError, FrameSource};
+use crate::pacer::{FramePacer, PacedFrame};
 use crate::paint::PaintFrame;
 use plith_core::ambient::{LiveValues, shows_live, wants_ambient};
 use plith_core::clock_choice::ClockKind;
@@ -19,7 +19,6 @@ use plith_core::page::{PageLayers, PageTurn, motion_pages};
 use plith_core::scene::{Scene, ShapeFrame, Snapshot};
 use plith_core::spring::Spring;
 use plith_core::theme::registry::ThemeId;
-use plith_core::timeline::{FrameStamper, VsyncTimeline};
 use plith_core::tuning::{Tuning, TuningSet};
 use plith_core::visible::{DrawnState, visibly_differs};
 use std::sync::Arc;
@@ -28,13 +27,10 @@ use std::time::SystemTime;
 /// The loop's state between frames.
 pub(super) struct Engine<'a, C, P, O, N> {
     pub(super) paint: P,
-    pub(super) clocks: Clocks<C, O>,
-    pub(super) now: N,
+    pub(super) pacer: FramePacer<C, O, N>,
     /// Wall time, for the title scroll's run.
     pub(super) wall: Box<dyn Fn() -> SystemTime>,
     pub(super) wait_ms: f64,
-    pub(super) hz: f64,
-    pub(super) period: f64,
     pub(super) layout: SurfaceLayout,
     pub(super) sinks: &'a mut RenderSinks,
     pub(super) shared: &'a LoopShared,
@@ -49,10 +45,7 @@ pub(super) struct Engine<'a, C, P, O, N> {
     pub(super) pages_settled: bool,
     pub(super) content: Spring,
     pub(super) content_settled: bool,
-    pub(super) prev_raw: Option<(ClockKind, f64)>,
     pub(super) stats: Option<MotionStats>,
-    pub(super) timeline: VsyncTimeline,
-    pub(super) stamper: FrameStamper,
     pub(super) gpu: GpuHealth,
     pub(super) painted: u64,
     /// The shape of the last frame presented; `None` at the start and after a snap.
@@ -165,10 +158,7 @@ where
 
     /// Back to the preferred clock with a fresh phase lock, before a motion or an ambient run.
     pub(super) fn restart_clock(&mut self) {
-        self.clocks.restart();
-        self.prev_raw = None;
-        self.timeline.reset();
-        self.stamper.reset();
+        self.pacer.restart();
     }
 
     /// True when the drawn state still differs from the rest state of the scene aimed at.
@@ -193,48 +183,16 @@ where
         (self.sinks.on_motion)(report);
     }
 
-    /// One clock wait. `None` when the sample is dropped because the clock was just demoted.
-    pub(super) fn wait_clock(&mut self) -> Result<Option<f64>, String> {
-        let began = (self.now)();
-        let source = self.clocks.source()?;
-        let kind = source.kind();
-        let result = source.wait();
-        self.shared.wake();
-        let waited_ms = ((self.now)() - began) * 1000.0;
-        self.wait_ms = waited_ms;
+    /// One paced clock wait: notes the wait (for the motion's first wait) and returns the
+    /// frame, or `None` for a dropped sample or a wake with no new vblank.
+    pub(super) fn pace(&mut self) -> Result<Option<PacedFrame>, String> {
+        let shared = self.shared;
+        let waited = self.pacer.next_frame(|| shared.wake())?;
+        self.wait_ms = waited.wait_ms;
         if let Some(stats) = self.stats.as_mut() {
-            stats.note_first_wait(waited_ms);
+            stats.note_first_wait(waited.wait_ms);
         }
-        let demote = match &result {
-            Ok(raw) => self.observe_tick(kind, *raw),
-            Err(_) => true,
-        };
-        match result {
-            // The last clock is never demoted: it keeps its samples.
-            Ok(raw) if !demote || self.clocks.is_last() => Ok(Some(raw)),
-            Err(error) if self.clocks.is_last() => {
-                Err(format!("frame clock {} failed: {error}", kind.as_str()))
-            }
-            _ => {
-                self.clocks.demote();
-                self.prev_raw = None;
-                // A new source has its own phase: lock afresh, keep the animation time running.
-                self.timeline.reset();
-                Ok(None)
-            }
-        }
-    }
-
-    /// Feeds the clock health the interval since the previous wake of the same source; true
-    /// means demote. The first wake of a source has nothing to measure against.
-    pub(super) fn observe_tick(&mut self, kind: ClockKind, raw: f64) -> bool {
-        let previous = self.prev_raw.replace((kind, raw));
-        match previous {
-            Some((prev_kind, prev)) if prev_kind == kind => {
-                self.clocks.health.observe(raw - prev, self.period)
-            }
-            _ => false,
-        }
+        Ok(waited.frame)
     }
 
     /// Aims the springs at `scene`, starting a motion or noting a retarget.
@@ -247,7 +205,11 @@ where
         } else {
             let from: IslandShape = self.island.shape();
             let kind = MotionKind::classify(from, target, page_changed);
-            self.stats = Some(MotionStats::new(kind, self.hz, self.clocks.kind().as_str()));
+            self.stats = Some(MotionStats::new(
+                kind,
+                self.pacer.hz(),
+                self.pacer.kind().as_str(),
+            ));
         }
         self.island.retarget(target);
         self.aim_material(scene);

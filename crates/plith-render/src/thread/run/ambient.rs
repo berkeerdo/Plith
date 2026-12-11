@@ -7,6 +7,7 @@ use super::super::Paint;
 use super::engine::{Engine, Taken};
 use super::prewarm::Reason;
 use crate::clock::{ClockError, FrameSource};
+use crate::pacer::PacedFrame;
 use plith_core::ambient::AmbientStats;
 use plith_core::clock_choice::ClockKind;
 use plith_core::scene::SceneMailbox;
@@ -37,9 +38,9 @@ where
         // A collapsed run is the pill's title scroll: it paints every tick so the text moves at
         // the display rate. The open island keeps the ambient divisor.
         let mut stats = if self.scene.expanded {
-            AmbientStats::new(self.scene.page, self.hz)
+            AmbientStats::new(self.scene.page, self.pacer.hz())
         } else {
-            AmbientStats::pill(self.hz)
+            AmbientStats::pill(self.pacer.hz())
         };
         let divisor = stats.divisor();
         let mut phase = 0_u32;
@@ -47,13 +48,9 @@ where
             if self.shared.stopping() {
                 break AmbientEnd::Stopped;
             }
-            let Some(raw) = self.wait_clock()? else {
+            let Some(PacedFrame { tick, anim_t, .. }) = self.pace()? else {
                 continue;
             };
-            let Some(tick) = self.timeline.lock(raw) else {
-                continue;
-            };
-            let (anim_t, _) = self.stamper.stamp(tick);
             // The next painted tick, or the news below, shows a new layout.
             self.apply_relayout(false)?;
             if let Some(end) = self.ambient_news(mailbox)? {

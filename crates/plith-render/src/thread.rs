@@ -1,7 +1,6 @@
 //! The render thread: spawn, handle, configuration and sinks. Every graphics object is created
 //! inside the thread; only `Arc`s, the sinks and plain integers (HWND, HMONITOR) cross.
 
-mod clocks;
 mod relayout_handle;
 mod run;
 

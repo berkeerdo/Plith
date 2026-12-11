@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-09. Rewritten, not appended; old content goes to `journal/`.
+Updated 2026-12-11. Rewritten, not appended; old content goes to `journal/`.
 
 ## Now
 - R0 to R3, R5, R7 languages, theme switch, settings window, identity r3 and the app icon are
@@ -51,9 +51,13 @@ Updated 2026-12-09. Rewritten, not appended; old content goes to `journal/`.
 - **desktop-shell asks** (its ADR 0002 to 0004, 0009): ADR 0033 island state publisher (0036
   adds the theme and accent), ADR 0034 kit staging (0035: stage 1 is a shared `FramePacer`, not
   a shared loop). All accepted by desktop-shell, none built. Stage 1 is its critical path.
-- **Now:** kit stage 1, plan `plans/active/frame-pacer.md` (spec
-  `specs/2026-12-11-frame-pacer-design.md`), branch `feature/frame-pacer`, native execution.
-  Task 3 needs Berke at the console.
+- **Now:** kit stage 1 built (branch `feature/frame-pacer`, plan `plans/active/frame-pacer.md`,
+  spec `specs/2026-12-11-frame-pacer-design.md`): `plith_render::FramePacer` is public and the
+  island loop runs on it, no behaviour change. Console run `quality/2026-12-11-frame-pacer.md`:
+  26 of 26 motions at 240.0 fps, 0 hitches, frame counts equal to `main`. The volume key was
+  not pressed (the brief motions are in the gate demo). Push, PR and merge are Berke's word;
+  after the merge message desktop-shell with the commit. Parked minors: errors are `String`,
+  `Clocks` is `pub(crate)`.
 - **Next:** the publisher, film mode, the quiet dot (order Berke's). Berke updates to 0.4.7 in
   the app. Idea: update check at start.
 - Builds and runs from the tool shell start with `CreateNoWindow` (`ProcessStartInfo`, no `pwsh
