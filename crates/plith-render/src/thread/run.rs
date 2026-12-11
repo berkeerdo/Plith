@@ -13,7 +13,7 @@ pub use relayout::Relayout;
 
 use super::{Fatal, Paint, RenderSinks};
 use crate::clock::{ClockError, FrameSource};
-use crate::pacer::clocks::Clocks;
+use crate::pacer::{FramePacer, PacedFrame};
 use ambient::AmbientEnd;
 use engine::{Engine, Taken, content_spring};
 use material::{material_at_rest, morph_at_rest};
@@ -28,7 +28,6 @@ use plith_core::panic_text::payload_text;
 use plith_core::scene::{Scene, SceneMailbox, Snapshot};
 use plith_core::theme::pack::Signature;
 use plith_core::theme::registry::ThemeId;
-use plith_core::timeline::{FrameStamper, VsyncTimeline};
 use plith_core::tuning::TuningSet;
 use prewarm::Reason;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -137,14 +136,15 @@ pub fn run_loop<C, P, O, N>(
         content: page_content,
         generation: seen,
     } = mailbox.latest();
+    let Some(pacer) = FramePacer::new(parts.open_clock, parts.order, parts.now, parts.hz) else {
+        (sinks.on_fatal)(Fatal::Error(String::from("no frame clock kinds to try")));
+        return;
+    };
     let mut engine = Engine {
         paint: parts.paint,
-        clocks: Clocks::new(parts.open_clock, parts.order),
-        now: parts.now,
+        pacer,
         wall: parts.wall,
         wait_ms: 0.0,
-        hz: parts.hz,
-        period: 1.0 / parts.hz,
         layout: parts.layout,
         sinks,
         shared,
@@ -157,10 +157,7 @@ pub fn run_loop<C, P, O, N>(
         pages_settled: true,
         content: content_spring(scene, parts.tune.opacity),
         content_settled: true,
-        prev_raw: None,
         stats: None,
-        timeline: VsyncTimeline::new(parts.hz),
-        stamper: FrameStamper::default(),
         gpu: GpuHealth::default(),
         painted: 0,
         last_shape: None,
@@ -174,10 +171,6 @@ pub fn run_loop<C, P, O, N>(
         theme: ThemeId::gece(),
         has_material: false,
     };
-    if engine.clocks.order.is_empty() {
-        (engine.sinks.on_fatal)(Fatal::Error(String::from("no frame clock kinds to try")));
-        return;
-    }
     if let Err(message) = engine.run(mailbox, scene) {
         (engine.sinks.on_fatal)(Fatal::Error(message));
     }
@@ -269,15 +262,11 @@ where
                 self.stats = None;
                 return Ok(());
             }
-            let Some(raw) = self.wait_clock()? else {
-                continue;
-            };
-            let Some(tick) = self.timeline.lock(raw) else {
-                continue;
-            };
             // `needs_rate_reread` is ignored: a display change arrives as a relayout with the
             // new rate (`relayout.rs`), applied here before the frame it shapes.
-            let (anim_t, dt) = self.stamper.stamp(tick);
+            let Some(PacedFrame { tick, anim_t, dt }) = self.pace()? else {
+                continue;
+            };
             self.apply_relayout(false)?;
             let snapshot = mailbox.latest();
             // New content alone keeps the motion as it is; it shows from this frame on.
@@ -289,7 +278,7 @@ where
             let island_settled = self.island.step(dt);
             self.pages_settled = self.pages.step(dt);
             self.content_settled = self.content.step(dt);
-            let drawn_by = self.clocks.kind();
+            let drawn_by = self.pacer.kind();
             let visible = self.differs_from_rest();
             if let Some(times) = self.paint_frame()?
                 && let Some(stats) = self.stats.as_mut()

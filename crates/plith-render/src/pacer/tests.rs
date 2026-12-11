@@ -83,7 +83,7 @@ fn ok(raw: f64) -> Step {
 }
 
 fn frame(waited: Waited) -> PacedFrame {
-    waited.frame.expect("a paced frame")
+    waited.frame.expect("a got frame")
 }
 
 fn near(a: f64, b: f64) -> bool {
@@ -101,11 +101,11 @@ fn first_frame_anchors_one_period_after_its_wake() {
     let world = Rc::new(World::default());
     world.script(ClockKind::Dcomp, vec![ok(1.0)]);
     let mut pacer = pacer(&world, vec![ClockKind::Dcomp]).unwrap();
-    let paced = frame(pacer.next_frame(|| {}).unwrap());
-    assert!(near(paced.tick.vblank, 1.0));
-    assert_eq!(paced.tick.periods, 1);
-    assert!(near(paced.anim_t, 1.0 + P));
-    assert!(near(paced.dt, P));
+    let got = frame(pacer.next_frame(|| {}).unwrap());
+    assert!(near(got.tick.vblank, 1.0));
+    assert_eq!(got.tick.periods, 1);
+    assert!(near(got.anim_t, 1.0 + P));
+    assert!(near(got.dt, P));
 }
 
 #[test]
@@ -152,8 +152,8 @@ fn restart_goes_back_to_the_first_kind() {
     world.script(ClockKind::Dcomp, vec![ok(2.0)]);
     pacer.restart();
     assert_eq!(pacer.kind(), ClockKind::Dcomp);
-    let paced = frame(pacer.next_frame(|| {}).unwrap());
-    assert!(near(paced.anim_t, 2.0 + P), "{}", paced.anim_t);
+    let got = frame(pacer.next_frame(|| {}).unwrap());
+    assert!(near(got.anim_t, 2.0 + P), "{}", got.anim_t);
 }
 
 #[test]
