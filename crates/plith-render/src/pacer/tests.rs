@@ -177,6 +177,28 @@ fn set_display_reopens_at_the_new_rate() {
 }
 
 #[test]
+fn last_clock_is_never_demoted() {
+    // The last three intervals are fast (under 0.15 period); the last wake is also a new vblank
+    // (0.8 period after the anchor plus the late allowance), so it must still make a frame.
+    let world = Rc::new(World::default());
+    let wakes = [0.0, 0.5, 0.6, 0.7, 0.8].map(|n| ok(1.0 + n * P));
+    world.script(ClockKind::Timer, wakes.into());
+    let mut pacer = pacer(&world, vec![ClockKind::Timer]).unwrap();
+    let frames: Vec<_> = (0..5)
+        .map(|_| pacer.next_frame(|| {}).unwrap().frame)
+        .collect();
+    assert_eq!(pacer.kind(), ClockKind::Timer);
+    let last = frames[4].expect("the last clock keeps its sample");
+    // An early wake snaps the grid to it (`VsyncTimeline::lock`).
+    assert!(
+        near(last.tick.vblank, 1.0 + 0.8 * P),
+        "{}",
+        last.tick.vblank
+    );
+    assert_eq!(last.tick.periods, 1);
+}
+
+#[test]
 fn last_clock_error_is_an_error() {
     let world = Rc::new(World::default());
     world.script(ClockKind::Timer, vec![(0.0, Err(ClockError::Timeout))]);
