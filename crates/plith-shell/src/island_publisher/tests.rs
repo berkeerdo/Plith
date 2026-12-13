@@ -1,5 +1,6 @@
 use std::sync::atomic::{AtomicU32, Ordering};
 
+use plith_core::island_state::wire::SEQ;
 use plith_core::island_state::{self, BYTES, IslandState, Phase, Read, SituationCode, WORDS};
 use windows::Win32::Foundation::{CloseHandle, HANDLE, WAIT_OBJECT_0};
 use windows::Win32::System::Memory::{
@@ -10,7 +11,7 @@ use windows::Win32::System::Threading::{
 };
 use windows::core::PCWSTR;
 
-use super::IslandPublisher;
+use super::{IslandPublisher, owned_by};
 use crate::process::creation_time;
 
 fn names(test: &str) -> (String, String) {
@@ -101,16 +102,21 @@ fn write_signals_the_event() {
 fn adopts_existing_mapping() {
     let (m, e) = names("adopts_existing_mapping");
     let first = IslandPublisher::create_named(&m, &e).expect("create");
-    first
-        .words()
-        .get(1)
-        .expect("seq word")
-        .store(7, Ordering::Relaxed);
+    first.words()[SEQ].store(7, Ordering::Relaxed);
     let second = IslandPublisher::create_named(&m, &e).expect("adopt");
     second.write(&sample());
     let reader = Reader::open(&m);
-    assert_eq!(reader.words()[1].load(Ordering::Relaxed), 10);
+    assert_eq!(reader.words()[SEQ].load(Ordering::Relaxed), 10);
+    assert_eq!(island_state::read(reader.words()), Read::State(sample()));
     drop(first);
+}
+
+#[test]
+fn a_fresh_mapping_is_owned_by_the_current_user() {
+    let (m, e) = names("a_fresh_mapping_is_owned_by_the_current_user");
+    let publisher = IslandPublisher::create_named(&m, &e).expect("create");
+    let sid = plith_ipc::security::current_user_sid().expect("sid");
+    assert!(owned_by(publisher.mapping_handle(), &sid).expect("owner check"));
 }
 
 #[test]

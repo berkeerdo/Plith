@@ -60,6 +60,15 @@ fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(std::iter::once(0)).collect()
 }
 
+/// `BYTES` as the low size word; a build error if it ever outgrows 32 bits.
+const MAPPING_SIZE: u32 = {
+    assert!(BYTES <= u32::MAX as usize);
+    #[allow(clippy::cast_possible_truncation)]
+    {
+        BYTES as u32
+    }
+};
+
 /// The `SECURITY_ATTRIBUTES` for our objects: the current user only. Frees the descriptor on drop.
 struct Attributes {
     descriptor: PSECURITY_DESCRIPTOR,
@@ -68,7 +77,9 @@ struct Attributes {
 
 impl Attributes {
     fn for_user(sid: &str) -> Result<Self, PublishError> {
-        let sddl = wide(&pipe_sddl(sid));
+        // An explicit owner keeps the user the owner of the objects even when this process
+        // runs elevated (the default owner would then be Administrators), so a medium run adopts.
+        let sddl = wide(&format!("O:{sid}{}", pipe_sddl(sid)));
         let mut descriptor = PSECURITY_DESCRIPTOR::default();
         // SAFETY: `sddl` is NUL-terminated and `descriptor` is a valid out pointer.
         unsafe {
@@ -122,7 +133,7 @@ impl Drop for Owned {
 }
 
 /// Whether the kernel object behind `handle` is owned by the user with the string SID `sid`.
-fn owned_by(handle: HANDLE, sid: &str) -> Result<bool, PublishError> {
+pub(crate) fn owned_by(handle: HANDLE, sid: &str) -> Result<bool, PublishError> {
     let wide_sid = wide(sid);
     let mut ours = PSID::default();
     // SAFETY: `wide_sid` is NUL-terminated; `ours` is a valid out pointer, freed below.
@@ -177,7 +188,8 @@ impl IslandPublisher {
     /// otherwise.
     pub fn create() -> Result<Self, PublishError> {
         let sid = current_user_sid().map_err(PublishError::Os)?;
-        Self::create_named(
+        Self::create_with_sid(
+            &sid,
             &island_state::mapping_name(&sid),
             &island_state::event_name(&sid),
         )
@@ -189,14 +201,18 @@ impl IslandPublisher {
     /// See [`IslandPublisher::create`].
     pub fn create_named(mapping: &str, event: &str) -> Result<Self, PublishError> {
         let sid = current_user_sid().map_err(PublishError::Os)?;
-        let sa = Attributes::for_user(&sid)?;
-        let mapping = create_mapping(&sa, mapping, &sid)?;
+        Self::create_with_sid(&sid, mapping, event)
+    }
+
+    fn create_with_sid(sid: &str, mapping: &str, event: &str) -> Result<Self, PublishError> {
+        let sa = Attributes::for_user(sid)?;
+        let mapping = create_mapping(&sa, mapping, sid)?;
         // SAFETY: the mapping handle is valid and `BYTES` is what the mapping was sized for.
         let view = unsafe { MapViewOfFile(mapping.0, FILE_MAP_ALL_ACCESS, 0, 0, BYTES) };
         if view.Value.is_null() {
             return Err(os("MapViewOfFile", windows::core::Error::from_thread()));
         }
-        let event = match create_event(&sa, event) {
+        let event = match create_event(&sa, event, sid) {
             Ok(e) => e,
             Err(e) => {
                 // SAFETY: the view was mapped above and is released once.
@@ -224,6 +240,11 @@ impl IslandPublisher {
         }
     }
 
+    #[cfg(test)]
+    pub(crate) fn mapping_handle(&self) -> HANDLE {
+        self.mapping
+    }
+
     pub(crate) fn words(&self) -> &[AtomicU32; WORDS] {
         // SAFETY: the view is page aligned (so aligned for `AtomicU32`), at least `BYTES`
         // (= `WORDS * 4`) long, mapped read-write, and lives until `drop`. Concurrent access
@@ -234,7 +255,6 @@ impl IslandPublisher {
 
 fn create_mapping(sa: &Attributes, name: &str, sid: &str) -> Result<Owned, PublishError> {
     let wide_name = wide(name);
-    let size = u32::try_from(BYTES).unwrap_or(0);
     // SAFETY: the name and attributes outlive the call.
     let handle = unsafe {
         CreateFileMappingW(
@@ -242,7 +262,7 @@ fn create_mapping(sa: &Attributes, name: &str, sid: &str) -> Result<Owned, Publi
             Some(&raw const sa.attributes),
             PAGE_READWRITE,
             0,
-            size,
+            MAPPING_SIZE,
             PCWSTR(wide_name.as_ptr()),
         )
     };
@@ -259,7 +279,7 @@ fn create_mapping(sa: &Attributes, name: &str, sid: &str) -> Result<Owned, Publi
     Ok(handle)
 }
 
-fn create_event(sa: &Attributes, name: &str) -> Result<Owned, PublishError> {
+fn create_event(sa: &Attributes, name: &str, sid: &str) -> Result<Owned, PublishError> {
     let wide_name = wide(name);
     // SAFETY: the name and attributes outlive the call.
     let handle = unsafe {
@@ -272,11 +292,15 @@ fn create_event(sa: &Attributes, name: &str) -> Result<Owned, PublishError> {
     };
     // SAFETY: read the error before any other call can overwrite it.
     let error = unsafe { GetLastError() };
-    match handle {
-        Ok(h) => Ok(Owned(h)),
-        Err(_) if error == ERROR_ACCESS_DENIED => Err(PublishError::Squatted),
-        Err(e) => Err(os("CreateEventW", e)),
+    let handle = match handle {
+        Ok(h) => Owned(h),
+        Err(_) if error == ERROR_ACCESS_DENIED => return Err(PublishError::Squatted),
+        Err(e) => return Err(os("CreateEventW", e)),
+    };
+    if error == ERROR_ALREADY_EXISTS && !owned_by(handle.0, sid)? {
+        return Err(PublishError::Squatted);
     }
+    Ok(handle)
 }
 
 impl Drop for IslandPublisher {

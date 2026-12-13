@@ -29,11 +29,13 @@ fn hex(rgb: [u8; 3]) -> String {
 fn describe(s: &IslandState) -> String {
     let theme = String::from_utf8_lossy(&s.theme_id);
     format!(
-        "phase={:?} situation={:?} pid={} hwnd={:#x} monitor_rect={:?} rest_rect={:?} theme={} accent_wanted={} flow_collapsed={}",
+        "phase={:?} situation={:?} pid={} hwnd={:#x} monitor={:#x} create_time={} monitor_rect={:?} rest_rect={:?} theme={} accent_wanted={} flow_collapsed={}",
         s.phase,
         s.situation,
         s.pid,
         s.hwnd,
+        s.monitor,
+        s.create_time,
         s.monitor_rect,
         s.rest_rect,
         theme.trim_end_matches('\0'),

@@ -6,7 +6,8 @@ use std::sync::atomic::{AtomicU32, Ordering, fence};
 use super::{IslandState, LAYOUT, Phase, SituationCode, WORDS};
 use crate::theme::colour::Rgb;
 
-const SEQ: usize = 1;
+/// The index of the sequence word.
+pub const SEQ: usize = 1;
 const TRIES: usize = 64;
 
 fn lo(v: u64) -> u32 {
