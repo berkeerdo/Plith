@@ -104,6 +104,7 @@ name = "plith-shell"
 version = "0.4.8"
 dependencies = [
  "plith-core",
+ "plith-ipc",
  "plith-monitor",
  "windows",
  "windows-core",
