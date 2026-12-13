@@ -1,5 +1,7 @@
 # Frame Pacer Implementation Plan
 
+> A ticked box means the step was taken, not that nothing deviated. Merged 2026-12-13 (PR #12, `a9bbda5f`). Deviations: Task 3 Step 2 closed without the volume key (note under it); a last-clock test and the consumer doc lines were added after the final review.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** A public `FramePacer` in `plith-render` paces frames exactly as the island loop does
