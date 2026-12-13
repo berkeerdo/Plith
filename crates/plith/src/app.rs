@@ -11,6 +11,7 @@ mod hotkeys;
 mod idle_facts;
 mod idle_wiring;
 mod input;
+mod island_publish;
 mod material_art;
 mod osd_slot;
 mod presence;
@@ -186,6 +187,7 @@ fn run_shell(launch: &Launch, log: &Arc<LogFile>, monitor: &MonitorInfo, display
     // After the settings (the game list), before the render thread draws its first frame.
     start_game_mode(&mut app.borrow_mut(), &shell);
     start_sides(launch, log, &shell, &app, &settings, monitor);
+    island_publish::attach(&shell, &app, display);
     let palette = app.borrow().start_palette();
     let config = render_config(launch, &shell, monitor, display, palette);
     let sample = live::sampler(levels);
