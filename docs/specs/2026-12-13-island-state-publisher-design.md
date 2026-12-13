@@ -134,9 +134,11 @@ Names: `MAPPING_NAME_PREFIX = "Local\\Plith.Island."`, event suffix `.Changed`.
 
 ## App side (`plith`)
 An `IslandPublish` field in `App` holding the publisher and the last written state; one method
-`publish_island(&mut self)` that derives the state and writes only on a change. Called at the
-edges listed in decision 4, on `on_display_changed`, from the theme helper, on start once the
-window exists, and from `Closing`.
+`publish_island(&mut self)` that derives the state and writes only on a change. One hook covers
+every edge of decision 4, the display and the theme: it runs at the end of `App::on_event`
+(every edge, timer, wake and accent poll arrives as a `ShellEvent`; the render thread's
+per-frame shape posts do not), plus once at start when the window exists. `Closing` writes the
+exit state instead. The comparison is a 112-byte equality, cheap next to any event.
 
 ## Verification
 - Unit: core encode, derive, seqlock race; app tests with a fake publisher that count writes
