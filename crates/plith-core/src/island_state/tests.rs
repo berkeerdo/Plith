@@ -159,8 +159,8 @@ fn counter_state(n: u32) -> IslandState {
     let b = u8::try_from(n % 256).unwrap();
     IslandState {
         pid: n,
-        phase: Phase::Collapsed,
-        situation: SituationCode::Normal,
+        phase: Phase::from_byte(u8::try_from(n % 4).unwrap()),
+        situation: SituationCode::from_byte(u8::try_from(n % 5).unwrap()),
         create_time: v,
         hwnd: v,
         monitor: v,
@@ -185,7 +185,8 @@ fn no_torn_reads_under_race() {
             let (words, done) = (Arc::clone(&words), Arc::clone(&done));
             std::thread::spawn(move || {
                 let mut states = 0u32;
-                while done.load(Ordering::Acquire) == 0 {
+                // Keep going until one state was seen, so the test cannot pass without reading.
+                while done.load(Ordering::Acquire) == 0 || states == 0 {
                     if let Read::State(s) = read(&words) {
                         assert!(consistent(&s), "torn read: {s:?}");
                         states += 1;
@@ -199,9 +200,8 @@ fn no_torn_reads_under_race() {
         publish(&words, &counter_state(n));
     }
     done.store(1, Ordering::Release);
-    for r in readers {
-        r.join().unwrap();
-    }
+    let seen: u32 = readers.into_iter().map(|r| r.join().unwrap()).sum();
+    assert!(seen > 0, "no reader saw a state");
     assert_eq!(read(&words), Read::State(counter_state(20_000)));
 }
 
@@ -345,6 +345,7 @@ fn exit_state_is_away_with_zero_hwnd() {
     let e = exit_state(&last);
     assert_eq!(e.situation, SituationCode::Away);
     assert_eq!(e.hwnd, 0);
+    assert_eq!(e.phase, Phase::Hidden);
     assert_eq!(e.rest_rect, last.rest_rect);
     assert_eq!(e.pid, last.pid);
 }

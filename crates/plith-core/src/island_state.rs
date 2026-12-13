@@ -246,10 +246,11 @@ pub fn derive(f: &Facts) -> IslandState {
     }
 }
 
-/// The state written on a normal exit: away, no window, everything else kept.
+/// The state written on a normal exit: hidden, away, no window, everything else kept.
 #[must_use]
 pub fn exit_state(last: &IslandState) -> IslandState {
     IslandState {
+        phase: Phase::Hidden,
         situation: SituationCode::Away,
         hwnd: 0,
         ..*last
