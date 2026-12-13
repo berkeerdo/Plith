@@ -81,7 +81,7 @@ fn run_logged(launch: &Launch, log: &Arc<LogFile>) -> i32 {
     // also skip the guard, so measurements and dev runs work beside a running notch. The guard
     // lives until this function returns.
     let probing = launch.demo.is_some() || launch.idle_check_secs.is_some();
-    let _instance = if probing || launch.fixture.is_some() {
+    let guard = if probing || launch.fixture.is_some() {
         None
     } else {
         match instance::acquire(instance::INSTANCE_NAME) {
@@ -120,7 +120,7 @@ fn run_logged(launch: &Launch, log: &Arc<LogFile>) -> i32 {
         hz: monitor.hz,
         remote: is_remote_session(),
     };
-    let code = run_shell(launch, log, &monitor, display);
+    let code = run_shell(launch, log, &monitor, display, guard.is_some());
     if ole.is_ok() {
         uninit_ui_thread();
     }
@@ -148,7 +148,13 @@ fn render_config(
     }
 }
 
-fn run_shell(launch: &Launch, log: &Arc<LogFile>, monitor: &MonitorInfo, display: Display) -> i32 {
+fn run_shell(
+    launch: &Launch,
+    log: &Arc<LogFile>,
+    monitor: &MonitorInfo,
+    display: Display,
+    main: bool,
+) -> i32 {
     let mailbox = Arc::new(SceneMailbox::new(Scene::default(), Arc::default()));
     let closing = Arc::new(AtomicBool::new(false));
     let fatal = Arc::new(AtomicBool::new(false));
@@ -187,7 +193,7 @@ fn run_shell(launch: &Launch, log: &Arc<LogFile>, monitor: &MonitorInfo, display
     // After the settings (the game list), before the render thread draws its first frame.
     start_game_mode(&mut app.borrow_mut(), &shell);
     start_sides(launch, log, &shell, &app, &settings, monitor);
-    island_publish::attach(&shell, &app, display);
+    island_publish::attach(&shell, &app, display, main);
     let palette = app.borrow().start_palette();
     let config = render_config(launch, &shell, monitor, display, palette);
     let sample = live::sampler(levels);

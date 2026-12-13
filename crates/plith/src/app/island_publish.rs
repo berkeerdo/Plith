@@ -41,8 +41,15 @@ impl IslandPublish {
 
 /// Creates the publisher for the window of `shell` and attaches it to `app`. A failure is logged
 /// as one line and the run goes on without a publisher.
-pub(super) fn attach(shell: &Shell, app: &Rc<RefCell<App>>, display: Display) {
+/// Only the process that holds the single-instance guard (`main`) publishes: demo, idle-check,
+/// fixture and unguarded runs would overwrite the live instance's mapping.
+pub(super) fn attach(shell: &Shell, app: &Rc<RefCell<App>>, display: Display, main: bool) {
     let mut app = app.borrow_mut();
+    if !main {
+        app.log
+            .line("island publisher: off (not the main instance)");
+        return;
+    }
     match IslandPublisher::create() {
         Ok(publisher) => {
             let hwnd = u64::try_from(shell.hwnd()).unwrap_or(0);
@@ -62,7 +69,7 @@ impl App {
             pid: std::process::id(),
             create_time: plith_shell::process::creation_time(),
             hwnd,
-            display: Some(display),
+            display: self.island.display.or(Some(display)),
         };
         self.publish_island();
     }

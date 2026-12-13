@@ -151,4 +151,14 @@ fn no_sink_is_a_no_op() {
     app.publish_island();
     app.publish_exit();
     app.on_event(ShellEvent::Closing);
+    assert!(app.island.last.is_none());
+}
+
+#[test]
+fn a_display_recorded_before_attach_is_kept() {
+    let mut app = rig("island-early", IdleLook::Karot, OpenOn::Welcome).app;
+    app.on_event(ShellEvent::DisplayChanged(display(2560, 6)));
+    let writes = Writes::default();
+    app.attach_island(FakeSink(Rc::clone(&writes)), 77, display(1920, 5));
+    assert_eq!(writes.borrow()[0].monitor, 6);
 }
