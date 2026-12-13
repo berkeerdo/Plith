@@ -8,6 +8,18 @@ All notable changes to Plith are documented here. Format loosely follows
 > were reconstructed rather than kept as the work happened. The tags are authoritative for what
 > each release actually contains.
 
+## [0.4.8] - 2026-12-13
+
+### Changed
+- **Clicks go through the resting island.** The collapsed island no longer catches clicks aimed
+  at a tab or a title bar under it. Rest the pointer on it for a moment (it grows a little to
+  show it is ready) or hold Ctrl, and it opens as before. Dragging a file onto it for the shelf
+  still works.
+
+### Internal
+- The frame pacing of the island's animations is now a shared part other apps can use. The
+  animations look and run the same.
+
 ## [0.4.7] - 2026-12-08
 
 ### Fixed
