@@ -47,18 +47,23 @@ Updated 2026-12-13. Rewritten, not appended; old content goes to `journal/`.
   briefs off. `quality/2026-12-07-brief-hidden.md`. Not by hand: brightness, a brief over a game.
 - Kernel token leak (journal): 163,350 `Toke` on 2026-12-08, 33 h after the reboot (7330), about
   1.3 a second; trouble began near 615k, so reboot every 3 to 4 days. Driver unknown.
-- **Click pass-through merged** 2026-12-11 (PR #11, `8e0103c9`, ADR 0032); not released yet.
+- **Click pass-through merged** 2026-12-11 (PR #11, `8e0103c9`, ADR 0032); released in 0.4.8.
 - **desktop-shell asks** (its ADR 0002 to 0004, 0009): ADR 0033 island state publisher (0036
   adds the theme and accent), ADR 0034 kit staging (0035: stage 1 is a shared `FramePacer`, not
   a shared loop). All accepted by desktop-shell; stage 1 is merged, the publisher is not built.
 - **Kit stage 1 merged** 2026-12-13 (PR #12, `a9bbda5f`, ADR 0035, plan
-  `plans/done/frame-pacer.md`); not released yet. `plith_render::FramePacer` is public and the
+  `plans/done/frame-pacer.md`); released in 0.4.8. `plith_render::FramePacer` is public and the
   island loop runs on it, no behaviour change. Console run `quality/2026-12-11-frame-pacer.md`:
   26 of 26 motions at 240.0 fps, 0 hitches, frame counts equal to `main`. Owed: the volume key
   brief on a build with it (next release run). Parked minors: errors are `String`, `Clocks` is
   `pub(crate)`.
-- **Now:** a patch release with click pass-through and the pacer (Berke's word).
-- **Next:** the publisher, film mode, the quiet dot (order Berke's). Berke updates to 0.4.7 in
+- **0.4.8 published** 2026-12-13 (`f8606752`, tag `v0.4.8`, Latest): click pass-through and the
+  frame pacer. Gates: CI green, all three exes `Valid`, setup SHA-256 `455CAAAE...80BD5` (same
+  digest on GitHub). The signed `plith.exe` started here (OSD link, gate sampling on); its brief
+  demo exited 3 (`skipped: user busy`, Dia full screen) and no volume key came in 5 minutes.
+  Owed by hand on 0.4.8: a volume key brief, the click pass-through checks above.
+- **Now:** nothing in flight.
+- **Next:** the publisher, film mode, the quiet dot (order Berke's). Berke updates to 0.4.8 in
   the app. Idea: update check at start.
 - Builds and runs from the tool shell start with `CreateNoWindow` (`ProcessStartInfo`, no `pwsh
   -File` wrapper): `Start-Process -WindowStyle Hidden` still opened Windows Terminal windows.
