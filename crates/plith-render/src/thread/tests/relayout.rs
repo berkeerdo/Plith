@@ -191,6 +191,7 @@ fn relayout_handle_orders_the_clock_only_on_a_change() {
     let start = Display {
         layout: layout(),
         monitor: 3,
+        monitor_rect: layout().surface,
         hz: 240.0,
         remote: false,
     };

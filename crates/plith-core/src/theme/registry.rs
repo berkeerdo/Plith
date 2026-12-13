@@ -85,6 +85,8 @@ pub struct ResolvedTheme {
     pub dark: bool,
     /// How the solve moved the accent on the open face.
     pub accent_shift: Shift,
+    /// The accent before the solve: the pick, or the pack's own flow.
+    pub wanted_accent: Rgb,
     /// Whether a floor pick was refused for lack of readable ink.
     pub floor_refused: bool,
 }
@@ -171,6 +173,7 @@ impl Registry {
             sheet,
             dark: plain.map_or(pack.dark, |p| p.dark),
             accent_shift: shift,
+            wanted_accent: wanted,
             floor_refused,
         }
     }

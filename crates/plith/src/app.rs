@@ -115,6 +115,7 @@ fn run_logged(launch: &Launch, log: &Arc<LogFile>) -> i32 {
     let display = Display {
         layout,
         monitor: monitor.handle,
+        monitor_rect: monitor.rect,
         hz: monitor.hz,
         remote: is_remote_session(),
     };

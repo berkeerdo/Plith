@@ -343,6 +343,12 @@ fn display_change_logs_and_forwards() {
             1.5,
         ),
         monitor: 9,
+        monitor_rect: plith_core::layout::RectPx {
+            x: 0,
+            y: 0,
+            width: 3840,
+            height: 2160,
+        },
         hz: 120.0,
         remote: true,
     };
