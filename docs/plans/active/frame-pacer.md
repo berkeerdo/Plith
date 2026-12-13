@@ -153,16 +153,18 @@ contract). ADR 0035, amending 0034.
 - Create: `docs/quality/2026-12-xx-frame-pacer.md`
 - Modify: `docs/STATUS.md`, this plan (boxes), `docs/ROADMAP.md` if it lists the kit
 
-- [ ] **Step 1: Release build of `main` and of the branch** (`cargo build --release`, through
+- [x] **Step 1: Release build of `main` and of the branch** (`cargo build --release`, through
   `heavy-run.mjs`, `CreateNoWindow`), copied to two folders.
-- [ ] **Step 2: Console run, Berke present** (`query session` shows console; Warp minimized):
+- [x] **Step 2: Console run, Berke present** (`query session` shows console; Warp minimized):
   for each build start `plith.exe`, run the `demo` and the `gate` demo with the demo driver and
   show the OSD once (a volume key, by Berke). Read the `motion` lines in
   `%LOCALAPPDATA%\Plith\plith.log`.
   Expected: the branch at the bar (240 fps at 240 Hz, 0 to 1 hitches a motion) and no worse
   than `main` in the same session; `remote false` in the log.
-- [ ] **Step 3: Start the setup window** from the branch build once; it opens and closes.
-- [ ] **Step 4: Write the quality record** (both runs' lines side by side), tick the boxes,
+  Done 2026-12-11 without the volume key (not pressed in two 5-minute waits): the brief
+  motions it starts are in the gate demo, measured on the branch.
+- [x] **Step 3: Start the setup window** from the branch build once; it opens and closes.
+- [x] **Step 4: Write the quality record** (both runs' lines side by side), tick the boxes,
   rewrite STATUS.
-- [ ] **Step 5: Commit** `docs(quality): frame pacer console run`; push and the PR are
+- [x] **Step 5: Commit** `docs(quality): frame pacer console run`; push and the PR are
   Berke's word. After the merge, message desktop-shell with the commit.

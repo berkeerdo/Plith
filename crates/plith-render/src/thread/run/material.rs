@@ -41,7 +41,7 @@ where
     N: Fn() -> f64,
 {
     fn now_ms(&self) -> f64 {
-        (self.now)() * 1000.0
+        self.pacer.now() * 1000.0
     }
 
     /// The morph progress of the drawn shape on the current line.

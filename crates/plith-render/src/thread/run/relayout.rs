@@ -10,7 +10,6 @@ use crate::clock::{ClockError, FrameSource};
 use plith_core::clock_choice::ClockKind;
 use plith_core::layout::SurfaceLayout;
 use plith_core::material::art::ThemePaint;
-use plith_core::timeline::VsyncTimeline;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// A new layout for the loop, and the clock to use when the display's clock changed.
@@ -119,10 +118,7 @@ where
         }
         let clock = match next.order {
             Some(order) => {
-                self.hz = next.hz;
-                self.period = 1.0 / next.hz;
-                self.timeline = VsyncTimeline::new(next.hz);
-                self.clocks.replace_order(order);
+                self.pacer.set_display(next.hz, order);
                 "reopened"
             }
             None => "kept",
@@ -130,7 +126,10 @@ where
         let s = next.layout.surface;
         (self.sinks.on_note)(format!(
             "render relayout: {}x{} scale={:.2} hz={:.2} clock={clock}",
-            s.width, s.height, next.layout.scale, self.hz
+            s.width,
+            s.height,
+            next.layout.scale,
+            self.pacer.hz()
         ));
         if repaint && !self.scene.suppression.any() && self.springs_settled() {
             self.paint_frame()?;
