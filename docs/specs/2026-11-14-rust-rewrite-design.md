@@ -145,6 +145,7 @@ decode real art); a normal dependency stays forbidden.
 Added 2026-12-03 with the output picker (R4b): `plith-audio` may use `plith-core`, so the pure
 route rules (process matching, the read-back compare, the self check) stay unit tested there.
 `plith-core` depends on nothing of ours, so the edge cannot make a cycle.
+Added 2026-12-14 with the island publisher: `plith-shell` may use `plith-ipc` (the per-user SDDL and SID).
 
 ## 8. Visual design
 

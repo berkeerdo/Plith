@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const RULES = {
   'plith-core': { plith: [], windows: false },
   'plith-render': { plith: ['plith-core'], dev: ['plith-media'], windows: true },
-  'plith-shell': { plith: ['plith-core', 'plith-monitor'], windows: true },
+  'plith-shell': { plith: ['plith-core', 'plith-monitor', 'plith-ipc'], windows: true },
   'plith-monitor': { plith: ['plith-core'], windows: true },
   'plith-audio': { plith: ['plith-core'], windows: true },
   'plith-media': { plith: [], windows: true },
