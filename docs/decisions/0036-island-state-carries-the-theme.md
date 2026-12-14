@@ -1,6 +1,6 @@
 # 0036 The island state carries the theme world and the accent
 
-Date: 2026-12-11. Status: accepted; not built; amends 0033 (its struct). Asked for by
+Date: 2026-12-11. Status: accepted; built 2026-12-14; details pinned by 0037; amends 0033 (its struct). Asked for by
 desktop-shell: Berke picked the bar's look on 2026-12-11, the bar wears the active Plith world
 on a plain surface, so it must know the world, the accent and when either changes.
 

@@ -16,7 +16,7 @@ function metadata(layout) {
 const real = {
   'plith-core': [],
   'plith-render': ['plith-core'],
-  'plith-shell': ['plith-core'],
+  'plith-shell': ['plith-core', 'plith-ipc'],
   'plith-audio': ['plith-core'],
   'plith-media': [],
   'plith-system': [],

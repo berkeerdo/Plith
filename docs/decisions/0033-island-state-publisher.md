@@ -1,6 +1,6 @@
 # 0033 Plith publishes its island state for a top bar below it
 
-Date: 2026-12-11. Status: accepted; not built. Asked for by desktop-shell (its ADR 0002 and
+Date: 2026-12-11. Status: accepted; built 2026-12-14 (branch feature/island-publisher); details pinned by 0037. Asked for by desktop-shell (its ADR 0002 and
 0004), whose menu bar leaves a gap for the island and sits directly below it in z-order.
 
 **Context:** A top bar that opens a gap for the island needs the island's collapsed size, where

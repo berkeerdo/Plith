@@ -24,6 +24,7 @@ pub(super) fn handle_of(run: &Run) -> RelayoutHandle {
         last: Arc::new(Mutex::new(Display {
             layout: layout(),
             monitor: 0,
+            monitor_rect: layout().surface,
             hz: 240.0,
             remote: false,
         })),

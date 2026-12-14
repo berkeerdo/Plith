@@ -13,6 +13,12 @@ fn display(scale: f64, hz: f64, remote: bool) -> Display {
             scale,
         },
         monitor: 7,
+        monitor_rect: RectPx {
+            x: 0,
+            y: 0,
+            width: 2560,
+            height: 1440,
+        },
         hz,
         remote,
     }
@@ -44,6 +50,20 @@ fn new_monitor_changes_clock() {
     let old = display(1.0, 240.0, false);
     let next = Display { monitor: 8, ..old };
     assert!(old.clock_changed(&next));
+}
+
+#[test]
+fn monitor_rect_change_is_not_a_clock_change() {
+    let old = display(1.0, 240.0, false);
+    let next = Display {
+        monitor_rect: RectPx {
+            x: 100,
+            ..old.monitor_rect
+        },
+        ..old
+    };
+    assert_ne!(old, next);
+    assert!(!old.clock_changed(&next));
 }
 
 #[test]

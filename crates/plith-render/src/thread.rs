@@ -216,6 +216,8 @@ impl RenderHandle {
             last: Arc::new(Mutex::new(Display {
                 layout: config.layout,
                 monitor: config.monitor,
+                // The render thread only compares clocks; the rect is not read here.
+                monitor_rect: config.layout.surface,
                 hz: config.hz,
                 remote: config.remote,
             })),

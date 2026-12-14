@@ -1,7 +1,7 @@
 //! What the notch is laid out for: the surface, the monitor, its refresh rate and whether the
 //! session is remote. A display change compares two of these.
 
-use crate::layout::SurfaceLayout;
+use crate::layout::{RectPx, SurfaceLayout};
 
 /// The display state the window, the hit region and the render thread follow.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -11,6 +11,8 @@ pub struct Display {
     /// The `HMONITOR` of the monitor the island is on (the chosen one, or the primary), as an
     /// integer.
     pub monitor: isize,
+    /// The island monitor's full rectangle in physical pixels.
+    pub monitor_rect: RectPx,
     /// Nominal refresh rate in hertz.
     pub hz: f64,
     /// True in a remote session (timer clock only).

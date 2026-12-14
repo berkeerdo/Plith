@@ -7,6 +7,7 @@ use super::feed::{COLLAPSE_TIMER, Feed};
 use super::gate::GateHost;
 use super::hotkeys::ParityHost;
 use super::input::drag::ActiveDrag;
+use super::island_publish::IslandPublish;
 use super::material_art::{ArtCache, two_x};
 use super::presence::{PresenceHost, away_shown_line};
 use super::saver::Saver;
@@ -138,6 +139,8 @@ pub struct App {
     pub(super) presence: PresenceHost,
     /// The pointer gate of the collapsed island and what was applied to the window.
     pub(super) gate: GateHost,
+    /// The island state published for other programs.
+    pub(super) island: IslandPublish,
 }
 
 impl App {
@@ -186,6 +189,7 @@ impl App {
             situation: SituationState::default(),
             presence: PresenceHost::default(),
             gate: GateHost::default(),
+            island: IslandPublish::default(),
         }
     }
 
@@ -277,6 +281,7 @@ impl App {
         self.log.line(&display.log_line());
         let crossed = two_x(self.scale) != two_x(display.layout.scale);
         self.scale = display.layout.scale;
+        self.island.set_display(display);
         self.sheet_follows(display.monitor);
         // The display row lists the monitors again (one was plugged in or out).
         self.refresh_sheet();
@@ -318,6 +323,7 @@ impl App {
     pub fn on_event(&mut self, event: ShellEvent) {
         match event {
             ShellEvent::Closing => {
+                self.publish_exit();
                 self.closing.store(true, Ordering::Release);
                 self.close_render();
             }
@@ -389,6 +395,7 @@ impl App {
                 .log
                 .line(&raised_line(&foreground, above.as_deref(), immediate)),
         }
+        self.publish_island();
     }
 }
 

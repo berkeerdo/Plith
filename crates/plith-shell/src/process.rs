@@ -1,7 +1,9 @@
 //! Process-wide setup.
 
 use plith_core::situation::Quns;
+use windows::Win32::Foundation::FILETIME;
 use windows::Win32::System::Ole::{OleInitialize, OleUninitialize};
+use windows::Win32::System::Threading::{GetCurrentProcess, GetProcessTimes};
 use windows::Win32::UI::HiDpi::{
     DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetProcessDpiAwarenessContext,
 };
@@ -43,4 +45,31 @@ pub fn user_busy() -> Option<&'static str> {
         Quns::Presentation => Some("QUNS_PRESENTATION_MODE"),
         Quns::Clear => None,
     }
+}
+
+/// The creation time of this process as a FILETIME (100 ns ticks since 1601), to tell a reused
+/// process id apart. Zero when the query fails.
+#[must_use]
+pub fn creation_time() -> u64 {
+    let mut created = FILETIME::default();
+    let (mut exit, mut kernel, mut user) = (
+        FILETIME::default(),
+        FILETIME::default(),
+        FILETIME::default(),
+    );
+    // SAFETY: the pseudo handle of the current process needs no closing; all four out pointers
+    // are valid for the call.
+    let ok = unsafe {
+        GetProcessTimes(
+            GetCurrentProcess(),
+            &raw mut created,
+            &raw mut exit,
+            &raw mut kernel,
+            &raw mut user,
+        )
+    };
+    if ok.is_err() {
+        return 0;
+    }
+    (u64::from(created.dwHighDateTime) << 32) | u64::from(created.dwLowDateTime)
 }

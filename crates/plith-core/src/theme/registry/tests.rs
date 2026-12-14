@@ -78,6 +78,19 @@ fn sodyum_colours_through_gece() {
 }
 
 #[test]
+fn wanted_accent_is_the_pick() {
+    let pick = AccentPick::Colour(rgb("#3366ff"));
+    let r = Registry::builtin().resolve(&gece(), picks(Some(&pick), None));
+    assert_eq!(r.wanted_accent, rgb("#3366ff"));
+}
+
+#[test]
+fn wanted_accent_is_pack_flow_without_pick() {
+    let r = Registry::builtin().resolve(&gece(), none());
+    assert_eq!(r.wanted_accent, rgb("#CAFF33"));
+}
+
+#[test]
 fn kagit_colours_through_gece() {
     let pick = AccentPick::Colour(rgb("#3F6E00"));
     let r = Registry::builtin().resolve(&gece(), picks(Some(&pick), Some("#F3F2ED")));

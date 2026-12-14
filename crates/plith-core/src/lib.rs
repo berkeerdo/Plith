@@ -13,6 +13,7 @@ pub mod gpu_health;
 pub mod hotkey;
 pub mod input;
 pub mod island;
+pub mod island_state;
 pub mod json;
 pub mod lang;
 pub mod launch;

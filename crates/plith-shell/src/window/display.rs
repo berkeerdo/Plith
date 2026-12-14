@@ -27,6 +27,7 @@ pub(crate) fn display_for(monitor: MonitorInfo, remote: bool) -> Display {
     Display {
         layout: SurfaceLayout::new(monitor.rect, monitor.scale),
         monitor: monitor.handle,
+        monitor_rect: monitor.rect,
         hz: monitor.hz,
         remote,
     }
@@ -124,6 +125,7 @@ pub(crate) fn test_display(layout: SurfaceLayout) -> Display {
     Display {
         layout,
         monitor: 0,
+        monitor_rect: layout.surface,
         hz: 60.0,
         remote: false,
     }
