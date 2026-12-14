@@ -39,6 +39,22 @@ pub fn event_name(sid: &str) -> String {
     format!("{MAPPING_PREFIX}{sid}{EVENT_SUFFIX}")
 }
 
+/// The suffix that turns the live names into the probe names, used by runs that do not hold the
+/// single-instance guard (demo, idle check, fixture), so they never touch the live mapping.
+pub const PROBE_SUFFIX: &str = ".Probe";
+
+/// The probe mapping name for a user SID.
+#[must_use]
+pub fn probe_mapping_name(sid: &str) -> String {
+    format!("{}{PROBE_SUFFIX}", mapping_name(sid))
+}
+
+/// The probe change event name for a user SID.
+#[must_use]
+pub fn probe_event_name(sid: &str) -> String {
+    format!("{}{PROBE_SUFFIX}{EVENT_SUFFIX}", mapping_name(sid))
+}
+
 /// What the island is doing.
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

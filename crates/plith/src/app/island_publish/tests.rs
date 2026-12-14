@@ -162,3 +162,15 @@ fn a_display_recorded_before_attach_is_kept() {
     app.attach_island(FakeSink(Rc::clone(&writes)), 77, display(1920, 5));
     assert_eq!(writes.borrow()[0].monitor, 6);
 }
+
+#[test]
+fn only_the_guarded_run_gets_the_live_names() {
+    let (live_mapping, live_event) = super::names("S-1-5", true);
+    assert_eq!(live_mapping, "Local\\Plith.Island.S-1-5");
+    assert_eq!(live_event, "Local\\Plith.Island.S-1-5.Changed");
+    let (mapping, event) = super::names("S-1-5", false);
+    assert_eq!(mapping, "Local\\Plith.Island.S-1-5.Probe");
+    assert_eq!(event, "Local\\Plith.Island.S-1-5.Probe.Changed");
+    assert_ne!(mapping, live_mapping);
+    assert_ne!(event, live_event);
+}

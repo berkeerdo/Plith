@@ -1,5 +1,22 @@
 //! The 28-word wire format and its seqlock. One writer publishes, any number of readers copy
 //! the words and retry while a write is in flight.
+//!
+//! Offsets (ADR 0037), one `u32` word each, little endian; a `u64` is a low word then a high word:
+//!
+//! | word | field |
+//! |---|---|
+//! | 0 | `layout` (1) |
+//! | 1 | `seq` (seqlock, odd while a write is in flight) |
+//! | 2 | `pid` |
+//! | 3 | `phase` (byte 0), `situation` (byte 1), bytes 2 and 3 zero |
+//! | 4, 5 | `create_time` (low, high) |
+//! | 6, 7 | `hwnd` (low, high) |
+//! | 8, 9 | `monitor` (low, high) |
+//! | 10 to 13 | `monitor_rect` (left, top, right, bottom, `i32`) |
+//! | 14 to 17 | `rest_rect` (left, top, right, bottom, `i32`) |
+//! | 18 to 25 | `theme_id` (32 ASCII bytes, NUL padded) |
+//! | 26 | `accent_wanted` (R, G, B, 0) |
+//! | 27 | `flow_collapsed` (R, G, B, 0) |
 
 use std::sync::atomic::{AtomicU32, Ordering, fence};
 

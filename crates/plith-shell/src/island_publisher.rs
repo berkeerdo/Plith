@@ -17,17 +17,19 @@ use windows::Win32::Foundation::{
 };
 use windows::Win32::Security::Authorization::{
     ConvertStringSecurityDescriptorToSecurityDescriptorW, ConvertStringSidToSidW, GetSecurityInfo,
-    SDDL_REVISION_1, SE_KERNEL_OBJECT,
+    SDDL_REVISION_1, SE_KERNEL_OBJECT, SetSecurityInfo,
 };
 use windows::Win32::Security::{
-    EqualSid, OWNER_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, PSID, SECURITY_ATTRIBUTES,
+    ACL, DACL_SECURITY_INFORMATION, EqualSid, GetSecurityDescriptorDacl, GetSecurityDescriptorSacl,
+    LABEL_SECURITY_INFORMATION, OWNER_SECURITY_INFORMATION, PROTECTED_DACL_SECURITY_INFORMATION,
+    PSECURITY_DESCRIPTOR, PSID, SECURITY_ATTRIBUTES,
 };
 use windows::Win32::System::Memory::{
     CreateFileMappingW, FILE_MAP_ALL_ACCESS, MEMORY_MAPPED_VIEW_ADDRESS, MapViewOfFile,
     PAGE_READWRITE, UnmapViewOfFile,
 };
 use windows::Win32::System::Threading::{CreateEventW, SetEvent};
-use windows::core::PCWSTR;
+use windows::core::{BOOL, PCWSTR};
 
 #[cfg(test)]
 mod tests;
@@ -100,6 +102,56 @@ impl Attributes {
             descriptor,
             attributes,
         })
+    }
+}
+
+impl Attributes {
+    /// Re-applies the DACL and the integrity label to an adopted object, so a same-user creator
+    /// of lower integrity cannot keep its own descriptor. Any failure counts as squatted.
+    fn reapply(&self, handle: HANDLE) -> Result<(), PublishError> {
+        let (mut present, mut defaulted) = (BOOL(0), BOOL(0));
+        let mut dacl = std::ptr::null_mut::<ACL>();
+        let mut sacl = std::ptr::null_mut::<ACL>();
+        // SAFETY: the descriptor is valid until `self` drops; the out pointers are valid and
+        // the ACL pointers point into the descriptor.
+        let found = unsafe {
+            GetSecurityDescriptorDacl(
+                self.descriptor,
+                &raw mut present,
+                &raw mut dacl,
+                &raw mut defaulted,
+            )
+            .and_then(|()| {
+                GetSecurityDescriptorSacl(
+                    self.descriptor,
+                    &raw mut present,
+                    &raw mut sacl,
+                    &raw mut defaulted,
+                )
+            })
+        };
+        if found.is_err() || dacl.is_null() || sacl.is_null() {
+            return Err(PublishError::Squatted);
+        }
+        let info = DACL_SECURITY_INFORMATION
+            | PROTECTED_DACL_SECURITY_INFORMATION
+            | LABEL_SECURITY_INFORMATION;
+        // SAFETY: `handle` is a valid kernel object handle; both ACLs live in the descriptor.
+        let status = unsafe {
+            SetSecurityInfo(
+                handle,
+                SE_KERNEL_OBJECT,
+                info,
+                None,
+                None,
+                Some(dacl),
+                Some(sacl),
+            )
+        };
+        if status.is_err() {
+            return Err(PublishError::Squatted);
+        }
+        Ok(())
     }
 }
 
@@ -273,10 +325,24 @@ fn create_mapping(sa: &Attributes, name: &str, sid: &str) -> Result<Owned, Publi
         Err(_) if error == ERROR_ACCESS_DENIED => return Err(PublishError::Squatted),
         Err(e) => return Err(os("CreateFileMappingW", e)),
     };
-    if error == ERROR_ALREADY_EXISTS && !owned_by(handle.0, sid)? {
+    adopt_checks(sa, &handle, error, sid)?;
+    Ok(handle)
+}
+
+/// For an adopted object: the owner must be the user, then the descriptor is applied again.
+fn adopt_checks(
+    sa: &Attributes,
+    handle: &Owned,
+    error: windows::Win32::Foundation::WIN32_ERROR,
+    sid: &str,
+) -> Result<(), PublishError> {
+    if error != ERROR_ALREADY_EXISTS {
+        return Ok(());
+    }
+    if !owned_by(handle.0, sid)? {
         return Err(PublishError::Squatted);
     }
-    Ok(handle)
+    sa.reapply(handle.0)
 }
 
 fn create_event(sa: &Attributes, name: &str, sid: &str) -> Result<Owned, PublishError> {
@@ -297,9 +363,7 @@ fn create_event(sa: &Attributes, name: &str, sid: &str) -> Result<Owned, Publish
         Err(_) if error == ERROR_ACCESS_DENIED => return Err(PublishError::Squatted),
         Err(e) => return Err(os("CreateEventW", e)),
     };
-    if error == ERROR_ALREADY_EXISTS && !owned_by(handle.0, sid)? {
-        return Err(PublishError::Squatted);
-    }
+    adopt_checks(sa, &handle, error, sid)?;
     Ok(handle)
 }
 

@@ -2,6 +2,7 @@ use super::wire::{decode, encode, publish, read};
 use super::*;
 use crate::geometry::IslandShape;
 use crate::layout::{RectPx, SurfaceLayout};
+use crate::pages::idle_pill::rest_shape_for;
 use crate::scene::{Scene, Suppression};
 use crate::settings::IdleLook;
 use crate::shapes;
@@ -265,15 +266,16 @@ fn brief_when_rest_is_brief_ready() {
 
 #[test]
 fn hint_is_collapsed() {
-    let scene = Scene::default();
-    let s = derive_with(
-        &scene,
-        &Situation::Desktop,
-        IdleLook::Karot,
-        &display(1.0, 0),
-    );
+    let d = display(1.0, 0);
+    let scene = Scene {
+        rest: shapes::plain(rest_shape_for(IdleLook::Hidden, true, false, false)),
+        ..Scene::default()
+    };
+    assert_eq!(scene.rest, shapes::REST);
+    let s = derive_with(&scene, &Situation::Desktop, IdleLook::Hidden, &d);
     assert_eq!(s.phase, Phase::Collapsed);
     assert_eq!(s.situation, SituationCode::Normal);
+    assert_eq!(s.rest_rect, rest_rect_px(&d.layout, shapes::REST_HIDDEN));
 }
 
 #[test]
@@ -354,6 +356,14 @@ fn exit_state_is_away_with_zero_hwnd() {
 fn names_follow_the_contract() {
     assert_eq!(mapping_name("S-1-5"), "Local\\Plith.Island.S-1-5");
     assert_eq!(event_name("S-1-5"), "Local\\Plith.Island.S-1-5.Changed");
+    assert_eq!(
+        probe_mapping_name("S-1-5"),
+        "Local\\Plith.Island.S-1-5.Probe"
+    );
+    assert_eq!(
+        probe_event_name("S-1-5"),
+        "Local\\Plith.Island.S-1-5.Probe.Changed"
+    );
     assert_eq!(BYTES, WORDS * 4);
 }
 

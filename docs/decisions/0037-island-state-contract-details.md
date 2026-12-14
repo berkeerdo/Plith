@@ -25,9 +25,14 @@ answers are recorded here rather than only in the spec.
 - Names stay the same across runs. A new Plith adopts a mapping this user owns, evens an odd
   `seq` and rewrites every field. The mapping and event carry the user as owner (`O:<sid>`), so
   an elevated run does not leave an owner a later medium run refuses.
-- Only the instance that holds the single-instance guard publishes. Demo, idle-check and
-  fixture runs skip the guard and would otherwise adopt the live mapping and write `Away` on
-  their exit while the real island runs.
+- Only the instance that holds the single-instance guard publishes to the live names. Demo,
+  idle-check and fixture runs skip the guard and would otherwise adopt the live mapping and
+  write `Away` on their exit while the real island runs.
+- Runs without the guard publish too, under the probe names (`Local\Plith.Island.<sid>.Probe`
+  and `.Probe.Changed`), never the live ones, so a demo motion run pays the real derive and
+  write cost. `island_peek --probe` reads them. Adopting an existing mapping or event that
+  this user owns re-applies the descriptor (DACL and integrity label); a failure counts as
+  squatted.
 - One event waiter: the bar. Tools (`island_peek`) poll `seq` instead of waiting on the event.
 
 **Rejected:**

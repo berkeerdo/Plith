@@ -91,7 +91,7 @@ fn run_logged(launch: &Launch, log: &Arc<LogFile>) -> i32 {
                 return 0;
             }
             Err(error) => {
-                log.line(&format!("single instance check failed: {error}"));
+                log.line(&format!("guard check failed: {error}; probe island names"));
                 None
             }
         }

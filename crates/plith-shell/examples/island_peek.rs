@@ -1,11 +1,13 @@
 //! Dev reader for the island state: polls the current user's mapping every 50 ms and prints a
 //! line whenever the sequence number moved. It never waits on the change event (another
-//! reader would steal the bar's wakeups). Runs until Ctrl+C.
+//! reader would steal the bar's wakeups). `--probe` reads the probe mapping that demo, idle-check
+//! and fixture runs publish to. Runs until Ctrl+C.
 
-use std::sync::atomic::AtomicU32;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::thread::sleep;
 use std::time::Duration;
 
+use plith_core::island_state::wire::SEQ;
 use plith_core::island_state::{self, BYTES, IslandState, Read, WORDS};
 use plith_ipc::security::current_user_sid;
 use windows::Win32::Foundation::{CloseHandle, FILETIME, HANDLE, WAIT_OBJECT_0};
@@ -79,7 +81,12 @@ fn open_publisher(s: &IslandState) -> Option<HANDLE> {
 
 fn main() {
     let sid = current_user_sid().expect("current user sid");
-    let name = wide(&island_state::mapping_name(&sid));
+    let probe = std::env::args().any(|a| a == "--probe");
+    let name = wide(&if probe {
+        island_state::probe_mapping_name(&sid)
+    } else {
+        island_state::mapping_name(&sid)
+    });
     // SAFETY: `name` is NUL-terminated and outlives the call.
     let mapping = unsafe { OpenFileMappingW(FILE_MAP_READ.0, false, PCWSTR(name.as_ptr())) }
         .expect("the mapping is not there: is Plith running?");
@@ -93,10 +100,18 @@ fn main() {
     let mut publisher: Option<(u32, HANDLE)> = None;
     let mut reported_exit = false;
     loop {
-        let seq = words[1].load(std::sync::atomic::Ordering::Acquire);
+        let seq = words[SEQ].load(Ordering::Acquire);
         if seq != last_seq {
+            let read = island_state::read(words);
+            // A successful read returns an even seq. An odd value now means a write started
+            // since, so retry on the next poll instead of labelling the line with it.
+            let seq = words[SEQ].load(Ordering::Acquire);
+            if matches!(read, Read::State(_)) && seq % 2 == 1 {
+                sleep(POLL);
+                continue;
+            }
             last_seq = seq;
-            match island_state::read(words) {
+            match read {
                 Read::State(s) => {
                     println!("seq={seq} {}", describe(&s));
                     if let Some((_, old)) = publisher.take() {
