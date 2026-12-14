@@ -27,10 +27,29 @@ Each line is one `seq` step; no line repeated while nothing changed.
 never followed the brief or the expansion. The probe runs used `--fixture banana`, so the
 `volume` step did not touch the real volume.
 
+## Motion A/B at the console (13:12, Berke away, session moved by `tscon`)
+
+Session `console`, log `remote false`, but the PC's monitor was asleep: Plith started at
+692 x 461 px, scale 1, **60 Hz**, so every motion ran at 14 to 20 fps with 5 to 9 hitches on
+both builds. Warp was not minimized (no window found). The installed 0.4.8 (`main`) and the
+branch ran back to back, `--fixture banana --demo <basic|gate> --exit-after-demo`, all four
+exited with code 0. The branch log says `island publisher: probe`, so it paid the derive,
+resolve and write cost.
+
+| Build | Demo | Motions | Frames per motion |
+|---|---|---|---|
+| main | basic | 15 | expand 10/11/11, page 7/7/9, collapse 10 |
+| branch | basic | 15 | expand 11/11/11, page 7/7/9, collapse 10 |
+| main | gate | 11 | 8, 10, 10, 10, 6, 8, 10, 8, 9, 10, 9 |
+| branch | gate | 11 | 8, 10, 10, 10, 6, 9, 10, 8, 9, 10, 10 |
+
+Frame counts and hitches match motion for motion within one frame. This shows the publisher
+adds no cost visible at this rate; it does **not** show the bar. The 240 Hz run waits for a
+session with the monitor awake, before the 0.4.9 release.
+
 ## Not measured yet
 
-- Motion run at the bar (240 fps, 0 to 1 hitches): needs a console session; over RDP Windows
-  turns animation off. Demo runs now publish under `.Probe`, so that run will pay the cost.
+- Motion run at the bar (240 fps at 240 Hz, 0 to 1 hitches), monitor awake, Warp minimized.
 - Lock and unlock (`Hidden` + `Away`): would lock the remote session.
 - A real game or another app in exclusive fullscreen (`GameExclusive`, `Fullscreen`); the
   demo covers `Game` only.
