@@ -8,6 +8,16 @@ All notable changes to Plith are documented here. Format loosely follows
 > were reconstructed rather than kept as the work happened. The tags are authoritative for what
 > each release actually contains.
 
+## [0.4.9] - 2026-12-15
+
+### Added
+- **Apps can read the island's state.** Plith now publishes where the island is and what it
+  shows (resting, open, a brief, hidden for a game or a lock), with the theme and accent, so a
+  top bar below it can move out of the way and match its colours. Nothing changes on screen.
+
+### Internal
+- Two text styles for a top bar that draws with Plith's renderer.
+
 ## [0.4.8] - 2026-12-13
 
 ### Changed
