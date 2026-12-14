@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-13. Rewritten, not appended; old content goes to `journal/`.
+Updated 2026-12-14. Rewritten, not appended; old content goes to `journal/`.
 
 ## Now
 - R0 to R3, R5, R7 languages, theme switch, settings window, identity r3 and the app icon are
@@ -50,7 +50,7 @@ Updated 2026-12-13. Rewritten, not appended; old content goes to `journal/`.
 - **Click pass-through merged** 2026-12-11 (PR #11, `8e0103c9`, ADR 0032); released in 0.4.8.
 - **desktop-shell asks** (its ADR 0002 to 0004, 0009): ADR 0033 island state publisher (0036
   adds the theme and accent), ADR 0034 kit staging (0035: stage 1 is a shared `FramePacer`, not
-  a shared loop). All accepted by desktop-shell; stage 1 is merged, the publisher is not built.
+  a shared loop). All accepted by desktop-shell; stage 1 and the publisher are merged.
 - **Kit stage 1 merged** 2026-12-13 (PR #12, `a9bbda5f`, ADR 0035, plan
   `plans/done/frame-pacer.md`); released in 0.4.8. `plith_render::FramePacer` is public and the
   island loop runs on it, no behaviour change. Console run `quality/2026-12-11-frame-pacer.md`:
@@ -62,8 +62,16 @@ Updated 2026-12-13. Rewritten, not appended; old content goes to `journal/`.
   digest on GitHub). The signed `plith.exe` started here (OSD link, gate sampling on); its brief
   demo exited 3 (`skipped: user busy`, Dia full screen) and no volume key came in 5 minutes.
   Owed by hand on 0.4.8: a volume key brief, the click pass-through checks above.
+- **Island state publisher merged** 2026-12-14 (PR #13, `8df39711`, ADR 0033, 0036, 0037,
+  plan `plans/done/island-publisher.md`, record `quality/2026-12-14-island-publisher.md`):
+  `Local\Plith.Island.<sid>` + `.Changed`, layout 1; only the guarded instance uses the live
+  names, demo/idle-check/fixture runs publish under `.Probe`. State check by `island_peek`
+  matches the derive table. Motion A/B at the console equal to `main` but at 60 Hz (monitor
+  asleep). **Owed before 0.4.9:** the 240 Hz motion run, lock and unlock, exclusive fullscreen,
+  a runtime theme switch. Parked: `island_peek` seq race (dev tool), two probe runs share a
+  mapping, `Registry::resolve` per event.
 - **Now:** nothing in flight.
-- **Next:** the publisher, film mode, the quiet dot (order Berke's). Berke updates to 0.4.8 in
+- **Next:** 0.4.9 release run (after the owed checks), film mode, the quiet dot (order Berke's). Berke updates to 0.4.8 in
   the app. Idea: update check at start.
 - Builds and runs from the tool shell start with `CreateNoWindow` (`ProcessStartInfo`, no `pwsh
   -File` wrapper): `Start-Process -WindowStyle Hidden` still opened Windows Terminal windows.
@@ -128,8 +136,8 @@ Updated 2026-12-13. Rewritten, not appended; old content goes to `journal/`.
   branches and 2 worktrees (`theme-packs`, `plith-notch-loft`) remain; go on Berke's word.
 
 ## Recent decisions
+- ADR 0037 Island state contract details
 - ADR 0036 The island state carries the theme world and the accent
 - ADR 0035 Kit stage 1 shares the frame pacer, not the render loop
 - ADR 0034 The motion and render code becomes a shared kit, in three stages
 - ADR 0033 Plith publishes its island state for a top bar below it
-- ADR 0032 The collapsed island lets clicks through until the pointer rested

@@ -1,5 +1,11 @@
 # Island State Publisher Implementation Plan
 
+> A ticked box means the step was taken, not that nothing deviated.
+> Deviations, deliberate omissions and decisions are in STATUS / journal.
+> Done 2026-12-14: merged as `8df39711` (PR #13). Not done: the console check of lock,
+> exclusive fullscreen and a runtime theme switch, and the 240 Hz motion run (the console run had
+> the monitor asleep, 60 Hz); see `quality/2026-12-14-island-publisher.md`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Plith publishes its island state (place, phase, situation, world, accent) in a per-user
@@ -238,11 +244,11 @@ world actually drawn; an unknown id draws Gece). `flow_collapsed` = `theme.colla
 - [x] **Step 4: Every CI step locally:** `cargo fmt --all --check`, `cargo clippy --workspace
   -- -D warnings`, `cargo test --workspace`, `node scripts/structure-check.mjs`, the deps check
   CI runs; all through `heavy-run.mjs`.
-- [ ] **Step 5: Commit** `docs: island publisher check and ADR 0037`
+- [x] **Step 5: Commit** `docs: island publisher check and ADR 0037`
 
 ### Task 6: Merge and tell desktop-shell (Berke's word on push, PR and merge)
 
-- [ ] **Step 1:** push the branch, open the PR, CI green, merge on Berke's word.
+- [x] **Step 1:** push the branch, open the PR, CI green, merge on Berke's word.
 - [ ] **Step 2:** message `dshell-bar` with the merge commit, the names, `layout = 1`, the
   derive table location and ADR 0037; update its memory note `desktop-shell-depends-on-plith`.
 - [ ] **Step 3:** plan to `plans/done/` with the honest banner; STATUS rewritten; 0.4.9 release
