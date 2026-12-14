@@ -95,7 +95,7 @@ Derive: the spec's derive table, first row wins. "suppression away" = `scene.sup
 shapes::plain(rest_shape_for(look, false, false, false)))`. `theme_id` from `theme.drawn` (the
 world actually drawn; an unknown id draws Gece). `flow_collapsed` = `theme.collapsed.flow`.
 
-- [ ] **Step 1: Write the failing tests** in `island_state/tests.rs`:
+- [x] **Step 1: Write the failing tests** in `island_state/tests.rs`:
   `encode_decode_round_trips` (a full state with every field non-zero),
   `layout_is_word_zero_and_seq_word_one` (`encode(..)[0] == 1`, `[1] == 0`),
   `theme_id_of_32_bytes_round_trips` (id `"a"` repeated 32),
@@ -111,11 +111,11 @@ world actually drawn; an unknown id draws Gece). `flow_collapsed` = `theme.colla
   `hidden_look_rest_is_sliver` (look `Hidden`, scale 1.5, surface x 100: `rest_rect` height 5,
   width 300), `rest_ignores_ready_and_brief` (rest stays the `REST` rect while `scene.rest` is
   `BRIEF_READY`), `exit_state_is_away_with_zero_hwnd`.
-- [ ] **Step 2: Run them, expect compile failures**
+- [x] **Step 2: Run them, expect compile failures**
   Run: `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith-core island_state`
-- [ ] **Step 3: Implement** the interfaces above in `island_state.rs` and `island_state/wire.rs`.
-- [ ] **Step 4: Run, expect all pass**, same command; then `cargo clippy -p plith-core -- -D warnings`.
-- [ ] **Step 5: Commit** `feat(core): island state wire format`
+- [x] **Step 3: Implement** the interfaces above in `island_state.rs` and `island_state/wire.rs`.
+- [x] **Step 4: Run, expect all pass**, same command; then `cargo clippy -p plith-core -- -D warnings`.
+- [x] **Step 5: Commit** `feat(core): island state wire format`
 
 ### Task 2: `Display.monitor_rect` and `ResolvedTheme.wanted_accent`
 
@@ -133,14 +133,14 @@ world actually drawn; an unknown id draws Gece). `flow_collapsed` = `theme.colla
 - A changed monitor rect alone (same monitor, same hz) is a display change but not a
   `clock_changed`; `clock_changed` stays as it is.
 
-- [ ] **Step 1: Write the failing tests:** `wanted_accent_is_the_pick` (adjustable pack, pick
+- [x] **Step 1: Write the failing tests:** `wanted_accent_is_the_pick` (adjustable pack, pick
   `#3366ff` -> `wanted_accent == Rgb([0x33,0x66,0xff])`), `wanted_accent_is_pack_flow_without_pick`,
   `monitor_rect_change_is_not_a_clock_change`.
-- [ ] **Step 2: Run, expect failure:** `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith-core`
-- [ ] **Step 3: Implement** the two fields and fill them at every construction site.
-- [ ] **Step 4: Run the workspace tests**, expect pass:
+- [x] **Step 2: Run, expect failure:** `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith-core`
+- [x] **Step 3: Implement** the two fields and fill them at every construction site.
+- [x] **Step 4: Run the workspace tests**, expect pass:
   `node ~/.claude/bin/heavy-run.mjs -- cargo test --workspace`; clippy workspace clean.
-- [ ] **Step 5: Commit** `feat(core): monitor rect and wanted accent`
+- [x] **Step 5: Commit** `feat(core): monitor rect and wanted accent`
 
 ### Task 3: `plith-shell::island_publisher` and `island_peek`
 
@@ -172,16 +172,16 @@ world actually drawn; an unknown id draws Gece). `flow_collapsed` = `theme.colla
   `SYNCHRONIZE` and prints `exited` when it signals and `create_time` matches. It never waits on
   the event (spec decision 11).
 
-- [ ] **Step 1: Write the failing tests** (Windows, unique names with the test name and
+- [x] **Step 1: Write the failing tests** (Windows, unique names with the test name and
   process id): `write_then_read_back` (create, write a state, open a second view by
   `OpenFileMappingW`, `read` gives the same state), `write_signals_the_event` (`OpenEventW` +
   `WaitForSingleObject(.., 0) == WAIT_OBJECT_0` after a write), `adopts_existing_mapping`
   (create, set word 1 to 7 by hand, drop nothing, `create_named` again with the same names ->
   `Ok`, a write leaves seq 10), `creation_time_is_nonzero_and_stable`.
-- [ ] **Step 2: Run, expect failure:** `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith-shell island_publisher`
-- [ ] **Step 3: Implement** the module, the helper and the example.
-- [ ] **Step 4: Run, expect pass;** `cargo build -p plith-shell --examples`; clippy clean.
-- [ ] **Step 5: Commit** `feat(shell): island state publisher`
+- [x] **Step 2: Run, expect failure:** `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith-shell island_publisher`
+- [x] **Step 3: Implement** the module, the helper and the example.
+- [x] **Step 4: Run, expect pass;** `cargo build -p plith-shell --examples`; clippy clean.
+- [x] **Step 5: Commit** `feat(shell): island state publisher`
 
 ### Task 4: Wire the publisher into `App`
 
@@ -203,16 +203,16 @@ world actually drawn; an unknown id draws Gece). `flow_collapsed` = `theme.colla
   the current look, `situation.current(..)`, the resolved theme; write only when `!= last`),
   `App::publish_exit(&mut self)`.
 
-- [ ] **Step 1: Write the failing tests** with a fake sink that records writes:
+- [x] **Step 1: Write the failing tests** with a fake sink that records writes:
   `first_publish_writes_once`, `same_state_does_not_write_again`,
   `pointer_events_do_not_write` (100 `ShellEvent::Pointer` samples -> no new write),
   `expand_writes_expanded_then_collapse_writes_collapsed`, `lock_writes_hidden_away`,
   `theme_switch_writes_new_theme_id`, `display_change_writes_new_rest_rect`,
   `closing_writes_away_with_zero_hwnd`, `no_sink_is_a_no_op`.
-- [ ] **Step 2: Run, expect failure:** `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith island_publish`
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run the workspace tests and clippy, expect pass.**
-- [ ] **Step 5: Commit** `feat(app): publish island state`
+- [x] **Step 2: Run, expect failure:** `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith island_publish`
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run the workspace tests and clippy, expect pass.**
+- [x] **Step 5: Commit** `feat(app): publish island state`
 
 ### Task 5: ADR, console check, CI steps
 
@@ -223,18 +223,19 @@ world actually drawn; an unknown id draws Gece). `flow_collapsed` = `theme.colla
   `docs/quality/2026-12-13-island-publisher.md` (the console record)
 - Modify: `docs/STATUS.md` (rewrite "Now"), this plan's boxes.
 
-- [ ] **Step 1: Write ADR 0037** from the spec's decisions 1, 2, 3, 10, 11 and the drawn id.
+- [x] **Step 1: Write ADR 0037** from the spec's decisions 1, 2, 3, 10, 11 and the drawn id.
 - [ ] **Step 2: Console check** (`query session` shows the console; Warp minimized): build
   release, start `plith.exe` and `cargo run -p plith-shell --example island_peek --release`.
   Record a line for each: start (`Collapsed`, `Normal`, theme id, rest rect 200 x 32 DIP times
   scale), expand and collapse by hand, a volume key brief (`Brief` then `Collapsed`), the
-  Hidden look (rest height 3 x scale), a world switch, an accent pick, a game or the demo
-  situation (`Hidden`, `Game`), lock and unlock (`Hidden`, `Away`), quit from the tray (`Away`,
+  Hidden look (rest height 3 x scale), a world switch, an accent pick, a real game or a
+  fullscreen app (`Hidden`, `Game` or `Fullscreen`; demo runs publish only under `.Probe`), lock and unlock (`Hidden`, `Away`), quit from the tray (`Away`,
   hwnd 0, then `exited`), start again and kill it from Task Manager (`exited` without `Away`).
   Expected: every line matches the derive table; no line repeats while nothing changes.
-- [ ] **Step 3: Motion run** of the demo at the console: 240 fps at 240 Hz, 0 to 1 hitches,
+- [ ] **Step 3: Motion run** of the demo at the console (it publishes under `.Probe`, so the
+  publisher cost is paid): 240 fps at 240 Hz, 0 to 1 hitches,
   frame counts equal to `main`'s last record.
-- [ ] **Step 4: Every CI step locally:** `cargo fmt --all --check`, `cargo clippy --workspace
+- [x] **Step 4: Every CI step locally:** `cargo fmt --all --check`, `cargo clippy --workspace
   -- -D warnings`, `cargo test --workspace`, `node scripts/structure-check.mjs`, the deps check
   CI runs; all through `heavy-run.mjs`.
 - [ ] **Step 5: Commit** `docs: island publisher check and ADR 0037`

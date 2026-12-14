@@ -4,6 +4,10 @@ Date: 2026-12-13. Decisions: ADR 0033 (the channel), ADR 0036 (theme and accent 
 spec fixes what the ADRs left open and where the code goes. Reader: desktop-shell (its ADR 0004,
 0009), whose menu bar sits below the island and leaves a gap for it.
 
+Amended by ADR 0037 (2026-12-14), which wins where they differ: the exit write also sets
+`phase = Hidden`; both objects carry the owner `O:<sid>`; runs without the single-instance
+guard publish only under the `.Probe` names; adoption re-applies the descriptor.
+
 ## Intent
 A top bar needs the island's collapsed size, its monitor, its phase, the situation, the world
 and the accent, and needs to know when any of them change or Plith is gone. Today it finds the
