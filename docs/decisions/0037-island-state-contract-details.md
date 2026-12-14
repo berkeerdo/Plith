@@ -32,7 +32,7 @@ answers are recorded here rather than only in the spec.
   and `.Probe.Changed`), never the live ones, so a demo motion run pays the real derive and
   write cost. `island_peek --probe` reads them. Adopting an existing mapping or event that
   this user owns re-applies the descriptor (DACL and integrity label); a failure counts as
-  squatted.
+  squatted. This stops new opens only: a handle the creator already holds keeps its access.
 - One event waiter: the bar. Tools (`island_peek`) poll `seq` instead of waiting on the event.
 
 **Rejected:**

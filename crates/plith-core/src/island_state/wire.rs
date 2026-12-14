@@ -14,7 +14,7 @@
 //! | 8, 9 | `monitor` (low, high) |
 //! | 10 to 13 | `monitor_rect` (left, top, right, bottom, `i32`) |
 //! | 14 to 17 | `rest_rect` (left, top, right, bottom, `i32`) |
-//! | 18 to 25 | `theme_id` (32 ASCII bytes, NUL padded) |
+//! | 18 to 25 | `theme_id` (32 UTF-8 bytes, zero padded) |
 //! | 26 | `accent_wanted` (R, G, B, 0) |
 //! | 27 | `flow_collapsed` (R, G, B, 0) |
 
