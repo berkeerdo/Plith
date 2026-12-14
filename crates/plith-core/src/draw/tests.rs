@@ -43,6 +43,21 @@ fn style_table_matches_the_design() {
     );
 }
 
+#[test]
+fn bar_styles_are_heavier_than_their_island_twins() {
+    let name = style_spec(TextStyle::BarName);
+    assert_eq!(
+        (name.family, name.size_dip, name.weight, name.uppercase),
+        (Family::Sans, 13.0, 600, false)
+    );
+    let clock = style_spec(TextStyle::BarClock);
+    assert_eq!(
+        (clock.family, clock.size_dip, clock.weight, clock.uppercase),
+        (Family::Mono, 12.0, 500, false)
+    );
+    assert!((clock.tracking_em - 0.06).abs() < f32::EPSILON);
+}
+
 fn timeline(playing: bool) -> SeekTimeline {
     SeekTimeline {
         position_s: 30.0,

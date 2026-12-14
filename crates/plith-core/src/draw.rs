@@ -76,6 +76,10 @@ pub enum TextStyle {
     CardName,
     /// A theme card blurb: regular sans 11.
     CardBlurb,
+    /// A name on the desktop-shell top bar: semibold sans 13.
+    BarName,
+    /// The clock on the desktop-shell top bar: medium mono 12.
+    BarClock,
 }
 
 /// Where an overlong line loses its characters.
@@ -417,6 +421,8 @@ pub fn style_spec(style: TextStyle) -> StyleSpec {
         TextStyle::Step => (Family::Mono, 12.0, 500, true, MONO_TRACKING),
         TextStyle::CardName => (Family::Mono, 10.5, 400, false, MONO_TRACKING),
         TextStyle::CardBlurb => (Family::Sans, 11.0, 400, false, 0.0),
+        TextStyle::BarName => (Family::Sans, 13.0, 600, false, 0.0),
+        TextStyle::BarClock => (Family::Mono, 12.0, 500, false, MONO_TRACKING),
     };
     StyleSpec {
         family,
