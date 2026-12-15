@@ -156,7 +156,7 @@ the live setting before every reading. A row above Kapanma in the General sectio
   value). 0032 keeps its text, gets the amended note.
 - [x] **Step 2: Every CI step locally** (fmt, clippy `-D warnings`, full tests through
   heavy-run, `node scripts/structure-check.mjs`, deps). All green.
-- [ ] **Step 3: Console runs** (Berke present, `query session` shows console, Warp
+- [ ] **Step 3: Console runs** (motion half done 2026-12-15, hand half owed before 0.4.10) (Berke present, `query session` shows console, Warp
   minimized): release build, four `gate` demo runs, each preceded by `restdelay 100|200|400|700`
   in a script copy. Bar: 240 fps, 0 to 1 hitches per motion. Then by hand per step: Berke
   rests on the pill a few times; the log's `ready (rest) after N ms` lines give rest start
