@@ -23,6 +23,7 @@ fn apply(step: &DemoStep, scene: Scene) -> Scene {
         | DemoStep::Content(_)
         | DemoStep::Leave
         | DemoStep::Delay(_)
+        | DemoStep::RestDelay(_)
         | DemoStep::Fullscreen(_)
         | DemoStep::Foreground(_)
         | DemoStep::Quns(_)

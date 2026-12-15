@@ -403,11 +403,13 @@ pub(super) fn inside_pill() -> plith_core::gate::Sample {
     }
 }
 
-/// Feeds the gate a rest at the pill's centre: two readings `REST_MS` apart on the app's own
-/// timeline, so a click that follows reaches a collapsed island the way a rested pointer's does.
+/// Feeds the gate a rest at the pill's centre: two readings the chosen rest apart on the app's
+/// own timeline, so a click that follows reaches a collapsed island the way a rested pointer's
+/// does.
 pub(super) fn rest_on_pill(app: &mut App) {
+    let rest_ms = u64::from(app.settings.display.rest.ms());
     app.on_pointer_at(inside_pill(), 1_000);
-    app.on_pointer_at(inside_pill(), 1_000 + plith_core::gate::REST_MS);
+    app.on_pointer_at(inside_pill(), 1_000 + rest_ms);
 }
 
 /// Clicks the pill as a user does: the pointer rests on it first, then the click lands.

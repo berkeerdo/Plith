@@ -3,7 +3,7 @@
 
 use super::state::App;
 use plith_core::demo::DemoStep;
-use plith_core::gate::{Gate, GateState, REST_MS, Sample, gate_line};
+use plith_core::gate::{Gate, GateState, Sample, Why, gate_line};
 use plith_core::presence::Island;
 use plith_core::shapes::REST;
 use std::sync::mpsc::{self, Sender};
@@ -20,6 +20,8 @@ pub(super) struct GateHost {
     sampling: Option<bool>,
     /// Whether a reading, and one inside the island, arrived since sampling last started.
     heard: (bool, bool),
+    /// How long the rest had lasted at the last reading, for the `ready (rest)` log line.
+    waited: Option<u64>,
 }
 
 /// Makes the demo's step channel and attaches its receiving end only on a demo run: an attached
@@ -67,13 +69,17 @@ impl App {
     }
 
     /// Feeds the gate one reading and applies the answer.
+    /// The rest time is the live setting, so a change applies to the rest in progress.
     fn feed_gate(&mut self, sample: Sample, now_ms: u64) {
+        let rest_ms = u64::from(self.settings.display.rest.ms());
+        self.gate.gate.set_rest_ms(rest_ms);
         self.gate.gate.on_sample(sample, now_ms);
+        self.gate.waited = self.gate.gate.waited(now_ms);
         self.sync_gate();
     }
 
     /// The demo's `rest` step: it stands in for the pointer while no sampler runs. `on` feeds two
-    /// readings `REST_MS` apart at the pill's centre, so the gate is ready at once; off feeds one
+    /// readings the rest time apart at the pill's centre, so the gate is ready at once; off feeds one
     /// reading outside the pill. Real pointer readings still pass the sampling guard of
     /// `on_pointer_at`.
     pub(super) fn demo_rest(&mut self, on: bool) {
@@ -86,7 +92,8 @@ impl App {
         };
         self.feed_gate(sample, now);
         if on {
-            self.feed_gate(sample, now + REST_MS);
+            let rest_ms = u64::from(self.settings.display.rest.ms());
+            self.feed_gate(sample, now + rest_ms);
         }
     }
 
@@ -128,7 +135,13 @@ impl App {
         if let Some(from) = self.gate.logged.replace(state)
             && from != state
         {
-            self.log.line(&gate_line(from, state));
+            let mut line = gate_line(from, state);
+            if state == GateState::Ready(Why::Rest)
+                && let Some(ms) = self.gate.waited
+            {
+                line = format!("{line} after {ms} ms");
+            }
+            self.log.line(&line);
         }
         let (through, sampling) = self.gate_wants();
         if let Some(window) = self.presence.window.as_deref() {

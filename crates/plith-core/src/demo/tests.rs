@@ -302,3 +302,14 @@ fn builtin_gate_parses() {
     assert_eq!(script.steps.last(), Some(&DemoStep::Wait(1500)));
     assert!(script.steps.contains(&DemoStep::Volume(30)));
 }
+
+#[test]
+fn restdelay_step_parses() {
+    let script = DemoScript::parse("restdelay 400; rest on").unwrap();
+    assert_eq!(
+        script.steps,
+        vec![DemoStep::RestDelay(400), DemoStep::Rest(true)]
+    );
+    assert!(DemoScript::parse("restdelay").is_err());
+    assert!(DemoScript::parse("restdelay x").is_err());
+}
