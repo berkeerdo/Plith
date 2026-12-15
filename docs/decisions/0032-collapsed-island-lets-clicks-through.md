@@ -1,6 +1,7 @@
 # 0032 The collapsed island lets clicks through until the pointer rested
 
-Date: 2026-12-09. Status: accepted; narrows 0004, amends 0011. Spec
+Date: 2026-12-09. Status: accepted; narrows 0004, amends 0011; the rest time is a setting since
+0038 (2026-12-15). Spec
 `specs/2026-12-08-click-pass-through-design.md`, plan `plans/done/click-pass-through.md`.
 
 **Context:** ADR 0004 says clicks inside the island's region toggle it and clicks outside reach
