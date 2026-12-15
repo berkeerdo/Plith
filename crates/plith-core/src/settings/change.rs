@@ -1,6 +1,6 @@
 //! One edit of the settings and what it makes the running app redo.
 
-use super::display::{CollapseDelay, OsdHold};
+use super::display::{CollapseDelay, OsdHold, RestDelay};
 use super::parity::BrightnessStep;
 use super::{
     FlyoutPref, HeadSlot, IdleLook, LangChoice, LocationMode, OpenOn, RunSpan, Settings, TempUnit,
@@ -65,6 +65,8 @@ pub enum SettingChange {
     },
     /// The collapse delay.
     Collapse(CollapseDelay),
+    /// The rest before the collapsed pill takes clicks.
+    Rest(RestDelay),
     /// The OSD hold.
     OsdHold(OsdHold),
     /// Whether track and output changes show as a brief.
@@ -103,6 +105,8 @@ pub struct Effects {
     pub display: bool,
     /// The collapse delay changed; the next leave uses it, the value only needs saving.
     pub collapse: bool,
+    /// The rest delay changed; the gate reads it per reading, the value only needs saving.
+    pub rest: bool,
     /// Send the monitor and the hold to the OSD helper.
     pub osd_prefs: bool,
     /// The media brief switch changed; nothing to redo, the feed reads it from the settings it
@@ -173,6 +177,7 @@ pub fn apply_change(settings: &mut Settings, change: SettingChange) -> Effects {
             effects.osd_prefs = changed;
         }
         SettingChange::Collapse(v) => effects.collapse = set(&mut settings.display.collapse, v),
+        SettingChange::Rest(v) => effects.rest = set(&mut settings.display.rest, v),
         SettingChange::OsdHold(v) => effects.osd_prefs = set(&mut settings.display.osd_hold, v),
         SettingChange::BriefMedia(v) => effects.brief = set(&mut settings.display.brief_media, v),
         SettingChange::GameToggle(exe) => {

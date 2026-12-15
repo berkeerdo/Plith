@@ -21,6 +21,7 @@ fn delays_round_trip_through_the_file() {
                 .to_owned(),
             monitor_name: "LG ULTRAGEAR".to_owned(),
             collapse: CollapseDelay::S5,
+            rest: RestDelay::Ms700,
             osd_hold: OsdHold::S3,
             brief_media: false,
         },
@@ -29,6 +30,7 @@ fn delays_round_trip_through_the_file() {
     let text = serialize(&s);
     assert!(text.contains("display.collapse_ms=5000\n"), "{text}");
     assert!(text.contains("display.osd_hold_ms=3000\n"), "{text}");
+    assert!(text.contains("display.rest_ms=700\n"), "{text}");
     let (back, problems) = parse(&text);
     assert!(problems.is_empty(), "{problems:?}");
     assert_eq!(back.display, s.display);
@@ -148,6 +150,62 @@ fn brief_media_change_sets_the_pref_and_its_effect() {
     assert!(!s.display.brief_media);
     assert_eq!(
         apply_change(&mut s, SettingChange::BriefMedia(false)),
+        Effects::default()
+    );
+}
+
+#[test]
+fn rest_delay_defaults_to_200() {
+    assert_eq!(DisplayPrefs::default().rest.ms(), 200);
+    assert_eq!(RestDelay::default(), RestDelay::Ms200);
+}
+
+#[test]
+fn a_file_without_rest_ms_reads_200_and_writes_it_back() {
+    let (s, problems) = parse("display.collapse_ms=1000\n");
+    assert!(problems.is_empty(), "{problems:?}");
+    assert_eq!(s.display.rest, RestDelay::Ms200);
+    assert!(serialize(&s).contains("display.rest_ms=200\n"));
+}
+
+#[test]
+fn rest_delay_snaps_to_the_nearest_step() {
+    assert_eq!(RestDelay::nearest(150), RestDelay::Ms200);
+    assert_eq!(RestDelay::nearest(0), RestDelay::Ms100);
+    assert_eq!(RestDelay::nearest(-40), RestDelay::Ms100);
+    assert_eq!(RestDelay::nearest(550), RestDelay::Ms700);
+    assert_eq!(RestDelay::nearest(99_999), RestDelay::Ms700);
+    for step in RestDelay::ALL {
+        assert_eq!(RestDelay::nearest(i64::from(step.ms())), step);
+    }
+    let ms: Vec<u32> = RestDelay::ALL.iter().map(|r| r.ms()).collect();
+    assert_eq!(ms, [100, 200, 400, 700]);
+}
+
+#[test]
+fn rest_ms_line_round_trips() {
+    let mut d = DisplayPrefs::default();
+    assert_eq!(apply(&mut d, "display.rest_ms", "400"), Some(true));
+    assert_eq!(d.rest, RestDelay::Ms400);
+    assert_eq!(apply(&mut d, "display.rest_ms", "x"), Some(false));
+    assert_eq!(d.rest, RestDelay::Ms400, "a bad value keeps what was there");
+    assert!(lines(&d).contains("display.rest_ms=400\n"));
+}
+
+#[test]
+fn rest_change_sets_and_flags() {
+    let mut s = Settings::default();
+    let effects = apply_change(&mut s, SettingChange::Rest(RestDelay::Ms700));
+    assert_eq!(
+        effects,
+        Effects {
+            rest: true,
+            ..Effects::default()
+        }
+    );
+    assert_eq!(s.display.rest, RestDelay::Ms700);
+    assert_eq!(
+        apply_change(&mut s, SettingChange::Rest(RestDelay::Ms700)),
         Effects::default()
     );
 }
