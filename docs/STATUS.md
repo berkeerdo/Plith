@@ -37,11 +37,19 @@ Updated 2026-12-15. Rewritten, not appended; old content goes to `journal/`.
 - **Briefs** (ADR 0029 to 0031): volume, mute, track or output change grows the pill into one
   brief; `display.brief_media` turns track and output briefs off. Not by hand: brightness.
 - Kernel token leak (journal): reboot every 3 to 4 days. Driver unknown.
-- **Now:** nothing in flight.
-- **Next:** the rest delay as a setting (Berke 2026-12-15: the 200 ms before the pill takes the
-  pointer, set in Settings; a stepped row like the collapse delay, for example 100, 200, 400,
-  700 ms; a new ADR replaces 0032's "no setting" line; measure each step with the `gate` demo).
-  Then film mode, the quiet dot (order Berke's). Idea: update check at start.
+- **Now:** the rest delay setting (ADR 0038, plan `plans/active/rest-delay.md`) is built on
+  `feature/rest-delay` (4 commits, `c6afc5a3..46fb5807`, not merged, not pushed): Tıklama row
+  above Kapanma, 100 / 200 / 400 / 700 ms, default 200, key `display.rest_ms`. Every CI step
+  green locally (2455 tests); Opus branch review: no Critical or Important, deferred minors in
+  the next bullet but one. Owed before merge: plan Task 4 Step 3 on the console (gate
+  demo per step with `restdelay <ms>`, then Berke rests by hand; the log's `ready (rest) after
+  N ms` counts from the rest start). The session was RDP on 2026-12-15, so it waits.
+- **Next:** that console run, then merge. Then film mode, the quiet dot (order Berke's). Idea:
+  update check at start.
+- Rest delay deferred minors (review 2026-12-15): Spanish sub reads better as "al detenerse el
+  puntero", Polish label "Kliknięcie"; label and sub never say the wait comes before the pill
+  takes clicks (copy, Berke's call); the fit test skips the last rule (page ends near 540 of
+  560 px); `general.rs` `build` is about 75 of 80 lines.
 - Builds and runs from the tool shell start with `CreateNoWindow` (`ProcessStartInfo`, no `pwsh
   -File` wrapper): `Start-Process -WindowStyle Hidden` still opened Windows Terminal windows.
   Motion runs: minimize Warp first (54% of the GPU spoiled a run on both builds, 2026-12-03).
