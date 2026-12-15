@@ -1,6 +1,6 @@
 //! The General section: language, the page the island opens on, start and update switches,
-//! the display the island is on, how long it waits before closing and whether it shows track
-//! and output changes.
+//! the display the island is on, how long the pill waits before it takes clicks, how long it
+//! waits before closing and whether it shows track and output changes.
 
 use super::controls::{Page, TOGGLE_W, Word, choice_w, word};
 use super::layout::{FIRST_ROW, ROW};
@@ -9,7 +9,7 @@ use super::{SheetAction, SheetFacts, SheetView, display_row};
 use crate::lang::Lang;
 use crate::lang::sheet::{SheetText as S, lang_name, seconds_label};
 use crate::settings::change::SettingChange;
-use crate::settings::display::CollapseDelay;
+use crate::settings::display::{CollapseDelay, RestDelay};
 use crate::settings::{LangChoice, OpenOn};
 
 pub(super) fn build(p: &mut Page, facts: &SheetFacts, view: &SheetView) {
@@ -79,6 +79,9 @@ pub(super) fn build(p: &mut Page, facts: &SheetFacts, view: &SheetView) {
     t += display_row::build(p, facts, view, t);
     p.rule(t);
 
+    t += rest_row(p, facts, t);
+    p.rule(t);
+
     t += collapse_row(p, facts, t);
     p.rule(t);
 
@@ -90,6 +93,26 @@ pub(super) fn build(p: &mut Page, facts: &SheetFacts, view: &SheetView) {
 const COLLAPSE_ROW: u8 = 5;
 /// The row index of the Parça ve çıkış switch.
 const MEDIA_ROW: u8 = 6;
+/// The row index of the Tıklama choice: a new number, so no older row moves.
+const REST_ROW: u8 = 7;
+
+/// The Tıklama row at `t`: one choice per rest delay; returns its height.
+fn rest_row(p: &mut Page, facts: &SheetFacts, t: f64) -> f64 {
+    let rest = facts.settings.display.rest;
+    let words: Vec<Word> = RestDelay::ALL
+        .into_iter()
+        .map(|d| {
+            word(
+                seconds_label(d.ms(), facts.lang),
+                rest == d,
+                SettingChange::Rest(d),
+            )
+        })
+        .collect();
+    let ctl = choice_w(&words);
+    let h = p.head_beside(t, p.word(S::RowRest), Some(p.word(S::SubRest)), true, ctl);
+    h + p.choice(REST_ROW, t, words, true)
+}
 
 /// The Parça ve çıkış row at `t`: one switch for track and output briefs; returns its height.
 fn media_row(p: &mut Page, facts: &SheetFacts, t: f64) -> f64 {

@@ -1,6 +1,6 @@
-//! The copy of the display and timing rows (Ekran, Kapanma, Ekranda kalma, Parça ve çıkış) in
-//! the eight languages. Each entry lists the languages in `Lang::ALL` order: English, Turkish,
-//! German, Spanish, French, Portuguese, Italian, Polish.
+//! The copy of the display and timing rows (Ekran, Tıklama, Kapanma, Ekranda kalma, Parça ve
+//! çıkış) in the eight languages. Each entry lists the languages in `Lang::ALL` order: English,
+//! Turkish, German, Spanish, French, Portuguese, Italian, Polish.
 
 use super::SheetText;
 use crate::lang::Lang;
@@ -21,6 +21,8 @@ pub(super) fn is_display(t: SheetText) -> bool {
             | SheetText::WordDisplayN
             | SheetText::RowCollapse
             | SheetText::SubCollapse
+            | SheetText::RowRest
+            | SheetText::SubRest
             | SheetText::RowOsdHold
             | SheetText::SubOsdHold
             | SheetText::RowBriefMedia
@@ -104,6 +106,7 @@ fn timing(t: SheetText, lang: Lang) -> &'static str {
                 "Czekanie po odej\u{15b}ciu kursora",
             ],
         ),
+        SheetText::RowRest | SheetText::SubRest => rest(t, lang),
         SheetText::RowOsdHold => pick(
             lang,
             [
@@ -132,6 +135,38 @@ fn timing(t: SheetText, lang: Lang) -> &'static str {
         ),
         SheetText::UnitSeconds => pick(lang, ["S", "SN", "S", "S", "S", "S", "S", "S"]),
         _ => brief_media(t, lang),
+    }
+}
+
+/// The Tıklama row: the rest before the collapsed pill takes clicks.
+fn rest(t: SheetText, lang: Lang) -> &'static str {
+    match t {
+        SheetText::RowRest => pick(
+            lang,
+            [
+                "Click",
+                "T\u{131}klama",
+                "Klicken",
+                "Clic",
+                "Clic",
+                "Clique",
+                "Clic",
+                "Klik",
+            ],
+        ),
+        _ => pick(
+            lang,
+            [
+                "Wait once the pointer rests",
+                "\u{130}mle\u{e7} durunca bekleme",
+                "Wartezeit, wenn der Zeiger ruht",
+                "Espera al detener el puntero",
+                "D\u{e9}lai une fois le pointeur immobile",
+                "Espera com o ponteiro parado",
+                "Attesa a puntatore fermo",
+                "Czekanie, gdy kursor stoi",
+            ],
+        ),
     }
 }
 
