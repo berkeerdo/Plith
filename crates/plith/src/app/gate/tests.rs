@@ -355,3 +355,44 @@ fn a_ready_gate_publishes_the_cue_once() {
     rig.app.on_pointer_at(inside_pill(), 6_000);
     assert_eq!(rig.app.mailbox.latest().generation, generation);
 }
+
+#[test]
+fn the_rest_setting_sets_the_wait() {
+    use plith_core::settings::display::RestDelay;
+    let (mut rig, window, seconds) = gated("gate-rest-setting");
+    rig.app.settings.display.rest = RestDelay::Ms700;
+    point(&mut rig, &seconds, inside_pill(), 0);
+    point(&mut rig, &seconds, inside_pill(), 699);
+    assert_eq!(through_calls(&window), vec!["through true"]);
+    point(&mut rig, &seconds, inside_pill(), 1);
+    assert_eq!(
+        through_calls(&window),
+        vec!["through true", "through false"]
+    );
+}
+
+#[test]
+fn rest_on_pill_opens_at_700() {
+    use plith_core::settings::display::RestDelay;
+    let mut rig = rig("gate-rest-700", IdleLook::Karot, OpenOn::Welcome);
+    rig.app.settings.display.rest = RestDelay::Ms700;
+    rest_on_pill(&mut rig.app);
+    rig.app.on_event(CLICK);
+    assert!(rig.app.mailbox.latest().scene.expanded);
+}
+
+#[test]
+fn gate_ready_line_carries_the_wait() {
+    let name = "gate-ready-line";
+    let (mut rig, _window, seconds) = gated(name);
+    point(&mut rig, &seconds, inside_pill(), 0);
+    point(&mut rig, &seconds, inside_pill(), REST_MS);
+    // The log writes on its own thread: closing it flushes every line.
+    drop(rig);
+    let dir = std::env::temp_dir().join(format!("plith-wiring-{name}-{}", std::process::id()));
+    let text = std::fs::read_to_string(dir.join("plith.log")).unwrap();
+    assert!(
+        text.contains("gate: through -> ready (rest) after 200 ms"),
+        "{text}"
+    );
+}

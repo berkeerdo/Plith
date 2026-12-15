@@ -228,6 +228,10 @@ pub enum SheetText {
     RowCollapse,
     /// Sub line of the collapse delay row.
     SubCollapse,
+    /// Label of the rest delay row.
+    RowRest,
+    /// Sub line of the rest delay row.
+    SubRest,
     /// Label of the OSD hold row.
     RowOsdHold,
     /// Sub line of the OSD hold row.
@@ -254,7 +258,7 @@ pub enum SheetText {
 
 impl SheetText {
     /// Every variant, for exhaustive checks.
-    pub const ALL: [SheetText; 112] = [
+    pub const ALL: [SheetText; 114] = [
         SheetText::WindowTitle,
         SheetText::SectionGeneral,
         SheetText::SectionLook,
@@ -356,6 +360,8 @@ impl SheetText {
         SheetText::WordDisplayN,
         SheetText::RowCollapse,
         SheetText::SubCollapse,
+        SheetText::RowRest,
+        SheetText::SubRest,
         SheetText::RowOsdHold,
         SheetText::SubOsdHold,
         SheetText::RowBriefMedia,

@@ -1,7 +1,8 @@
 //! Whether the collapsed island takes the pointer or lets clicks pass through to the window under it.
 //! Pure logic: the app feeds it pointer readings and applies the answer.
 
-/// How long the pointer must rest on the island before it takes input, in milliseconds.
+/// How long the pointer must rest on the island before it takes input, in milliseconds, until
+/// the app sets the chosen rest (`Gate::set_rest_ms`, ADR 0038).
 pub const REST_MS: u64 = 200;
 /// How far the pointer may drift and still count as resting, in DIP.
 pub const REST_SLOP: f64 = 4.0;
@@ -71,6 +72,8 @@ pub struct Gate {
     rest: Option<((f64, f64), u64)>,
     /// The last reading was outside the shape with the button down.
     entered_held: bool,
+    /// How long a rest must last, in milliseconds.
+    rest_ms: u64,
 }
 
 impl Default for Gate {
@@ -87,7 +90,25 @@ impl Gate {
             state: GateState::Through,
             rest: None,
             entered_held: false,
+            rest_ms: REST_MS,
         }
+    }
+
+    /// How long a rest must last, in milliseconds.
+    #[must_use]
+    pub fn rest_ms(&self) -> u64 {
+        self.rest_ms
+    }
+
+    /// Sets how long a rest must last; a rest in progress is judged by the new time.
+    pub fn set_rest_ms(&mut self, ms: u64) {
+        self.rest_ms = ms;
+    }
+
+    /// How long the current rest has lasted at `now_ms`; `None` without a rest.
+    #[must_use]
+    pub fn waited(&self, now_ms: u64) -> Option<u64> {
+        self.rest.map(|(_, t)| now_ms.saturating_sub(t))
     }
 
     /// The current state.
@@ -142,7 +163,7 @@ impl Gate {
         match self.state {
             GateState::Ready(Why::Rest) => GateState::Ready(Why::Rest),
             _ if ctrl => GateState::Ready(Why::Ctrl),
-            _ if now_ms.saturating_sub(since) >= REST_MS => GateState::Ready(Why::Rest),
+            _ if now_ms.saturating_sub(since) >= self.rest_ms => GateState::Ready(Why::Rest),
             _ => GateState::Through,
         }
     }

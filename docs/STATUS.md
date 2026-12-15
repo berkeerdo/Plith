@@ -37,11 +37,18 @@ Updated 2026-12-15. Rewritten, not appended; old content goes to `journal/`.
 - **Briefs** (ADR 0029 to 0031): volume, mute, track or output change grows the pill into one
   brief; `display.brief_media` turns track and output briefs off. Not by hand: brightness.
 - Kernel token leak (journal): reboot every 3 to 4 days. Driver unknown.
-- **Now:** nothing in flight.
-- **Next:** the rest delay as a setting (Berke 2026-12-15: the 200 ms before the pill takes the
-  pointer, set in Settings; a stepped row like the collapse delay, for example 100, 200, 400,
-  700 ms; a new ADR replaces 0032's "no setting" line; measure each step with the `gate` demo).
-  Then film mode, the quiet dot (order Berke's). Idea: update check at start.
+- **Rest delay setting** (ADR 0038, plan `plans/active/rest-delay.md`, branch
+  `feature/rest-delay`, merged by PR): Tıklama row above Kapanma, 100 / 200 / 400 / 700 ms,
+  default 200, key `display.rest_ms`. Console motion: 44 of 44 at 240.0 fps, 0 hitches on
+  `dcomp` (`quality/2026-12-15-rest-delay-console.md`). Not released.
+- **Owed before 0.4.10, Berke by hand** (plan Task 4 Step 3, moved past the merge on his word
+  2026-12-15): 3 to 4 real rests at each step (log `ready (rest) after N ms`; only one so far,
+  201 ms at 200) and the row seen working: pick 700, close and reopen settings, still 700.
+- **Next:** film mode, then the quiet dot (order Berke's). Idea: update check at start.
+- Rest delay deferred minors (2026-12-15): Spanish sub reads better as "al detenerse el
+  puntero", Polish label "Kliknięcie"; label and sub never say the wait comes before the pill
+  takes clicks (copy, Berke's call); the fit test skips the last rule (page ends near 540 of
+  560 px); `general.rs` `build` is about 75 of 80 lines.
 - Builds and runs from the tool shell start with `CreateNoWindow` (`ProcessStartInfo`, no `pwsh
   -File` wrapper): `Start-Process -WindowStyle Hidden` still opened Windows Terminal windows.
   Motion runs: minimize Warp first (54% of the GPU spoiled a run on both builds, 2026-12-03).
@@ -105,8 +112,8 @@ Updated 2026-12-15. Rewritten, not appended; old content goes to `journal/`.
   branches and 2 worktrees (`theme-packs`, `plith-notch-loft`) remain; go on Berke's word.
 
 ## Recent decisions
+- ADR 0038 The rest before the pill takes clicks is a setting
 - ADR 0037 Island state contract details
 - ADR 0036 The island state carries the theme world and the accent
 - ADR 0035 Kit stage 1 shares the frame pacer, not the render loop
 - ADR 0034 The motion and render code becomes a shared kit, in three stages
-- ADR 0033 Plith publishes its island state for a top bar below it

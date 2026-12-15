@@ -1,4 +1,5 @@
-//! The monitor choice, the collapse delay and the OSD hold: their model, keys and lines.
+//! The monitor choice, the collapse delay, the rest delay and the OSD hold: their model, keys
+//! and lines.
 //!
 //! The file stores milliseconds. A number off the list snaps to the nearest choice (a tie goes
 //! up), so a hand-edited value never leaves the window without a selected box.
@@ -36,6 +37,42 @@ impl CollapseDelay {
     #[must_use]
     pub fn secs(self) -> f64 {
         f64::from(self.ms()) / 1000.0
+    }
+
+    /// The choice nearest to `ms`; a tie goes up.
+    #[must_use]
+    pub fn nearest(ms: i64) -> Self {
+        nearest(&Self::ALL, ms, |c| i64::from(c.ms()))
+    }
+}
+
+/// How long the pointer rests on the collapsed pill before the pill takes clicks (ADR 0038).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum RestDelay {
+    /// 0.1 s.
+    Ms100,
+    /// 0.2 s, the rest before this was a setting (ADR 0032).
+    #[default]
+    Ms200,
+    /// 0.4 s.
+    Ms400,
+    /// 0.7 s.
+    Ms700,
+}
+
+impl RestDelay {
+    /// Every choice in the window's order.
+    pub const ALL: [Self; 4] = [Self::Ms100, Self::Ms200, Self::Ms400, Self::Ms700];
+
+    /// The rest in milliseconds.
+    #[must_use]
+    pub fn ms(self) -> u32 {
+        match self {
+            Self::Ms100 => 100,
+            Self::Ms200 => 200,
+            Self::Ms400 => 400,
+            Self::Ms700 => 700,
+        }
     }
 
     /// The choice nearest to `ms`; a tie goes up.
@@ -99,6 +136,8 @@ pub struct DisplayPrefs {
     pub monitor_name: String,
     /// The collapse delay.
     pub collapse: CollapseDelay,
+    /// The rest before the collapsed pill takes clicks.
+    pub rest: RestDelay,
     /// The OSD hold.
     pub osd_hold: OsdHold,
     /// Track and output changes show as a brief on the island; levels always do.
@@ -111,6 +150,7 @@ impl Default for DisplayPrefs {
             monitor_path: String::new(),
             monitor_name: String::new(),
             collapse: CollapseDelay::default(),
+            rest: RestDelay::default(),
             osd_hold: OsdHold::default(),
             brief_media: true,
         }
@@ -129,6 +169,12 @@ pub(super) fn apply(d: &mut DisplayPrefs, key: &str, value: &str) -> Option<bool
             };
             d.collapse = CollapseDelay::nearest(ms);
         }
+        "display.rest_ms" => {
+            let Ok(ms) = value.parse::<i64>() else {
+                return Some(false);
+            };
+            d.rest = RestDelay::nearest(ms);
+        }
         "display.osd_hold_ms" => {
             let Ok(ms) = value.parse::<i64>() else {
                 return Some(false);
@@ -146,14 +192,15 @@ pub(super) fn apply(d: &mut DisplayPrefs, key: &str, value: &str) -> Option<bool
     Some(true)
 }
 
-/// The five display lines in a fixed order, each ending with a newline.
+/// The six display lines in a fixed order, each ending with a newline.
 pub(super) fn lines(d: &DisplayPrefs) -> String {
     format!(
         "display.monitor={}\ndisplay.monitor_name={}\ndisplay.collapse_ms={}\n\
-         display.osd_hold_ms={}\ndisplay.brief_media={}\n",
+         display.rest_ms={}\ndisplay.osd_hold_ms={}\ndisplay.brief_media={}\n",
         d.monitor_path,
         d.monitor_name,
         d.collapse.ms(),
+        d.rest.ms(),
         d.osd_hold.ms(),
         super::on_off(d.brief_media),
     )

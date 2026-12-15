@@ -705,3 +705,44 @@ fn general_has_the_brief_media_switch_under_kapanma() {
         }
     }
 }
+
+#[test]
+fn the_rest_row_is_in_every_language() {
+    use crate::settings::display::RestDelay;
+    for lang in Lang::ALL {
+        let (list, targets) = sheet_build(&facts_in(lang), &view(Section::General));
+        let row = sheet_text(SheetText::RowRest, lang).to_owned();
+        assert!(texts(&list).contains(&row), "{lang:?}");
+        target_for(
+            &targets,
+            &SheetAction::Change(SettingChange::Rest(RestDelay::Ms400)),
+        );
+    }
+}
+
+#[test]
+fn the_rest_row_marks_the_chosen_step() {
+    use crate::settings::display::RestDelay;
+    let mut f = facts();
+    f.settings.display.rest = RestDelay::Ms700;
+    let (list, _) = sheet_build(&f, &view(Section::General));
+    let seven = crate::lang::sheet::seconds_label(700, f.lang);
+    let two = crate::lang::sheet::seconds_label(200, f.lang);
+    assert!(selected_word(&list, &seven), "{seven}");
+    assert!(!selected_word(&list, &two), "{two}");
+}
+
+#[test]
+fn the_general_page_fits_in_every_language() {
+    for lang in Lang::ALL {
+        let (list, targets) = sheet_build(&facts_in(lang), &view(Section::General));
+        for t in targets {
+            assert!(t.rect.y + t.rect.h <= SHEET_H, "{lang:?} {:?}", t.action);
+        }
+        for node in &list.nodes {
+            if let Node::Text { rect, text, .. } = node {
+                assert!(rect.y + rect.h <= SHEET_H, "{lang:?} {text}");
+            }
+        }
+    }
+}

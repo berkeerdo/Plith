@@ -99,6 +99,7 @@ fn serialize_writes_every_key_in_order() {
             "display.monitor",
             "display.monitor_name",
             "display.collapse_ms",
+            "display.rest_ms",
             "display.osd_hold_ms",
             "display.brief_media",
             "games"

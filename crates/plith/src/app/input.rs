@@ -12,7 +12,7 @@ use plith_core::pages::media::RoutePick;
 use plith_core::pages::{Action, HitTarget, PAGE_COUNT, PageId};
 use plith_core::scene::{Scene, SceneMailbox};
 use plith_core::settings::change::SettingChange;
-use plith_core::settings::display::CollapseDelay;
+use plith_core::settings::display::{CollapseDelay, RestDelay};
 use std::time::Duration;
 
 impl App {
@@ -120,6 +120,9 @@ impl App {
                 DemoStep::Delay(ms) => self.change(SettingChange::Collapse(
                     CollapseDelay::nearest(i64::from(ms)),
                 )),
+                DemoStep::RestDelay(ms) => {
+                    self.change(SettingChange::Rest(RestDelay::nearest(i64::from(ms))));
+                }
                 // The game steps feed the same handlers a shell event reaches.
                 // The shell's foreground report after a flip is not scripted: classify here.
                 DemoStep::Fullscreen(on) => {

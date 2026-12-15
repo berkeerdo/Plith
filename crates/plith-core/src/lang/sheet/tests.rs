@@ -129,3 +129,15 @@ fn no_em_dash_anywhere() {
         }
     }
 }
+
+#[test]
+fn turkish_rest_copy_exact() {
+    let tr = |t| sheet_text(t, Lang::Tr);
+    assert_eq!(tr(SheetText::RowRest), "T\u{131}klama");
+    assert_eq!(tr(SheetText::SubRest), "\u{130}mle\u{e7} durunca bekleme");
+    assert_eq!(sheet_text(SheetText::RowRest, Lang::En), "Click");
+    assert_eq!(
+        sheet_text(SheetText::SubRest, Lang::En),
+        "Wait once the pointer rests"
+    );
+}

@@ -285,3 +285,46 @@ fn gate_line_names_both_ends() {
         "gate: through -> drag"
     );
 }
+
+#[test]
+fn rest_time_follows_the_setter() {
+    let mut g = Gate::new();
+    assert_eq!(g.rest_ms(), REST_MS);
+    g.set_rest_ms(700);
+    g.on_sample(at(10.0, 10.0), 0);
+    assert_eq!(g.on_sample(at(10.0, 10.0), 699), GateState::Through);
+    assert_eq!(
+        g.on_sample(at(10.0, 10.0), 700),
+        GateState::Ready(Why::Rest)
+    );
+    let mut g = Gate::new();
+    g.set_rest_ms(100);
+    g.on_sample(at(10.0, 10.0), 0);
+    assert_eq!(
+        g.on_sample(at(10.0, 10.0), 100),
+        GateState::Ready(Why::Rest)
+    );
+}
+
+#[test]
+fn a_shorter_rest_applies_mid_rest() {
+    let mut g = Gate::new();
+    g.set_rest_ms(700);
+    g.on_sample(at(10.0, 10.0), 0);
+    assert_eq!(g.on_sample(at(10.0, 10.0), 300), GateState::Through);
+    g.set_rest_ms(100);
+    assert_eq!(
+        g.on_sample(at(10.0, 10.0), 300),
+        GateState::Ready(Why::Rest)
+    );
+}
+
+#[test]
+fn waited_counts_from_the_rest_start() {
+    let mut g = Gate::new();
+    assert_eq!(g.waited(50), None);
+    g.on_sample(at(10.0, 10.0), 40);
+    assert_eq!(g.waited(250), Some(210));
+    g.on_sample(out(), 260);
+    assert_eq!(g.waited(300), None);
+}

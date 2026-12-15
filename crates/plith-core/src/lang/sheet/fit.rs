@@ -225,13 +225,14 @@ fn output_places(lang: Lang) -> Vec<Place> {
     .collect()
 }
 
-/// The strings of the Ekran, Kapanma and Ekranda kalma rows: labels, sub lines and the delay
-/// choice words as the code builds them.
+/// The strings of the Ekran, Tıklama, Kapanma and Ekranda kalma rows: labels, sub lines and the
+/// delay choice words as the code builds them.
 fn display_places(lang: Lang) -> Vec<Place> {
     use SheetText as S;
     let mut out: Vec<Place> = [
         S::RowDisplay,
         S::RowCollapse,
+        S::RowRest,
         S::RowOsdHold,
         S::RowBriefMedia,
     ]
@@ -241,13 +242,14 @@ fn display_places(lang: Lang) -> Vec<Place> {
     for id in [
         S::SubDisplay,
         S::SubCollapse,
+        S::SubRest,
         S::SubOsdHold,
         S::SubBriefMedia,
     ] {
         out.push(place(id, lang, TextStyle::Body, LINE_W));
     }
     out.extend(
-        [400, 1000, 1500, 2000, 3000, 5000]
+        [100, 200, 400, 700, 1000, 1500, 2000, 3000, 5000]
             .into_iter()
             .map(|ms| Place {
                 name: format!("sheet seconds {ms}"),
