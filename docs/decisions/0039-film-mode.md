@@ -15,7 +15,7 @@ look for the time left, and a 300 x 40 seal with a device name is a lot over a p
   current one is often another app's (a music player, a game launcher). It reads only the source,
   playing or not, and the timeline; never titles or pictures.
 - A pause counts after 400 ms, so a seek or a buffer shows nothing. The film is remembered across
-  Alt+Tab by its process, until that process is in front again without a session.
+  Alt+Tab by its process, until no session of that process is left.
 - While paused the pill shows over the film with the time left in place of the look. Without a
   timeline, or at the very end, the look stays. A brief replaces the line and the line returns.
   The Hidden look shows no pause pill.
@@ -36,6 +36,7 @@ look for the time left, and a 300 x 40 seal with a device name is a lot over a p
 
 **Consequences:**
 - A player without a media session, and a browser with its media keys switched off, get no film
-  mode; the behaviour there is the old one.
+  mode; the behaviour there is the old one. Firefox is expected among them: it names its session
+  by a hash that matches no process (not tried).
 - A browser has one process name for all its windows: a fullscreen page of the same browser whose
   tab plays in another window counts as a film.

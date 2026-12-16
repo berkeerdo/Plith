@@ -1,5 +1,10 @@
 # Film Mode Implementation Plan
 
+> A ticked box means the step was taken, not that nothing deviated.
+> Deviations: Task 1 Step 1 was skipped on Berke's word and the probe was not run; the code of
+> Tasks 2 to 5 was written before its tests first ran, so "failing tests" were not watched
+> failing; Tasks 2 to 5 are one commit. Nothing was seen on screen yet.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** While a film plays fullscreen the island stays away; pausing fades the pill in with the
@@ -73,14 +78,14 @@ made after the builder check").
 - [ ] **Step 1: Measure.** Run `probe_media` while Berke plays a film fullscreen in Dia and
   pauses it. Record source id, playing true and false, whether a timeline exists and whether its
   position is right on pause. Repeat with Spotify playing. If pause is not reported, stop and report.
-- [ ] **Step 2: Failing tests** for the pure `fn worth_sending(old: &[SourceState], new:
+- [x] **Step 2: Failing tests** for the pure `fn worth_sending(old: &[SourceState], new:
   &[SourceState]) -> bool`: `a_playing_position_alone_is_not_sent`, `a_pause_is_sent`,
   `a_seek_while_paused_is_sent`, `a_closed_session_is_sent`.
-- [ ] **Step 3: Implement** `watch.rs`: `SessionsChanged` on the manager, `PlaybackInfoChanged` and
+- [x] **Step 3: Implement** `watch.rs`: `SessionsChanged` on the manager, `PlaybackInfoChanged` and
   `TimelinePropertiesChanged` per session, all posted to the existing worker and coalesced.
   Handlers are removed on detach and on stop. Never read thumbnails or titles here.
 - [ ] **Step 4:** `cargo test -p plith-media` passes; the probe prints every source's changes.
-- [ ] **Step 5: Commit** `feat(media): watch every session`
+- [x] **Step 5: Commit** `feat(media): watch every session`
 
 ### Task 2: The film tracker in core
 
@@ -97,15 +102,15 @@ made after the builder check").
 - Produces: `ForegroundFacts.aumid: Option<String>`, from the process, else from the window's
   `PKEY_AppUserModel_ID` (store apps behind `ApplicationFrameHost`).
 
-- [ ] **Step 1: Failing tests:** `playing_in_fullscreen_is_film`; `a_game_is_never_film`;
+- [x] **Step 1: Failing tests:** `playing_in_fullscreen_is_film`; `a_game_is_never_film`;
   `paused_from_the_start_is_other_fullscreen`; `a_pause_under_400_ms_stays_playing` (399 playing,
   400 paused); `alt_tab_back_to_a_paused_film_is_paused` (desktop between);
   `another_process_does_not_inherit_the_film`; `a_gone_source_ends_the_film` (`left_s` is `None`);
   `no_timeline_has_no_time`.
-- [ ] **Step 2: Implement.** The latch is keyed by exe, survives `Desktop`, and ends when its
+- [x] **Step 2: Implement.** The latch is keyed by exe, survives `Desktop`, and ends when its
   source is gone. A pause after playing again starts a new settle time.
-- [ ] **Step 3:** `cargo test -p plith-core situation` passes.
-- [ ] **Step 4: Commit** `feat(core): film situation`
+- [x] **Step 3:** `cargo test -p plith-core situation` passes.
+- [x] **Step 4: Commit** `feat(core): film situation`
 
 ### Task 3: The pause pill
 
@@ -122,17 +127,17 @@ made after the builder check").
   `film::source_of(sources: &[SourceState], exe: &str, aumid: Option<&str>) -> Option<FilmSource>`;
   a one-shot `FILM_TIMER` on a free `FIRST_APP_TIMER` offset, armed from `FilmTracker::due`.
 
-- [ ] **Step 1: Failing presence tests:** `a_playing_film_is_away`, `a_paused_film_shows_the_pill`,
+- [x] **Step 1: Failing presence tests:** `a_playing_film_is_away`, `a_paused_film_shows_the_pill`,
   `play_hides_it_again`, `play_leaves_an_open_island_open`, `collapse_after_play_goes_away`.
-- [ ] **Step 2: Failing app tests:** `the_line_is_the_time_left` (duration 5400 s, position 2870 s,
+- [x] **Step 2: Failing app tests:** `the_line_is_the_time_left` (duration 5400 s, position 2870 s,
   Turkish: `KALAN 42:10`); `without_a_timeline_the_look_stays`; `the_hidden_look_stays_hidden`;
   `another_playing_source_keeps_the_film_paused`; `a_volume_change_on_the_pause_pill_is_a_brief`;
   `every_language_fits_the_pill` (`9:59:59`, `hint_fits`).
-- [ ] **Step 3: Implement.** A brief replaces the line, then the line returns. Log
+- [x] **Step 3: Implement.** A brief replaces the line, then the line returns. Log
   `film: playing`, `film: paused left=<s|->`, `film: ended`, one line per change.
-- [ ] **Step 4:** `cargo test --workspace` passes. The island publisher reports the pause pill as
+- [x] **Step 4:** `cargo test --workspace` passes. The island publisher reports the pause pill as
   visible and a playing film as hidden, with layout 1 unchanged.
-- [ ] **Step 5: Commit** `feat(app): pause pill over films`
+- [x] **Step 5: Commit** `feat(app): pause pill over films`
 
 ### Task 4: The fade
 
@@ -147,13 +152,13 @@ made after the builder check").
   `CompositionTarget::fade(&mut self, fade: Fade) -> Result<()>`; demo steps `film play|pause|off`
   and a built-in `film` script that also presses play inside both fades.
 
-- [ ] **Step 1: Failing app tests:** `a_pause_fades_in`; `play_fades_out_then_hides` (away only after
+- [x] **Step 1: Failing app tests:** `a_pause_fades_in`; `play_fades_out_then_hides` (away only after
   the 160 ms timer); `pause_during_the_fade_out_keeps_the_window`; `other_shows_have_no_fade`.
-- [ ] **Step 2: Implement** with an `IDCompositionEffectGroup` opacity animation on the root visual,
+- [x] **Step 2: Implement** with an `IDCompositionEffectGroup` opacity animation on the root visual,
   owned by the render thread. Opacity 0 is committed before the frame that shows the window. A
   turnaround starts from the current opacity. `Fade::None` sets 1. A recreated device starts at 1.
-- [ ] **Step 3:** `cargo test --workspace` passes; the demo parses.
-- [ ] **Step 4: Commit** `feat(render): fade the island over films`
+- [x] **Step 3:** `cargo test --workspace` passes; the demo parses.
+- [x] **Step 4: Commit** `feat(render): fade the island over films`
 
 ### Task 5: The slim seal
 
@@ -166,21 +171,21 @@ made after the builder check").
 **Interfaces:**
 - Produces: `PROTOCOL_VERSION = 4`; `slim: bool` on `Message::Level`, `OsdLevel` and `OsdFrame`.
 
-- [ ] **Step 1: Failing tests:** `slim_round_trips`; `a_bad_slim_byte_is_a_flag_error`;
+- [x] **Step 1: Failing tests:** `slim_round_trips`; `a_bad_slim_byte_is_a_flag_error`;
   `a_level_during_a_film_is_slim`; `a_level_in_a_game_is_not_slim`; `the_form_changes_only_from_hidden`
   (a seal on screen keeps its form); `slim_fits_100_and_every_muted_word`.
-- [ ] **Step 2: Implement.** The band window keeps its size; the slim form is centred at its top.
+- [x] **Step 2: Implement.** The band window keeps its size; the slim form is centred at its top.
   The prewarm draws both forms.
-- [ ] **Step 3:** `cargo test --workspace` passes.
-- [ ] **Step 4: Commit** `feat(osd): slim seal over films`
+- [x] **Step 3:** `cargo test --workspace` passes.
+- [x] **Step 4: Commit** `feat(osd): slim seal over films`
 
 ### Task 6: ADR, CI steps, console
 
 **Files:** Create `docs/decisions/0039-film-mode.md` and
 `docs/quality/2026-12-DD-film-mode-console.md`; modify `docs/STATUS.md`, `docs/ROADMAP.md`.
 
-- [ ] **Step 1:** Every CI step locally: fmt, clippy `-D warnings`, full tests, structure check, deps.
-- [ ] **Step 2:** Branch-wide code review; fix what is real.
+- [x] **Step 1:** Every CI step locally: fmt, clippy `-D warnings`, full tests, structure check, deps.
+- [x] **Step 2:** Branch-wide code review; fix what is real.
 - [ ] **Step 3:** Console, `query session` first, `remote false`, Warp minimized: the `film` demo.
   Motion lines for the brief on the pill meet the bar; the fade is run by the compositor and has no
   `motion` line, so it is judged by eye and the record says so.
