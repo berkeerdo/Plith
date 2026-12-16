@@ -32,6 +32,7 @@ pub(super) fn facts_in(lang: Lang) -> SheetFacts {
         scroll_start: None,
         hint: None,
         brief: None,
+        film: None,
     };
     let settings = Settings::default();
     let (resolved, picks, pack) = colour_facts(&Registry::builtin(), &settings, None);

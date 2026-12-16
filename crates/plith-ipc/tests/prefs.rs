@@ -75,6 +75,7 @@ fn level(percent: u8) -> Message {
         meter: Meter::Volume,
         percent,
         muted: false,
+        slim: false,
         label: String::new(),
         muted_word: String::new(),
     }

@@ -154,6 +154,7 @@ fn quick_facts(look: IdleLook, facts: &IdleFacts, lang: Lang) -> QuickFacts {
     let facts = IdleFacts {
         hint: None,
         brief: None,
+        film: None,
         ..facts.clone()
     };
     QuickFacts {

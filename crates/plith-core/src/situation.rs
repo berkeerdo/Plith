@@ -1,5 +1,8 @@
 //! What the user is doing right now, decided from a handful of measured signals. Pure logic:
-//! the Windows side measures the signals, this module only classifies them.
+//! the Windows side measures the signals, this module only classifies them. [`film`] then
+//! refines other fullscreen with what the media sessions do.
+
+pub mod film;
 
 /// The answer of `SHQueryUserNotificationState`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -50,6 +53,11 @@ pub enum Situation {
     },
     /// Some other fullscreen window (a browser on F11, a video, a presentation).
     OtherFullscreen,
+    /// A film in a fullscreen window. Only [`film::FilmTracker`] gives it, never `classify`.
+    Film {
+        /// Whether it is paused, long enough to count.
+        paused: bool,
+    },
 }
 
 /// Classifies the signals. A failed query never makes a game. A foreground window on another

@@ -136,7 +136,8 @@ impl Feed {
         let frame = self.brief.shapes.as_deref().and_then(ShapeCell::latest);
         Stage {
             collapsed: !scene.expanded,
-            suppressed: scene.suppression.any(),
+            // A pill fading out takes no brief either: the seal shows the change.
+            suppressed: scene.suppression.any() || self.film.leaving,
             no_idle: self.idle.is_none(),
             hint: self.idle.as_ref().is_some_and(Idle::has_hint),
             settled: settled(frame, scene.target()),

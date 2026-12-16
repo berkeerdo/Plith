@@ -175,6 +175,9 @@ impl App {
         }
         if effects.games {
             self.situation_relisted();
+        } else if effects.pill || effects.lang {
+            // The pause pill follows the look (Hidden shows none) and the language.
+            self.situation_to_presence();
         }
         if effects.pin {
             self.apply_pin();

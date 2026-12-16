@@ -37,6 +37,19 @@ pub enum DemoStep {
     Summon,
     /// Stand in for a pointer resting on the pill (`true`) or away from it, for the click gate.
     Rest(bool),
+    /// The process in front plays, pauses or closes a film.
+    Film(FilmStep),
+}
+
+/// What a `film` step makes the process in front do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FilmStep {
+    /// Plays a film.
+    Play,
+    /// Pauses it.
+    Pause,
+    /// Closes it: its media session is gone.
+    Off,
 }
 
 /// A sequence of steps and how many times to run it.
@@ -74,6 +87,10 @@ impl fmt::Display for DemoError {
 
 impl std::error::Error for DemoError {}
 
+/// Two plain pauses, then play inside the fade in, a pause inside the fade out, a volume change
+/// on the pause pill and over the playing film, and the island opened over a paused film.
+const FILM: &str = "foreground film.exe; fullscreen on; film play; wait 1500; film pause; wait 2500; film play; wait 1500; film pause; wait 480; film play; wait 1500; film pause; wait 2000; film play; wait 80; film pause; wait 2000; volume 30; wait 2500; film play; wait 1500; volume 36; wait 2500; film pause; wait 1500; summon; wait 1500; film play; wait 1000; collapse; wait 1500; film off; fullscreen off; foreground none; wait 1500";
+
 const BASIC: &str = "expand; wait 1500; page 1; wait 1200; page 2; wait 1200; page 0; wait 1200; collapse; wait 1500; repeat 3";
 const PAGES_DEMO: &str = "content 0; expand; wait 1500; page 1; wait 1200; page 2; wait 1200; page 3; wait 1200; page 0; wait 600; content 1; wait 900; page 1; wait 200; content 2; wait 1300; collapse; wait 1500; repeat 3";
 /// The highest content variant a `content` step may name.
@@ -110,7 +127,9 @@ fn parse_step(text: &str) -> Result<Parsed, DemoError> {
         "collapse" => Ok(Parsed::Step(DemoStep::Collapse)),
         "leave" => Ok(Parsed::Step(DemoStep::Leave)),
         "summon" => Ok(Parsed::Step(DemoStep::Summon)),
-        "fullscreen" | "foreground" | "quns" | "rest" => parse_game_step(name, arg, extra, text),
+        "fullscreen" | "foreground" | "quns" | "rest" | "film" => {
+            parse_game_step(name, arg, extra, text)
+        }
         "page" => {
             let index = usize::try_from(number(arg)?)
                 .map_err(|_| DemoError::PageOutOfRange(text.to_string()))?;
@@ -148,7 +167,7 @@ fn parse_step(text: &str) -> Result<Parsed, DemoError> {
 }
 
 /// The game-mode steps: `fullscreen on|off`, `foreground <exe>|none`, `quns clear|d3d|busy` and
-/// the gate's `rest on|off`.
+/// the gate's `rest on|off`, and film mode's `film play|pause|off`.
 fn parse_game_step(
     name: &str,
     arg: Option<&str>,
@@ -162,6 +181,9 @@ fn parse_game_step(
         ("fullscreen", "off") => DemoStep::Fullscreen(false),
         ("rest", "on") => DemoStep::Rest(true),
         ("rest", "off") => DemoStep::Rest(false),
+        ("film", "play") => DemoStep::Film(FilmStep::Play),
+        ("film", "pause") => DemoStep::Film(FilmStep::Pause),
+        ("film", "off") => DemoStep::Film(FilmStep::Off),
         ("foreground", "none") => DemoStep::Foreground(None),
         ("foreground", exe) => DemoStep::Foreground(Some(exe.to_lowercase())),
         ("quns", "clear") => DemoStep::Quns(Quns::Clear),
@@ -206,6 +228,7 @@ impl DemoScript {
             "game" => Self::parse(GAME).ok(),
             "brief" => Self::parse(BRIEF).ok(),
             "gate" => Self::parse(GATE).ok(),
+            "film" => Self::parse(FILM).ok(),
             _ => None,
         }
     }

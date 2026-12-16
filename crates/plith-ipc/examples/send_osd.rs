@@ -41,6 +41,7 @@ fn main() {
         meter,
         percent,
         muted,
+        slim: false,
         label: label.to_string(),
         muted_word: String::from("MUTED"),
     };

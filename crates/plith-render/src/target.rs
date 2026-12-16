@@ -10,7 +10,9 @@ use windows::Win32::Graphics::Direct2D::{
     D2D1_BITMAP_OPTIONS_CANNOT_DRAW, D2D1_BITMAP_OPTIONS_TARGET, D2D1_BITMAP_PROPERTIES1,
     ID2D1Image,
 };
-use windows::Win32::Graphics::DirectComposition::{IDCompositionTarget, IDCompositionVisual};
+use windows::Win32::Graphics::DirectComposition::{
+    IDCompositionDevice, IDCompositionEffectGroup, IDCompositionTarget, IDCompositionVisual,
+};
 use windows::Win32::Graphics::Dxgi::Common::{
     DXGI_ALPHA_MODE_PREMULTIPLIED, DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_SAMPLE_DESC,
 };
@@ -21,6 +23,7 @@ use windows::Win32::Graphics::Dxgi::{
 use windows::core::{Error, Result};
 
 use crate::device::Gpu;
+use crate::fade;
 use crate::levers::apply_latency;
 
 /// A flip-model swap chain shown through DirectComposition on one window.
@@ -28,9 +31,12 @@ pub struct CompositionTarget {
     swap_chain: IDXGISwapChain1,
     sync: u32,
     latency_outcome: Option<LeverOutcome>,
+    /// The opacity of the visual, made by the first fade; a new target is opaque.
+    effect: Option<IDCompositionEffectGroup>,
+    dcomp: IDCompositionDevice,
     // Kept alive: dropping the target or the visual detaches the content from the window.
+    visual: IDCompositionVisual,
     _target: IDCompositionTarget,
-    _visual: IDCompositionVisual,
 }
 
 /// Wraps the swap chain back buffer as the Direct2D target of the context.
@@ -109,8 +115,10 @@ impl CompositionTarget {
             swap_chain,
             sync: u32::from(levers.sync),
             latency_outcome,
+            effect: None,
+            dcomp: gpu.dcomp().clone(),
+            visual,
             _target: target,
-            _visual: visual,
         })
     }
 
@@ -124,6 +132,11 @@ impl CompositionTarget {
     /// The outcome of the latency lever, once (`None` after it was taken).
     pub fn take_outcome(&mut self) -> Option<LeverOutcome> {
         self.latency_outcome.take()
+    }
+
+    /// Runs `curve` on the opacity of the whole window; the compositor animates it.
+    pub(crate) fn fade(&mut self, curve: fade::Curve) -> Result<()> {
+        fade::run(&self.dcomp, &self.visual, &mut self.effect, curve)
     }
 
     /// Presents the back buffer with the configured sync interval. With frame latency 2 it

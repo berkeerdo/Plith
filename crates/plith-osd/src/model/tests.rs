@@ -8,6 +8,7 @@ fn level(meter: Meter, percent: u8, muted: bool, label: &str) -> Message {
         meter,
         percent,
         muted,
+        slim: false,
         label: label.to_string(),
         muted_word: String::from("STUMM"),
     }
@@ -280,7 +281,11 @@ fn only_opacity_moves_are_fading() {
 #[test]
 fn warm_frames_cover_both_slots() {
     let frames = warm_frames("Speakers", "STUMM");
-    assert_eq!(frames.len(), 2);
+    assert_eq!(
+        frames.map(|f| (f.muted, f.slim)),
+        [(false, false), (true, false), (false, true), (true, true)]
+    );
+    let frames = warm_frames("Speakers", "STUMM");
     for frame in &frames {
         assert!(frame.opacity.abs() < f32::EPSILON);
         assert_eq!(frame.label, "Speakers");
@@ -289,6 +294,32 @@ fn warm_frames_cover_both_slots() {
     assert!((frames[0].level - 1.0).abs() < f32::EPSILON);
     assert!(!frames[0].muted);
     assert!(frames[1].muted);
+}
+
+#[test]
+fn the_form_changes_only_from_hidden() {
+    let film = |percent| Message::Level {
+        meter: Meter::Volume,
+        percent,
+        muted: false,
+        slim: true,
+        label: String::from("Speakers"),
+        muted_word: String::from("STUMM"),
+    };
+    let mut model = OsdModel::new();
+    model.apply(&hello(), 0.0);
+    model.apply(&film(40), 0.0);
+    assert!(model.frame().slim);
+    run(&mut model, 0.0, 0.5);
+    model.apply(&volume(50), 0.5);
+    assert!(model.frame().slim, "a seal on screen keeps its form");
+    run(&mut model, 0.5, 4.0);
+    assert!(model.is_hidden());
+    model.apply(&volume(60), 4.0);
+    assert!(!model.frame().slim);
+    run(&mut model, 4.0, 4.2);
+    model.apply(&film(70), 4.2);
+    assert!(!model.frame().slim);
 }
 
 #[test]

@@ -3,6 +3,7 @@ use super::*;
 fn facts(exe: Option<&str>, quns: Quns) -> ForegroundFacts {
     ForegroundFacts {
         exe: exe.map(String::from),
+        aumid: None,
         same_monitor: true,
         covers: true,
         quns,

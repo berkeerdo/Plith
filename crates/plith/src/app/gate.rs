@@ -122,8 +122,10 @@ impl App {
         let state = self.gate.gate.state();
         let island = self.applied_island();
         let scene = self.mailbox.latest().scene;
-        let shown = *island == Island::Shown && !scene.expanded;
-        let through = matches!(island, Island::Hint(_)) || (shown && !state.takes_input());
+        let shown = matches!(island, Island::Shown | Island::Paused) && !scene.expanded;
+        let through = matches!(island, Island::Hint(_))
+            || self.presence.fading
+            || (shown && !state.takes_input());
         let sampling = shown && !scene.suppression.any() && self.demo.is_none();
         (through, sampling)
     }
@@ -172,7 +174,7 @@ impl App {
     }
 
     /// Milliseconds on the app clock, the one tests drive.
-    fn now_ms(&self) -> u64 {
+    pub(super) fn now_ms(&self) -> u64 {
         Duration::try_from_secs_f64((self.now)())
             .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
     }

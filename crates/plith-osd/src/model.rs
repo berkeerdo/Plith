@@ -29,6 +29,8 @@ pub struct OsdFrame {
     pub meter: Meter,
     /// Whether the output is muted.
     pub muted: bool,
+    /// Whether the seal is drawn in its slim form.
+    pub slim: bool,
     /// The device short name, as sent.
     pub label: String,
     /// The word drawn instead of the percent while muted, as sent.
@@ -38,19 +40,26 @@ pub struct OsdFrame {
 /// The label drawn before any `Level` has set one.
 const DEFAULT_LABEL: &str = "VOLUME";
 
-/// Two hidden frames that touch every text slot (the label, the percent, the muted word), so a
+/// Hidden frames that touch every text slot of both forms (the label, the percent, the muted
+/// word), so a
 /// prewarm pays the first-draw costs (text formats, layout cache, glyphs) before the first show.
 #[must_use]
-pub fn warm_frames(label: &str, muted_word: &str) -> [OsdFrame; 2] {
-    let frame = |muted: bool| OsdFrame {
+pub fn warm_frames(label: &str, muted_word: &str) -> [OsdFrame; 4] {
+    let frame = |muted: bool, slim: bool| OsdFrame {
         opacity: 0.0,
         level: 1.0,
         meter: Meter::Volume,
         muted,
+        slim,
         label: label.to_owned(),
         muted_word: muted_word.to_owned(),
     };
-    [frame(false), frame(true)]
+    [
+        frame(false, false),
+        frame(true, false),
+        frame(false, true),
+        frame(true, true),
+    ]
 }
 
 /// The OSD state machine.
@@ -61,6 +70,8 @@ pub struct OsdModel {
     level: Spring,
     meter: Meter,
     muted: bool,
+    /// The form on screen; it changes only from hidden.
+    slim: bool,
     label: String,
     muted_word: String,
     hide_at: Option<f64>,
@@ -98,6 +109,7 @@ impl OsdModel {
             level: Spring::new(0.0, LEVEL),
             meter: Meter::Volume,
             muted: false,
+            slim: false,
             label: String::new(),
             muted_word: String::new(),
             hide_at: None,
@@ -124,9 +136,13 @@ impl OsdModel {
                 meter,
                 percent,
                 muted,
+                slim,
                 label,
                 muted_word,
             } => {
+                if self.is_hidden() {
+                    self.slim = *slim;
+                }
                 muted_word.clone_into(&mut self.muted_word);
                 self.show(*meter, f64::from(*percent), *muted, label, now);
             }
@@ -227,6 +243,7 @@ impl OsdModel {
             level: unit_f32(self.level.value() / 100.0),
             meter: self.meter,
             muted: self.muted,
+            slim: self.slim,
             label: self.label.clone(),
             muted_word: self.muted_word.clone(),
         }

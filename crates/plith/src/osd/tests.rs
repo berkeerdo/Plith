@@ -44,6 +44,7 @@ fn a_volume_level_maps_field_by_field() {
         meter: OsdMeter::Volume,
         percent: 42,
         muted: true,
+        slim: false,
         label: String::from("Speakers"),
         muted_word: String::from("STUMM"),
     });
@@ -53,6 +54,7 @@ fn a_volume_level_maps_field_by_field() {
             meter: Meter::Volume,
             percent: 42,
             muted: true,
+            slim: false,
             label: String::from("Speakers"),
             muted_word: String::from("STUMM"),
         }
@@ -65,6 +67,7 @@ fn a_brightness_level_maps_to_the_brightness_meter() {
         meter: OsdMeter::Brightness,
         percent: 100,
         muted: false,
+        slim: false,
         label: String::from("PARLAKLIK"),
         muted_word: String::new(),
     });
@@ -86,6 +89,7 @@ fn a_full_length_label_still_encodes() {
         meter: OsdMeter::Volume,
         percent: 0,
         muted: false,
+        slim: false,
         label,
         muted_word: "é".repeat(plith_core::osd::MAX_LABEL_BYTES / 2),
     });

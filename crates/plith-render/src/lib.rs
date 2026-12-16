@@ -3,6 +3,7 @@
 
 pub mod clock;
 pub mod device;
+mod fade;
 pub mod gpu_paint;
 pub mod levers;
 mod list;

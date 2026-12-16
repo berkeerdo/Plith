@@ -6,7 +6,7 @@ use std::fmt;
 mod tests;
 
 /// Protocol version carried in every message.
-pub const PROTOCOL_VERSION: u8 = 3;
+pub const PROTOCOL_VERSION: u8 = 4;
 /// Largest encoded message in bytes. The longest legal one is 262, a `Prefs` with a full path
 /// (4 header bytes, a length byte, 255 path bytes, 2 hold bytes); the rest is headroom.
 pub const MAX_MESSAGE: usize = 272;
@@ -48,6 +48,8 @@ pub enum Message {
         percent: u8,
         /// Whether the output is muted.
         muted: bool,
+        /// Whether to show the slim form (over a film).
+        slim: bool,
         /// Short text, at most [`MAX_LABEL`] bytes.
         label: String,
         /// The word for "muted" in the user's language, at most [`MAX_LABEL`] bytes.
@@ -157,6 +159,7 @@ pub fn encode(message: &Message) -> Result<Vec<u8>, EncodeError> {
             meter,
             percent,
             muted,
+            slim,
             label,
             muted_word,
         } => {
@@ -170,6 +173,7 @@ pub fn encode(message: &Message) -> Result<Vec<u8>, EncodeError> {
                 *meter as u8,
                 *percent,
                 u8::from(*muted),
+                u8::from(*slim),
                 label_len,
             ]);
             out.extend_from_slice(label.as_bytes());
@@ -245,8 +249,17 @@ fn no_trailing(rest: &[u8]) -> Result<(), DecodeError> {
     }
 }
 
+/// A flag byte, 0 or 1.
+fn flag(byte: u8) -> Result<bool, DecodeError> {
+    match byte {
+        0 => Ok(false),
+        1 => Ok(true),
+        other => Err(DecodeError::Flag(other)),
+    }
+}
+
 fn decode_level(payload: &[u8]) -> Result<Message, DecodeError> {
-    let [meter, percent, muted, label_len, rest @ ..] = payload else {
+    let [meter, percent, muted, slim, label_len, rest @ ..] = payload else {
         return Err(DecodeError::Short);
     };
     let meter = match *meter {
@@ -257,11 +270,8 @@ fn decode_level(payload: &[u8]) -> Result<Message, DecodeError> {
     if *percent > 100 {
         return Err(DecodeError::Percent(*percent));
     }
-    let muted = match *muted {
-        0 => false,
-        1 => true,
-        other => return Err(DecodeError::Flag(other)),
-    };
+    let muted = flag(*muted)?;
+    let slim = flag(*slim)?;
     let (label, rest) = take_text(rest, usize::from(*label_len), MAX_LABEL)?;
     let [word_len, rest @ ..] = rest else {
         return Err(DecodeError::Short);
@@ -272,6 +282,7 @@ fn decode_level(payload: &[u8]) -> Result<Message, DecodeError> {
         meter,
         percent: *percent,
         muted,
+        slim,
         label,
         muted_word,
     })

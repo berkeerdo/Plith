@@ -4,7 +4,7 @@
 use plith_core::geometry::IslandShape;
 use plith_core::island::IslandMotion;
 use plith_core::page::PageTurn;
-use plith_core::scene::{Scene, Suppression};
+use plith_core::scene::{Fade, Scene, Suppression};
 use plith_core::spring::Spring;
 use plith_core::tuning::{BRISK, R1, TuningSet};
 use plith_core::visible::{DrawnState, visibly_differs};
@@ -43,6 +43,7 @@ fn scene(expanded: bool, page: usize) -> Scene {
         suppression: Suppression::default(),
         shapes: std::array::from_fn(|i| R1_SHAPES[i.min(R1_SHAPES.len() - 1)]),
         rest: plith_core::shapes::REST,
+        fade: Fade::None,
     }
 }
 

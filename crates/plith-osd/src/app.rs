@@ -209,6 +209,7 @@ pub fn describe(message: &Message) -> String {
             meter,
             percent,
             muted,
+            slim,
             label,
             muted_word,
         } => {
@@ -216,7 +217,9 @@ pub fn describe(message: &Message) -> String {
                 Meter::Volume => "volume",
                 Meter::Brightness => "brightness",
             };
-            format!("level {meter} {percent} muted={muted} label={label:?} word={muted_word:?}")
+            format!(
+                "level {meter} {percent} muted={muted} slim={slim} label={label:?} word={muted_word:?}"
+            )
         }
         Message::Hide => String::from("hide"),
         Message::Bye => String::from("bye"),

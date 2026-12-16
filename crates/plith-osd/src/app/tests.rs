@@ -9,12 +9,13 @@ fn messages_read_as_one_log_word_each() {
         meter: Meter::Brightness,
         percent: 50,
         muted: false,
+        slim: false,
         label: String::from("Display"),
         muted_word: String::from("STUMM"),
     };
     assert_eq!(
         describe(&level),
-        "level brightness 50 muted=false label=\"Display\" word=\"STUMM\""
+        "level brightness 50 muted=false slim=false label=\"Display\" word=\"STUMM\""
     );
 }
 
@@ -27,6 +28,7 @@ fn a_full_channel_waits_for_room_and_drops_nothing() {
         meter: Meter::Volume,
         percent: 7,
         muted: false,
+        slim: false,
         label: String::new(),
         muted_word: String::new(),
     };

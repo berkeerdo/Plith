@@ -106,6 +106,7 @@ fn summon_refused_in_an_exclusive_game() {
     let (mut app, _, log) = app_with(Some(51), BrightnessStep::Ten);
     app.on_event(ShellEvent::Foreground(plith_shell::ForegroundFacts {
         exe: Some(String::from("game.exe")),
+        aumid: None,
         same_monitor: true,
         covers: false,
         quns: plith_core::situation::Quns::D3dFullscreen,
@@ -128,6 +129,7 @@ fn summon_rereads_exclusive_state() {
     // The last report saw the listed game in a window; it went exclusive since.
     app.on_event(ShellEvent::Foreground(plith_shell::ForegroundFacts {
         exe: Some(String::from("game.exe")),
+        aumid: None,
         same_monitor: true,
         covers: false,
         quns: plith_core::situation::Quns::Clear,

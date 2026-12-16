@@ -13,6 +13,7 @@ pub fn preview_pill(look: IdleLook, facts: &IdleFacts, weather: bool) -> Display
     let facts = IdleFacts {
         hint: None,
         brief: None,
+        film: None,
         ..facts.clone()
     };
     if weather {
@@ -49,6 +50,7 @@ mod tests {
             scroll_start: None,
             hint: None,
             brief: None,
+            film: None,
         }
     }
 

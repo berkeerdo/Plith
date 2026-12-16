@@ -55,6 +55,7 @@ pub fn level_message(level: OsdLevel) -> Message {
         },
         percent: level.percent,
         muted: level.muted,
+        slim: level.slim,
         label: level.label,
         muted_word: level.muted_word,
     }

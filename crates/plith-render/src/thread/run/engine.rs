@@ -140,6 +140,11 @@ where
             self.page_content = content;
             self.content_gen = generation;
         }
+        if scene.fade != self.scene.fade {
+            // The compositor runs it: a fade alone moves no spring and draws no frame.
+            self.paint.fade(scene.fade);
+            self.scene.fade = scene.fade;
+        }
         if scene.suppression.any() {
             self.snap(scene);
             Taken::Snapped

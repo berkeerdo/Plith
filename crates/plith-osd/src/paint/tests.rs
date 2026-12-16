@@ -1,3 +1,4 @@
+use super::form::{FULL, SLIM};
 use super::*;
 use plith_core::lang::{Lang, Text};
 
@@ -7,6 +8,7 @@ fn frame(level: f32, muted: bool) -> OsdFrame {
         level,
         meter: Meter::Volume,
         muted,
+        slim: false,
         label: String::from("Speakers"),
         muted_word: String::from("STUMM"),
     }
@@ -33,21 +35,32 @@ fn value_is_a_whole_percent_or_the_mute_word() {
 
 #[test]
 fn ticks_span_the_ruler_every_ten_percent() {
-    assert!((tick_x(0) - RULER.0).abs() < f32::EPSILON);
-    assert!((tick_x(10) - RULER.1).abs() < 1e-4);
-    assert!((tick_x(5) - fill_right(0.5)).abs() < 1e-4);
+    assert!((FULL.tick_x(0) - FULL.ruler.0).abs() < f32::EPSILON);
+    assert!((FULL.tick_x(10) - FULL.ruler.1).abs() < 1e-4);
+    assert!((FULL.tick_x(5) - FULL.fill_right(0.5)).abs() < 1e-4);
 }
 
 #[test]
 fn fill_is_clamped_to_the_ruler() {
-    assert!((fill_right(-1.0) - RULER.0).abs() < f32::EPSILON);
-    assert!((fill_right(2.0) - RULER.1).abs() < 1e-4);
+    assert!((FULL.fill_right(-1.0) - FULL.ruler.0).abs() < f32::EPSILON);
+    assert!((FULL.fill_right(2.0) - FULL.ruler.1).abs() < 1e-4);
 }
 
 #[test]
 fn slots_do_not_overlap() {
-    assert!(PAD < LABEL_RIGHT && LABEL_RIGHT < RULER.0);
-    assert!(RULER.1 < VALUE_LEFT && VALUE_LEFT < WIDTH - PAD);
+    let (label, label_w) = FULL.label.expect("the full form names the device");
+    assert!(FULL.left < label && label + label_w < FULL.ruler.0);
+    for form in [FULL, SLIM] {
+        assert!(form.left < form.ruler.0 && form.ruler.1 < form.value.0);
+        assert!(form.value.0 + form.value.1 <= form.left + form.width);
+    }
+}
+
+#[test]
+fn the_slim_form_is_centred_at_the_top_of_the_window() {
+    assert!((SLIM.width - 200.0).abs() < 1e-6 && (SLIM.height - 22.0).abs() < 1e-6);
+    assert!((SLIM.left + SLIM.width / 2.0 - WIDTH / 2.0).abs() < 1e-6);
+    assert!(SLIM.height < HEIGHT && SLIM.label.is_none());
 }
 
 #[test]
@@ -96,7 +109,7 @@ fn value_text_draws_the_sent_word() {
 #[test]
 fn the_value_slot_is_the_width_the_fit_test_budgets() {
     // `plith_core::lang::fit` budgets every OSD word against this width; keep them equal.
-    let slot = f64::from(WIDTH - PAD - VALUE_LEFT);
+    let slot = f64::from(FULL.value.1);
     assert!(
         (slot - plith_core::lang::fit::OSD_VALUE_W).abs() < 1e-9,
         "{slot}"
@@ -107,7 +120,7 @@ fn the_value_slot_is_the_width_the_fit_test_budgets() {
 fn device_labels_upper_case_with_invariant_rules() {
     let mut text = TextSystem::new().expect("text system");
     let mut shown = |name: &str| {
-        text.display_text(name, TextStyle::Label, LABEL_RIGHT - PAD, Trim::End)
+        text.display_text(name, TextStyle::Label, 68.0, Trim::End)
             .expect("display text")
     };
     assert_eq!(shown("Display"), "DISPLAY");
@@ -117,9 +130,9 @@ fn device_labels_upper_case_with_invariant_rules() {
 }
 
 #[test]
-fn the_value_slot_fits_every_muted_word_and_a_full_percent() {
+fn both_forms_fit_100_and_every_muted_word() {
     let mut text = TextSystem::new().expect("text system");
-    let slot = WIDTH - PAD - VALUE_LEFT;
+    let slot = FULL.value.1.min(SLIM.value.1);
     let mut shown_words: Vec<&str> = Lang::ALL
         .iter()
         .map(|lang| plith_core::lang::text(Text::Muted, *lang))
@@ -136,8 +149,9 @@ fn the_value_slot_fits_every_muted_word_and_a_full_percent() {
 
 #[test]
 fn text_is_centred_in_the_osd_height() {
-    assert!((centred_top(10.0) - 15.0).abs() < 1e-6);
-    assert!(centred_top(HEIGHT).abs() < 1e-6);
+    assert!((FULL.centred_top(10.0) - 15.0).abs() < 1e-6);
+    assert!((SLIM.centred_top(10.0) - 6.0).abs() < 1e-6);
+    assert!(FULL.centred_top(HEIGHT).abs() < 1e-6);
 }
 
 const SCALES: [f32; 3] = [1.0, 1.25, 1.5];
@@ -151,7 +165,7 @@ fn every_tick_has_the_same_device_pixel_width() {
     for scale in SCALES {
         let want = scale.round().max(1.0);
         for i in 0..=10 {
-            let (left, right) = tick_span(i, scale);
+            let (left, right) = FULL.tick_span(i, scale);
             let width = px(right - left, scale);
             assert!(
                 (width - want).abs() < 1e-3,
@@ -162,7 +176,7 @@ fn every_tick_has_the_same_device_pixel_width() {
                 (edge - edge.round()).abs() < 1e-3,
                 "tick {i} at {scale} off-pixel"
             );
-            assert!((f32::midpoint(left, right) - tick_x(i)).abs() <= 0.5 / scale + 1e-3);
+            assert!((f32::midpoint(left, right) - FULL.tick_x(i)).abs() <= 0.5 / scale + 1e-3);
         }
     }
 }
@@ -171,7 +185,7 @@ fn every_tick_has_the_same_device_pixel_width() {
 fn the_fill_is_twice_the_track_in_device_pixels() {
     for scale in SCALES {
         let t = scale.round().max(1.0);
-        let ((track_top, track_bottom), (fill_top, fill_bottom)) = ruler_rows(scale);
+        let ((track_top, track_bottom), (fill_top, fill_bottom)) = FULL.ruler_rows(scale);
         let track = px(track_bottom - track_top, scale);
         let fill = px(fill_bottom - fill_top, scale);
         assert!((track - t).abs() < 1e-3, "track at {scale}: {track} px");
