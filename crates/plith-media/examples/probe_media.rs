@@ -2,12 +2,22 @@
 //! capabilities, then 15 s of change events. It never calls `toggle_play_pause`, `next`,
 //! `previous` or `seek`.
 
+/// What film mode reads: every session, paused ones included.
+#[cfg(windows)]
+fn print_sources(at: f64, list: &[plith_media::SourceState]) {
+    println!("[{at:5.1}s] sources: {}", list.len());
+    for s in list {
+        let place = s.timeline.map(|t| (t.position, t.duration));
+        println!("    {} playing={} {place:?}", s.source_id, s.playing);
+    }
+}
+
 #[cfg(windows)]
 fn main() {
     use std::sync::mpsc::RecvTimeoutError;
     use std::time::{Duration, Instant, SystemTime};
 
-    use plith_media::{MediaService, MediaSnapshot, SourceState, Status, position_at};
+    use plith_media::{MediaService, MediaSnapshot, Status, position_at};
 
     fn describe(snapshot: &MediaSnapshot) -> String {
         if !snapshot.has_session {
@@ -60,14 +70,6 @@ fn main() {
     }
     println!("current: {}", describe(&service.snapshot()));
 
-    // What film mode reads: every session, paused ones included.
-    let print_sources = |at: f64, list: &[SourceState]| {
-        println!("[{at:5.1}s] sources: {}", list.len());
-        for s in list {
-            let place = s.timeline.map(|t| (t.position, t.duration));
-            println!("    {} playing={} {place:?}", s.source_id, s.playing);
-        }
-    };
     print_sources(0.0, &service.sources());
 
     println!("watching for 15 s (read only)");
