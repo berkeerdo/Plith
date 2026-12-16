@@ -22,6 +22,8 @@ pub(super) struct FilmHost {
     tracker: FilmTracker,
     /// What every media session does.
     sources: Vec<SourceState>,
+    /// The packaged id of the film the tracker remembers.
+    aumid: Option<String>,
     /// The last logged line, so a change is logged once.
     logged: Option<String>,
     /// The pause timer runs.
@@ -81,6 +83,9 @@ impl App {
         let (exe, aumid) = self.situation.front();
         let source = exe.and_then(|exe| source_of(&self.film.sources, exe, aumid));
         let situation = self.film.tracker.update(base, exe, source, now);
+        if matches!(situation, Situation::Film { .. }) {
+            self.film.aumid = aumid.map(str::to_owned);
+        }
         self.sync_film_timer(now);
         self.log_film(&situation);
         let Situation::Film { paused } = situation else {
@@ -156,10 +161,19 @@ impl App {
         }
     }
 
-    /// What the media sessions do changed. The situation is asked again only when it can be a
+    /// What the media sessions do changed. A film whose session is gone is forgotten here, since
+    /// a player that closes is no longer in front by then. The situation is asked again only when it can be a
     /// film: a track change on the desktop touches nothing here.
     pub(super) fn set_film_sources(&mut self, sources: Vec<SourceState>) {
         self.film.sources = sources;
+        let film = &mut self.film;
+        let gone = film
+            .tracker
+            .film()
+            .is_some_and(|exe| source_of(&film.sources, exe, film.aumid.as_deref()).is_none());
+        if gone {
+            film.tracker.forget();
+        }
         if self.situation.current(&self.settings.games) == Situation::OtherFullscreen {
             self.situation_to_presence();
         }

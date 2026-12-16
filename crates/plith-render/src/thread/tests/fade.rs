@@ -50,3 +50,15 @@ fn a_hidden_window_takes_its_fade_at_once() {
     assert_eq!(*lock(&run.fades), [Fade::Out, Fade::In], "once per change");
     let _ = run.stop();
 }
+
+#[test]
+fn a_note_of_a_fade_is_logged_at_once() {
+    let run = start(Setup::default());
+    run.wait_frames(1);
+    publish(&run, Fade::Out, false);
+    wait_fades(&run, &[Fade::Out]);
+    run.assert_parked();
+    let notes: Vec<String> = run.notes.try_iter().collect();
+    assert!(notes.iter().any(|n| n == "fade: Out"), "{notes:?}");
+    let _ = run.stop();
+}

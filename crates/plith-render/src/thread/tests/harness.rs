@@ -135,11 +135,18 @@ pub(super) struct FakePaint {
     pub(super) palettes: Arc<Mutex<Vec<Palette>>>,
     /// Every fade the loop asked for, in order.
     pub(super) fades: Arc<Mutex<Vec<Fade>>>,
+    /// One per fade, as the real painter notes a refused one.
+    pub(super) fade_notes: Vec<String>,
 }
 
 impl Paint for FakePaint {
     fn fade(&mut self, fade: Fade) {
         lock(&self.fades).push(fade);
+        self.fade_notes.push(format!("fade: {fade:?}"));
+    }
+
+    fn take_notes(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.fade_notes)
     }
 
     fn set_theme(&mut self, paint: ThemePaint) {
@@ -356,6 +363,7 @@ pub(super) fn start(mut setup: Setup) -> Run {
         shared: Arc::clone(&shared),
         palettes: Arc::clone(&probes.palettes),
         fades: Arc::clone(&probes.fades),
+        fade_notes: Vec::new(),
     };
     let (done_tx, done) = mpsc::channel();
     let join = {
@@ -368,8 +376,7 @@ pub(super) fn start(mut setup: Setup) -> Run {
         let tune = setup.tune.unwrap_or(R1);
         let opened = Arc::clone(&opens);
         thread::spawn(move || {
-            let clock_harness = Arc::clone(&harness);
-            let wall_harness = Arc::clone(&harness);
+            let (clock_harness, wall_harness) = (Arc::clone(&harness), Arc::clone(&harness));
             let parts = LoopParts {
                 paint,
                 open_clock: move |kind| {

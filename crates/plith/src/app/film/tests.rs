@@ -337,6 +337,41 @@ fn alt_tab_from_a_paused_film_and_back_keeps_the_time() {
 }
 
 #[test]
+fn a_player_closed_behind_another_window_ends_the_film() {
+    let mut f = paused("closed");
+    // The real order: the desktop is in front before the session is gone.
+    front(&mut f.app, "explorer.exe", false);
+    f.sources(&[]);
+    f.sources(&[source(DIA, false, true)]);
+    front(&mut f.app, DIA, true);
+    assert!(f.away(), "a film not seen playing shows no pill");
+}
+
+#[test]
+fn a_packaged_film_outlives_another_session() {
+    let id = "Netflix.App_abc!Netflix";
+    let host = |app: &mut App| {
+        app.on_event(ShellEvent::Fullscreen(true));
+        app.on_event(ShellEvent::Foreground(ForegroundFacts {
+            exe: Some(String::from("applicationframehost.exe")),
+            aumid: Some(id.to_owned()),
+            same_monitor: true,
+            covers: true,
+            quns: Quns::Clear,
+            ..ForegroundFacts::default()
+        }));
+    };
+    let mut f = film("packaged");
+    host(&mut f.app);
+    f.sources(&[source(id, true, true)]);
+    f.pause_with(&[source(id, false, true)]);
+    front(&mut f.app, "explorer.exe", false);
+    f.sources(&[source(id, false, true), source("Spotify.exe", true, true)]);
+    host(&mut f.app);
+    assert_eq!(pill_texts(&f.app), vec!["KALAN 42:10"]);
+}
+
+#[test]
 fn an_island_opened_over_a_pause_stays_until_it_collapses() {
     let mut f = paused("opened");
     super::super::tests::click_pill(&mut f.app);

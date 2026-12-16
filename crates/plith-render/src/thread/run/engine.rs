@@ -143,6 +143,7 @@ where
         if scene.fade != self.scene.fade {
             // The compositor runs it: a fade alone moves no spring and draws no frame.
             self.paint.fade(scene.fade);
+            self.log_notes();
             self.scene.fade = scene.fade;
         }
         if scene.suppression.any() {
@@ -327,9 +328,14 @@ where
         self.paint
             .recover(warp)
             .map_err(|error| format!("GPU recovery failed (warp {warp}): {error}"))?;
+        self.log_notes();
+        Ok((times, true))
+    }
+
+    /// Hands the painter's notes to the log.
+    pub(super) fn log_notes(&mut self) {
         for line in self.paint.take_notes() {
             (self.sinks.on_note)(line);
         }
-        Ok((times, true))
     }
 }

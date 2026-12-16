@@ -76,6 +76,18 @@ impl FilmTracker {
         Situation::Film { paused }
     }
 
+    /// The process of the film remembered, in front or not.
+    #[must_use]
+    pub fn film(&self) -> Option<&str> {
+        self.latch.as_ref().map(|latch| latch.exe.as_str())
+    }
+
+    /// The film's session is gone: it must be seen playing again to count.
+    pub fn forget(&mut self) {
+        self.latch = None;
+        self.paused = None;
+    }
+
     /// When the pause under way counts: ask again then. `None` when nothing is waiting.
     #[must_use]
     pub fn due(&self) -> Option<u64> {
