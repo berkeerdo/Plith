@@ -11,5 +11,7 @@ pub(crate) struct Pending {
     pub(crate) properties: bool,
     pub(crate) playback: bool,
     pub(crate) timeline: bool,
+    pub(crate) sources: bool,
+    pub(crate) source_list: bool,
     pub(crate) stop: bool,
 }
