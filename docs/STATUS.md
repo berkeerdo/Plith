@@ -42,8 +42,8 @@ Updated 2026-12-15. Rewritten, not appended; old content goes to `journal/`.
   default 200, key `display.rest_ms`. Console motion: 44 of 44 at 240.0 fps, 0 hitches on
   `dcomp` (`quality/2026-12-15-rest-delay-console.md`). Not released.
 - **Owed before 0.4.10, Berke by hand** (plan Task 4 Step 3, moved past the merge on his word
-  2026-12-15): 3 to 4 real rests at each step (log `ready (rest) after N ms`; only one so far,
-  201 ms at 200) and the row seen working: pick 700, close and reopen settings, still 700.
+  2026-12-15): 3 to 4 real rests at each step (log `ready (rest) after N ms`; two so far, both
+  at 200: 201 and 203 ms) and the row seen working: pick 700, close and reopen settings, still 700.
 - **Next:** film mode, then the quiet dot (order Berke's). Idea: update check at start.
 - Rest delay deferred minors (2026-12-15): Spanish sub reads better as "al detenerse el
   puntero", Polish label "Kliknięcie"; label and sub never say the wait comes before the pill
