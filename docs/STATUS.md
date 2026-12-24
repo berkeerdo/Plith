@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-16. Rewritten, not appended; old content goes to `journal/`.
+Updated 2026-12-24. Rewritten, not appended; old content goes to `journal/`.
 
 ## Now
 - R0 to R3, R5, R7 languages, theme switch, settings window, identity r3 and the app icon are
@@ -43,9 +43,9 @@ Updated 2026-12-16. Rewritten, not appended; old content goes to `journal/`.
   2026-12-15): 3 to 4 real rests at each step (log `ready (rest) after N ms`; two so far, both
   at 200: 201 and 203 ms) and the row seen working: pick 700, close and reopen settings, still 700.
 - **Film mode** (ADR 0039, plan `plans/active/film-mode.md`, branch `feature/film-mode`, not
-  pushed): code, CI steps and the branch review done; **never run on screen**. Whether Dia reports
-  a pause is unmeasured (Berke skipped it); the log's `film:` lines answer it. Owed: plan Task 6
-  Steps 3 and 4. The slim seal needs the protocol v4 helper installed (sudo, Berke's yes).
+  pushed): reviewed. Console 2026-12-24: Dia reports a pause; island invisible after a film (static
+  DComp opacity after a fade) fixed, 7 orders measured. Owed: Berke's run (not look=hidden), why Dia
+  resumed after a pause, the v4 helper install for the slim seal (sudo, Berke's yes).
 - **Next:** film mode on the console, then the quiet dot. Idea: update check at start.
 - Rest delay deferred minors (2026-12-15): Spanish sub reads better as "al detenerse el
   puntero", Polish label "Kliknięcie"; label and sub never say the wait comes before the pill

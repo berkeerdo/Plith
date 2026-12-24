@@ -382,3 +382,43 @@ fn an_island_opened_over_a_pause_stays_until_it_collapses() {
     f.fade_ran();
     assert!(f.away());
 }
+
+/// The orders seen on screen (2026-12-24 log): every one ends on the desktop with the window up
+/// and opaque, in either look.
+fn ends_opaque(name: &str, look: IdleLook, steps: impl Fn(&mut Film)) {
+    let mut f = film(name);
+    f.app.settings.look = look;
+    f.play();
+    steps(&mut f);
+    front(&mut f.app, "explorer.exe", false);
+    let fade = f.fade();
+    assert!(
+        !f.away() && fade != Fade::Out,
+        "{name} {look:?}: away {} fade {fade:?}",
+        f.away()
+    );
+}
+
+#[test]
+fn every_seen_order_ends_opaque_on_the_desktop() {
+    for look in [IdleLook::default(), IdleLook::Hidden] {
+        ends_opaque("o1", look, |_| {});
+        ends_opaque("o2", look, Film::pause);
+        ends_opaque("o3", look, |f| {
+            f.pause();
+            f.play();
+        });
+        ends_opaque("o4", look, |f| {
+            f.pause();
+            f.play();
+            f.fade_ran();
+        });
+        ends_opaque("o5", look, |f| f.sources(&[source(DIA, false, true)]));
+        ends_opaque("o6", look, |f| {
+            f.pause();
+            f.play();
+            f.fade_ran();
+            f.pause();
+        });
+    }
+}

@@ -103,8 +103,10 @@ pub(crate) fn run(
             visual.SetEffect(&effect)?;
             group.insert(effect)
         };
+        // Always an animation: a static opacity set after one does not take on screen (measured
+        // 2026-12-24: the window stayed transparent after a fade out), a new animation does.
+        let animation = dcomp.CreateAnimation()?;
         if curve.secs > 0.0 {
-            let animation = dcomp.CreateAnimation()?;
             let (constant, linear, quadratic) = curve.coefficients();
             animation.AddCubic(
                 0.0,
@@ -114,10 +116,10 @@ pub(crate) fn run(
                 0.0,
             )?;
             animation.End(curve.secs, narrow(curve.to))?;
-            effect.SetOpacity(&animation)?;
         } else {
-            effect.SetOpacity2(narrow(curve.to))?;
+            animation.AddCubic(0.0, narrow(curve.to), 0.0, 0.0, 0.0)?;
         }
+        effect.SetOpacity(&animation)?;
         dcomp.Commit()
     }
 }
