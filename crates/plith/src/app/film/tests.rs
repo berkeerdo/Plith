@@ -1,12 +1,12 @@
 use super::super::fade::FADE_TIMER;
-use super::super::tests::{
-    FakeTimers, FakeWindow, calls, inside_pill, pill_texts, running, windowed,
-};
+use super::super::tests::{FakeTimers, FakeWindow, calls, inside_pill, running, windowed};
 use super::*;
+use plith_core::brief::Brief;
 use plith_core::gate::REST_MS;
 use plith_core::osd::OsdLevel;
 use plith_core::page::PageLayers;
 use plith_core::scene::{Fade, ShapeCell, ShapeFrame};
+use plith_core::settings::IdleLook;
 use plith_core::settings::change::SettingChange;
 use plith_core::situation::Quns;
 use plith_shell::{ForegroundFacts, ShellEvent};
@@ -96,6 +96,28 @@ impl Film {
     fn fade(&self) -> Fade {
         self.app.mailbox.latest().scene.fade
     }
+
+    /// The brief the pill shows.
+    fn brief(&self) -> Option<Brief> {
+        self.app.feed.as_ref()?.idle_facts()?.brief.clone()
+    }
+
+    /// The pause brief's moment runs out.
+    fn moment_ends(&mut self) {
+        assert!(
+            running(&self.timers).contains(&PAUSE_TIMER),
+            "the moment runs"
+        );
+        self.app.on_event(ShellEvent::Timer(PAUSE_TIMER));
+    }
+}
+
+/// The pause brief at the demo timeline: 2530 of 5400 seconds left.
+fn pause_at_42_10() -> Brief {
+    Brief::Paused(Some(FilmTime {
+        left_s: 2530,
+        length_s: 5400,
+    }))
 }
 
 fn paused(name: &str) -> Film {
@@ -106,61 +128,63 @@ fn paused(name: &str) -> Film {
 }
 
 #[test]
-fn the_line_is_the_time_left() {
-    let mut f = film("line");
+fn a_pause_shows_the_time_left_as_a_brief() {
+    let mut f = film("brief-time");
     f.play();
     assert!(f.away(), "a playing film shows nothing");
     f.pause();
     assert!(!f.away());
-    assert_eq!(pill_texts(&f.app), vec!["KALAN 42:10"]);
+    assert_eq!(f.brief(), Some(pause_at_42_10()));
 }
 
 #[test]
-fn a_seek_while_paused_moves_the_line() {
-    let mut f = paused("seek");
+fn the_moment_ends_and_the_window_goes_away() {
+    let mut f = paused("moment");
+    f.moment_ends();
+    assert_eq!(f.fade(), Fade::Out);
+    f.fade_ran();
+    assert!(f.away(), "the film is still paused, the window is gone");
     let mut at_40 = source(DIA, false, true);
     at_40.timeline.as_mut().unwrap().position = Duration::from_mins(50);
     f.sources(&[at_40]);
-    assert_eq!(pill_texts(&f.app), vec!["KALAN 40:00"]);
+    assert!(f.away(), "a seek while paused brings nothing back");
 }
 
 #[test]
-fn without_a_timeline_the_look_stays() {
+fn a_pause_after_play_shows_again() {
+    let mut f = paused("again");
+    f.moment_ends();
+    f.fade_ran();
+    f.play();
+    f.pause();
+    assert!(!f.away());
+    assert_eq!(f.brief(), Some(pause_at_42_10()));
+}
+
+#[test]
+fn a_pause_without_a_timeline_says_paused() {
     let mut f = film("no-timeline");
-    let look = pill_texts(&f.app);
     f.play();
     f.pause_with(&[source(DIA, false, false)]);
     assert!(!f.away());
-    assert!(
-        !pill_texts(&f.app).iter().any(|t| t.contains("KALAN")),
-        "{look:?}"
-    );
+    assert_eq!(f.brief(), Some(Brief::Paused(None)));
 }
 
 #[test]
-fn the_very_end_shows_no_time() {
-    assert_eq!(line_of(Some(0), Lang::Tr), None);
-    assert_eq!(line_of(None, Lang::Tr), None);
-    assert_eq!(
-        line_of(Some(2530), Lang::Tr).as_deref(),
-        Some("KALAN 42:10")
-    );
-}
-
-#[test]
-fn the_hidden_look_stays_hidden() {
+fn the_hidden_look_shows_the_pause_too() {
     let mut f = film("hidden-look");
     f.app.settings.look = IdleLook::Hidden;
     f.play();
     f.pause();
-    assert!(f.away());
-    assert!(calls(&f.window).is_empty());
+    assert!(!f.away());
+    assert_eq!(f.brief(), Some(pause_at_42_10()));
 }
 
 #[test]
 fn a_look_change_over_a_paused_film_follows() {
     let mut f = paused("look-change");
     f.app.change(SettingChange::Look(IdleLook::Hidden));
+    f.moment_ends();
     f.fade_ran();
     assert!(f.away());
 }
@@ -172,7 +196,7 @@ fn another_playing_source_keeps_the_film_paused() {
     f.sources(&[spotify(), source(DIA, true, true)]);
     f.pause_with(&[spotify(), source(DIA, false, true)]);
     assert!(!f.away());
-    assert_eq!(pill_texts(&f.app), vec!["KALAN 42:10"]);
+    assert_eq!(f.brief(), Some(pause_at_42_10()));
 }
 
 #[test]
@@ -192,7 +216,7 @@ fn a_packaged_source_is_found_by_its_id() {
 }
 
 #[test]
-fn a_volume_change_on_the_pause_pill_is_a_brief() {
+fn a_volume_change_during_the_pause_brief_takes_its_place() {
     let mut f = paused("brief");
     // The last drawn frame is on the pill's shape, as once the fade in has run.
     let rest = f.app.mailbox.latest().scene.target();
@@ -207,13 +231,10 @@ fn a_volume_change_on_the_pause_pill_is_a_brief() {
     f.app.on_event(ShellEvent::Wake);
     f.app.feed.as_mut().unwrap().services().set_volume(30);
     f.app.on_event(ShellEvent::Wake);
-    let facts = |f: &Film| f.app.feed.as_ref().unwrap().idle_facts().unwrap().clone();
-    assert!(facts(&f).brief.is_some());
-    assert!(facts(&f).film.is_some(), "the line waits under the brief");
+    assert!(matches!(f.brief(), Some(Brief::Level(_))));
     f.app
         .on_event(ShellEvent::Timer(super::super::feed::brief::BRIEF_TIMER));
-    assert!(facts(&f).brief.is_none());
-    assert_eq!(pill_texts(&f.app), vec!["KALAN 42:10"]);
+    assert!(f.brief().is_none());
 }
 
 /// The levels the seal gets for one volume change while `exe` is in front.
@@ -287,7 +308,10 @@ fn play_fades_out_then_hides() {
     assert!(!f.away(), "up until the fade ran");
     assert!(f.app.input_blocked());
     assert_eq!(calls(&f.window).last().unwrap(), "through true");
-    assert_eq!(pill_texts(&f.app), vec!["KALAN 42:10"], "it keeps its line");
+    assert!(
+        !running(&f.timers).contains(&PAUSE_TIMER),
+        "play ends the moment"
+    );
     f.fade_ran();
     assert!(f.away());
     assert_eq!(calls(&f.window).last().unwrap(), "away true");
@@ -328,12 +352,17 @@ fn leaving_a_playing_film_shows_the_pill_opaque() {
 }
 
 #[test]
-fn alt_tab_from_a_paused_film_and_back_keeps_the_time() {
+fn alt_tab_back_to_a_paused_film_shows_the_pause_again() {
     let mut f = paused("alt-tab");
     front(&mut f.app, "explorer.exe", false);
-    assert!(!pill_texts(&f.app).iter().any(|t| t.contains("KALAN")));
+    assert!(
+        !running(&f.timers).contains(&PAUSE_TIMER),
+        "the desktop ends the moment"
+    );
+    f.app
+        .on_event(ShellEvent::Timer(super::super::feed::brief::BRIEF_TIMER));
     front(&mut f.app, DIA, true);
-    assert_eq!(pill_texts(&f.app), vec!["KALAN 42:10"]);
+    assert_eq!(f.brief(), Some(pause_at_42_10()));
 }
 
 #[test]
@@ -367,8 +396,10 @@ fn a_packaged_film_outlives_another_session() {
     f.pause_with(&[source(id, false, true)]);
     front(&mut f.app, "explorer.exe", false);
     f.sources(&[source(id, false, true), source("Spotify.exe", true, true)]);
+    f.app
+        .on_event(ShellEvent::Timer(super::super::feed::brief::BRIEF_TIMER));
     host(&mut f.app);
-    assert_eq!(pill_texts(&f.app), vec!["KALAN 42:10"]);
+    assert_eq!(f.brief(), Some(pause_at_42_10()));
 }
 
 #[test]
@@ -420,5 +451,18 @@ fn every_seen_order_ends_opaque_on_the_desktop() {
             f.fade_ran();
             f.pause();
         });
+        ends_opaque("o7", look, |f| {
+            f.pause();
+            f.moment_ends();
+            f.fade_ran();
+        });
     }
+}
+
+#[test]
+fn the_moment_ending_keeps_an_opened_island() {
+    let mut f = paused("opened-moment");
+    super::super::tests::click_pill(&mut f.app);
+    f.moment_ends();
+    assert!(!f.away() && f.app.mailbox.latest().scene.expanded);
 }

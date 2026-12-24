@@ -25,7 +25,6 @@ fn facts() -> IdleFacts {
         scroll_start: None,
         hint: None,
         brief: None,
-        film: None,
     }
 }
 

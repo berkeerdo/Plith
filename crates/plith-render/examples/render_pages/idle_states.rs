@@ -134,7 +134,6 @@ pub(super) fn idle_facts(lang: Lang) -> IdleFacts {
         scroll_start: None,
         hint: None,
         brief: None,
-        film: None,
     }
 }
 

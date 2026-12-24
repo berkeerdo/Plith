@@ -7,12 +7,13 @@
 use super::{CAP_RISE, TEXT_H, VALUE_ADVANCE};
 use crate::brief::Brief;
 use crate::draw::{Align, DisplayList, Ink, Node, TextStyle};
-use crate::lang::{Lang, Text, text, upper};
+use crate::lang::{Lang, Text, film::time_left, text, upper};
 use crate::osd::{OsdLevel, OsdMeter};
 use crate::pages::audio::DeviceKind;
 use crate::pages::glyphs::{self, GLYPH};
 use crate::pages::kit::{rect, text as text_node};
 use crate::shapes;
+use crate::situation::film::FilmTime;
 
 /// Side inset of every kind.
 const INSET: f64 = 16.0;
@@ -32,6 +33,12 @@ const BAR_H: f64 = 4.0;
 const TRACK_X: f64 = 34.0;
 /// Side of the play mark's box.
 const PLAY: f64 = 10.0;
+/// Width of one bar of the pause mark.
+const PAUSE_W: f64 = 3.0;
+/// Height of the pause mark.
+const PAUSE_H: f64 = 10.0;
+/// Gap between the pause mark's two bars.
+const PAUSE_GAP: f64 = 3.0;
 
 /// The display list of `brief`, at the `BRIEF` size.
 #[must_use]
@@ -40,6 +47,7 @@ pub fn brief_pill(brief: &Brief, lang: Lang) -> DisplayList {
         Brief::Level(level) => level_nodes(level),
         Brief::Track { title, artist } => track_nodes(title, artist, lang),
         Brief::Output { name } => output_nodes(name, lang),
+        Brief::Paused(time) => paused_nodes(*time, lang),
     };
     DisplayList {
         nodes,
@@ -195,6 +203,54 @@ fn output_nodes(name: &str, lang: Lang) -> Vec<Node> {
             Align::Start,
         ));
     }
+    nodes
+}
+
+/// The pause mark, two bars in the glyph slot, and the time left with the share seen as a bar
+/// (ADR 0040). Without a time only the word for paused shows.
+fn paused_nodes(time: Option<FilmTime>, lang: Lang) -> Vec<Node> {
+    let h = shapes::BRIEF.height;
+    let (x, y) = (GLYPH_X + 3.0, (h - PAUSE_H) / 2.0);
+    let mut nodes: Vec<Node> = [x, x + PAUSE_W + PAUSE_GAP]
+        .into_iter()
+        .map(|bar_x| Node::Fill {
+            rect: rect(bar_x, y, PAUSE_W, PAUSE_H),
+            radius: 1.0,
+            ink: Ink::Ink,
+        })
+        .collect();
+    let Some(time) = time else {
+        nodes.push(text_node(
+            rect(TEXT_X, text_y(), LABEL_W, TEXT_H),
+            text(Text::Paused, lang),
+            TextStyle::Value,
+            Ink::Ink,
+            Align::Start,
+        ));
+        return nodes;
+    };
+    let label = time_left(time.left_s, lang);
+    let label_w = run_w(&label);
+    nodes.push(text_node(
+        rect(TEXT_X, text_y(), label_w, TEXT_H),
+        &label,
+        TextStyle::Value,
+        Ink::Ink,
+        Align::Start,
+    ));
+    let bar_x = TEXT_X + label_w + GAP;
+    let bar_w = shapes::BRIEF.width - INSET - bar_x;
+    let bar_y = (h - BAR_H) / 2.0;
+    nodes.push(Node::Fill {
+        rect: rect(bar_x, bar_y, bar_w, BAR_H),
+        radius: BAR_H / 2.0,
+        ink: Ink::Track,
+    });
+    nodes.push(Node::Fill {
+        rect: rect(bar_x, bar_y, bar_w * time.seen(), BAR_H),
+        radius: BAR_H / 2.0,
+        ink: Ink::Flow,
+    });
     nodes
 }
 

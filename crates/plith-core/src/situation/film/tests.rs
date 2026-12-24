@@ -3,11 +3,17 @@ use super::*;
 const DIA: Option<&str> = Some("dia.exe");
 const PLAYING: Option<FilmSource> = Some(FilmSource {
     playing: true,
-    left_s: Some(3000),
+    time: Some(FilmTime {
+        left_s: 3000,
+        length_s: 5400,
+    }),
 });
 const PAUSED: Option<FilmSource> = Some(FilmSource {
     playing: false,
-    left_s: Some(2530),
+    time: Some(FilmTime {
+        left_s: 2530,
+        length_s: 5400,
+    }),
 });
 
 fn film(paused: bool) -> Situation {
@@ -31,7 +37,11 @@ fn paused_film() -> FilmTracker {
 fn playing_in_fullscreen_is_film() {
     let mut t = FilmTracker::default();
     assert_eq!(full(&mut t, PLAYING, 0), film(false));
-    assert_eq!(t.left_s(), None, "a playing film shows no time");
+    assert_eq!(
+        t.time().map(|t| t.left_s),
+        None,
+        "a playing film shows no time"
+    );
     assert_eq!(t.due(), None);
 }
 
@@ -71,7 +81,7 @@ fn a_pause_under_400_ms_stays_playing() {
     assert_eq!(full(&mut t, PAUSED, 1399), film(false));
     assert_eq!(full(&mut t, PAUSED, 1400), film(true));
     assert_eq!(t.due(), None);
-    assert_eq!(t.left_s(), Some(2530));
+    assert_eq!(t.time().map(|t| t.left_s), Some(2530));
 }
 
 #[test]
@@ -90,9 +100,13 @@ fn alt_tab_back_to_a_paused_film_is_paused() {
     let mut t = paused_film();
     let away = t.update(Situation::Desktop, Some("code.exe"), None, 2000);
     assert_eq!(away, Situation::Desktop);
-    assert_eq!(t.left_s(), None, "no time while another window is in front");
+    assert_eq!(
+        t.time().map(|t| t.left_s),
+        None,
+        "no time while another window is in front"
+    );
     assert_eq!(full(&mut t, PAUSED, 9000), film(true));
-    assert_eq!(t.left_s(), Some(2530));
+    assert_eq!(t.time().map(|t| t.left_s), Some(2530));
 }
 
 #[test]
@@ -115,7 +129,7 @@ fn another_process_does_not_inherit_the_film() {
 fn a_gone_source_ends_the_film() {
     let mut t = paused_film();
     assert_eq!(full(&mut t, None, 2000), Situation::OtherFullscreen);
-    assert_eq!(t.left_s(), None);
+    assert_eq!(t.time().map(|t| t.left_s), None);
     assert_eq!(full(&mut t, PAUSED, 3000), Situation::OtherFullscreen);
 }
 
@@ -125,11 +139,24 @@ fn no_timeline_has_no_time() {
     let source = |playing| {
         Some(FilmSource {
             playing,
-            left_s: None,
+            time: None,
         })
     };
     full(&mut t, source(true), 0);
     full(&mut t, source(false), 1000);
     assert_eq!(full(&mut t, source(false), 1400), film(true));
-    assert_eq!(t.left_s(), None);
+    assert_eq!(t.time().map(|t| t.left_s), None);
+}
+
+#[test]
+fn the_share_seen_runs_from_zero_to_one() {
+    let time = |left_s, length_s| FilmTime { left_s, length_s };
+    assert!((time(5400, 5400).seen()).abs() < 1e-9);
+    assert!((time(2700, 5400).seen() - 0.5).abs() < 1e-9);
+    assert!((time(0, 5400).seen() - 1.0).abs() < 1e-9);
+    assert!(
+        (time(9000, 5400).seen()).abs() < 1e-9,
+        "a time past the length is clamped"
+    );
+    assert!((time(0, 0).seen()).abs() < 1e-9, "a film of no length");
 }

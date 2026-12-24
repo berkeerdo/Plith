@@ -48,8 +48,6 @@ pub struct IdleFacts {
     pub hint: Option<String>,
     /// A change worth a short moment; while it is `Some` it replaces every look.
     pub brief: Option<Brief>,
-    /// The time left of a paused film; it replaces the look, and a brief replaces it.
-    pub film: Option<String>,
 }
 
 /// Left padding of the time.
@@ -124,9 +122,6 @@ pub fn idle_pill(look: IdleLook, f: &IdleFacts) -> DisplayList {
     }
     if let Some(brief) = &f.brief {
         return brief_pill(brief, f.lang);
-    }
-    if let Some(line) = &f.film {
-        return hint::hint_pill(line);
     }
     let (w, h) = (shapes::REST.width, shapes::REST.height);
     let y = h / 2.0 - TEXT_H / 2.0;

@@ -40,8 +40,6 @@ pub struct Idle {
     hint: Option<String>,
     /// The change the pill shows as a brief, while there is one.
     brief: Option<Brief>,
-    /// The time left of a paused film, while the pill shows over it.
-    film: Option<String>,
     /// The pointer has rested on the pill: a click would open the island (the ready cue).
     ready: bool,
 }
@@ -74,7 +72,6 @@ impl Idle {
             wall: Box::new(SystemTime::now),
             hint: None,
             brief: None,
-            film: None,
             ready: false,
         }
     }
@@ -133,13 +130,6 @@ impl Idle {
     /// Sets or clears the brief.
     pub fn set_brief(&mut self, brief: Option<Brief>) {
         self.brief = brief;
-    }
-
-    /// Sets or clears the film line; true when it changed.
-    pub fn set_film(&mut self, film: Option<String>) -> bool {
-        let changed = self.film != film;
-        self.film = film;
-        changed
     }
 
     /// Sets or clears the ready cue; true when it changed.
@@ -302,7 +292,6 @@ impl Idle {
             scroll_start: self.scroll_start,
             hint: self.hint.clone(),
             brief: self.brief.clone(),
-            film: self.film.clone(),
         }
     }
 

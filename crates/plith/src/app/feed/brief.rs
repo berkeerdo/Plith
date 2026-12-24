@@ -150,6 +150,25 @@ impl Feed {
     /// a sink no seal shows, so a `Seal` route starts no hold (a demo run, or the OSD off).
     pub fn offer_brief(&mut self, change: Brief, scene: &Scene, mailbox: &SceneMailbox) -> Route {
         let stage = self.stage(scene);
+        self.route_brief(change, stage, mailbox)
+    }
+
+    /// Routes `change` as [`Self::offer_brief`] does, for a pill known to rest on its shape.
+    pub(super) fn offer_settled(
+        &mut self,
+        change: Brief,
+        scene: &Scene,
+        mailbox: &SceneMailbox,
+    ) -> Route {
+        let stage = Stage {
+            settled: true,
+            ..self.stage(scene)
+        };
+        self.route_brief(change, stage, mailbox)
+    }
+
+    /// Routes `change` from `stage` and shows it when it goes to the island.
+    fn route_brief(&mut self, change: Brief, stage: Stage, mailbox: &SceneMailbox) -> Route {
         let now = self.brief.now_ms();
         if matches!(change, Brief::Output { .. }) {
             // Even with the media briefs off: the new device's own volume still settles silently.

@@ -8,13 +8,36 @@ use super::Situation;
 /// short pause too, and must show nothing.
 pub const PAUSE_SETTLE_MS: u64 = 400;
 
+/// Where a film stands, in whole seconds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FilmTime {
+    /// Seconds from the position to the end.
+    pub left_s: u64,
+    /// The whole length.
+    pub length_s: u64,
+}
+
+impl FilmTime {
+    /// The share already seen, 0 to 1; 0 for a film of no length.
+    #[must_use]
+    pub fn seen(self) -> f64 {
+        if self.length_s == 0 {
+            return 0.0;
+        }
+        // Allowed: seconds of a film, far below f64's exact range.
+        #[allow(clippy::cast_precision_loss)]
+        let share = 1.0 - self.left_s.min(self.length_s) as f64 / self.length_s as f64;
+        share
+    }
+}
+
 /// What the media session of the process in front does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FilmSource {
     /// The session reports Playing.
     pub playing: bool,
-    /// Whole seconds left; `None` without a timeline.
-    pub left_s: Option<u64>,
+    /// Where it stands; `None` without a timeline.
+    pub time: Option<FilmTime>,
 }
 
 /// The film last seen playing in fullscreen.
@@ -23,7 +46,7 @@ struct Latch {
     exe: String,
     /// When the current pause was first seen; `None` while playing.
     paused_at: Option<u64>,
-    left_s: Option<u64>,
+    time: Option<FilmTime>,
 }
 
 /// Turns other fullscreen into [`Situation::Film`] and back. It remembers the film across the
@@ -61,7 +84,7 @@ impl FilmTracker {
             self.latch = Some(Latch {
                 exe: exe.to_owned(),
                 paused_at: None,
-                left_s: source.left_s,
+                time: source.time,
             });
             self.paused = Some(false);
             return Situation::Film { paused: false };
@@ -69,7 +92,7 @@ impl FilmTracker {
         let Some(latch) = self.latch.as_mut().filter(|_| known) else {
             return base;
         };
-        latch.left_s = source.left_s;
+        latch.time = source.time;
         let since = *latch.paused_at.get_or_insert(now_ms);
         let paused = now_ms.saturating_sub(since) >= PAUSE_SETTLE_MS;
         self.paused = Some(paused);
@@ -98,12 +121,12 @@ impl FilmTracker {
         Some(since + PAUSE_SETTLE_MS)
     }
 
-    /// Whole seconds left of the paused film in front; `None` when no paused film is in front
-    /// or its source gives no timeline.
+    /// Where the paused film in front stands; `None` when no paused film is in front or its
+    /// source gives no timeline.
     #[must_use]
-    pub fn left_s(&self) -> Option<u64> {
+    pub fn time(&self) -> Option<FilmTime> {
         self.paused.filter(|paused| *paused)?;
-        self.latch.as_ref()?.left_s
+        self.latch.as_ref()?.time
     }
 }
 

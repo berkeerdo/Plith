@@ -237,7 +237,6 @@ impl App {
     /// after the scene below is published.
     pub(super) fn apply_island(&mut self, island: &Island) {
         self.sync_hint(island);
-        self.sync_film_line(island);
         if *island == self.presence.applied {
             self.prime_fade();
             return;
@@ -263,6 +262,7 @@ impl App {
             self.reset_gate();
         }
         self.move_window(island, cut);
+        self.offer_pause(&was, island);
     }
 
     /// Hides or shows the window and carries it in the scene's suppression; nothing when it is
@@ -289,7 +289,6 @@ impl App {
         self.set_window_away(true);
         self.cancel_collapse();
         self.collapse_now();
-        self.set_film_line(None);
     }
 }
 

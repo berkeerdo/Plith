@@ -5,7 +5,7 @@ use super::feed::brief::BRIEF_TIMER;
 use super::feed::drag::DRAG_TIMER;
 use super::feed::hint::HINT_TIMER;
 use super::feed::{COLLAPSE_TIMER, Feed};
-use super::film::{FILM_TIMER, FilmHost};
+use super::film::{FILM_TIMER, FilmHost, PAUSE_TIMER};
 use super::gate::GateHost;
 use super::hotkeys::ParityHost;
 use super::input::drag::ActiveDrag;
@@ -351,6 +351,7 @@ impl App {
             ShellEvent::Timer(HINT_TIMER) => self.on_hint_tick(),
             ShellEvent::Timer(BRIEF_TIMER) => self.on_brief_tick(),
             ShellEvent::Timer(FILM_TIMER) => self.on_film_tick(),
+            ShellEvent::Timer(PAUSE_TIMER) => self.on_pause_tick(),
             ShellEvent::Timer(FADE_TIMER) => self.on_fade_tick(),
             ShellEvent::DragEnter {
                 x,

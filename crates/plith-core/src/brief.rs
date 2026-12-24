@@ -2,6 +2,7 @@
 //! Pure logic: the app feeds it the change and the stage, and applies the route.
 
 use crate::osd::OsdLevel;
+use crate::situation::film::FilmTime;
 
 /// How long a brief stays on the island, in milliseconds.
 pub const BRIEF_HOLD_MS: u32 = 1500;
@@ -23,6 +24,15 @@ pub enum Brief {
         /// The new device name.
         name: String,
     },
+    /// The film in front paused (ADR 0040); `None` when its source gives no timeline or it is
+    /// at the very end.
+    Paused(Option<FilmTime>),
+}
+
+/// The brief for a film that paused at `time`: the very end shows no time.
+#[must_use]
+pub fn paused_brief(time: Option<FilmTime>) -> Brief {
+    Brief::Paused(time.filter(|t| t.left_s > 0))
 }
 
 /// What the island is doing when a change arrives.
