@@ -45,7 +45,7 @@ Updated 2026-12-24. Rewritten, not appended; old content goes to `journal/`.
 - **Film mode** (ADR 0039, 0040, plan `plans/active/film-mode.md`, branch `feature/film-mode`, not
   pushed): reviewed. Console 2026-12-24: Dia reports a pause; island invisible after a film (static
   DComp opacity after a fade) fixed, 7 orders measured. Pause pill replaced by a 1.5 s pause brief
-  in every look (Berke 12-25). Owed: Berke's run, why Dia resumed, v4 helper (sudo, his yes).
+  in every look (Berke 12-25). Berke saw the brief (12-25, 235 to 240 fps). v4 helper installed 12-25 (his yes), link connected. Owed: why Dia resumed.
 - **Next:** film mode on the console, then the quiet dot. Idea: update check at start.
 - Rest delay deferred minors (2026-12-15): Spanish sub reads better as "al detenerse el
   puntero", Polish label "Kliknięcie"; label and sub never say the wait comes before the pill
