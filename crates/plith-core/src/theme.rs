@@ -100,6 +100,91 @@ impl Palette {
     }
 }
 
+/// The number of roles in a [`Palette`], floor to flow.
+pub const PILL_ROLES: usize = 9;
+
+impl Palette {
+    /// The roles as 8-bit sRGB RGBA, in field order (floor first, flow last), rounded and clamped.
+    #[must_use]
+    pub fn to_rgba8(&self) -> [[u8; 4]; PILL_ROLES] {
+        // The value is clamped to 0..=255 first, so the cast cannot truncate or wrap.
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let byte = |c: f32| (c.clamp(0.0, 1.0) * 255.0).round() as u8;
+        self.roles().map(|rgba| rgba.map(byte))
+    }
+
+    /// A palette from [`Self::to_rgba8`] roles.
+    #[must_use]
+    pub fn from_rgba8(roles: [[u8; 4]; PILL_ROLES]) -> Self {
+        let c = roles.map(|rgba| rgba.map(|b| f32::from(b) / 255.0));
+        let [
+            floor,
+            floor_high,
+            border,
+            ink,
+            muted,
+            faint,
+            track,
+            faint_track,
+            flow,
+        ] = c;
+        Self {
+            floor,
+            floor_high,
+            border,
+            ink,
+            muted,
+            faint,
+            track,
+            faint_track,
+            flow,
+        }
+    }
+
+    /// The collapsed pill of the default theme, Gece, as [`pill_palette`] gives it.
+    #[must_use]
+    pub fn pill_default() -> Self {
+        use registry::{Picks, Registry, ThemeId};
+        let picks = Picks {
+            accent: None,
+            floor: None,
+            windows_accent: None,
+        };
+        let gece = Registry::builtin().resolve(&ThemeId::gece(), picks);
+        pill_palette(&gece.open, &gece.collapsed, gece.material)
+    }
+
+    fn roles(&self) -> [[f32; 4]; PILL_ROLES] {
+        [
+            self.floor,
+            self.floor_high,
+            self.border,
+            self.ink,
+            self.muted,
+            self.faint,
+            self.track,
+            self.faint_track,
+            self.flow,
+        ]
+    }
+}
+
+/// The colours of the collapsed island as the painter draws them: a plain world's floor and
+/// border come from the open palette, its inks from the collapsed one; a material world's pill is
+/// its collapsed face.
+#[must_use]
+pub fn pill_palette(open: &Palette, collapsed: &Palette, material: bool) -> Palette {
+    if material {
+        return *collapsed;
+    }
+    Palette {
+        floor: open.floor,
+        floor_high: open.floor_high,
+        border: open.border,
+        ..*collapsed
+    }
+}
+
 /// WCAG relative luminance of an sRGB colour (alpha ignored).
 pub(crate) fn luminance(rgba: [f32; 4]) -> f64 {
     let lin = |c: f32| {

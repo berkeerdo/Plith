@@ -6,7 +6,7 @@ use crate::osd::OsdSink;
 use crate::services::Facts;
 use plith_core::brief::{Brief, Route};
 use plith_core::lang::Lang;
-use plith_core::osd::{OsdLevel, OsdReading, changes, reading};
+use plith_core::osd::{OsdReading, changes, reading};
 use plith_core::pages::PageId;
 use plith_core::scene::SceneMailbox;
 
@@ -73,10 +73,7 @@ impl Feed {
             if route == Route::Seal
                 && let Some(sink) = self.osd.sink.as_mut()
             {
-                sink(OsdLevel {
-                    slim: self.film.slim,
-                    ..level
-                });
+                sink(level);
             }
         }
     }

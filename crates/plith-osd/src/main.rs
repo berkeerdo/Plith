@@ -11,7 +11,6 @@ mod args;
 mod band;
 mod log;
 mod model;
-mod paint;
 mod render;
 mod spike;
 mod watch;

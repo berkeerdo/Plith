@@ -4,7 +4,7 @@ const SHOW: MotionKind = MotionKind::OsdShow;
 const HIDE: MotionKind = MotionKind::OsdHide;
 
 #[test]
-fn a_fade_opens_records_and_closes_one_motion() {
+fn a_move_opens_records_and_closes_one_motion() {
     let mut track = MotionTrack::default();
     let first = track.frame(SHOW, true);
     assert_eq!(first.start, Some(SHOW));
@@ -21,13 +21,13 @@ fn a_fade_opens_records_and_closes_one_motion() {
 }
 
 #[test]
-fn repaints_without_a_fade_open_no_motion() {
+fn repaints_without_a_move_open_no_motion() {
     let mut track = MotionTrack::default();
     let repaint = track.frame(SHOW, false);
     assert_eq!(
         repaint,
         Decision::default(),
-        "mute, meter switch, level-only move"
+        "mute, meter switch, a held key"
     );
     assert!(!track.is_open());
 }

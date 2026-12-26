@@ -3,17 +3,19 @@
 //! At rest it blocks on the event channel until a message arrives or the model's next deadline
 //! (the hide or the exit), so it parks with no wake-ups when nothing is due. While animating it
 //! paces frames on the compositor clock and writes one `motion osd-show|osd-hide` line per
-//! opacity fade. A device loss rebuilds the graphics objects (hardware, then WARP), and so does
+//! grow or shrink of the brief. A device loss rebuilds the graphics objects (hardware, then WARP), and so does
 //! a relayout after a display or DPI change, at the new size and scale. When the
 //! model says exit, or on any failure, it posts [`WM_APP_EXIT`] to the window so the UI thread
 //! winds down.
 
+mod frame;
 mod motion;
 mod stack;
 
 use crate::band;
 use crate::log::Log;
 use crate::model::{OsdModel, warm_frames};
+use frame::{Pill, pill_of};
 use motion::MotionTrack;
 use plith_core::clock_choice::ClockKind;
 use plith_core::layout::SurfaceLayout;
@@ -84,13 +86,18 @@ fn hwnd_of(job: &Job) -> HWND {
     HWND(job.hwnd as *mut core::ffi::c_void)
 }
 
-/// Builds the graphics objects for `layout` on hardware, then on WARP; logs every failed try.
-/// A new stack built while the OSD is hidden draws two hidden frames first, so the first show
-/// is not the first draw; a rebuild while it is on screen skips them (no blink before the
-/// repaint).
-fn build_stack(job: &Job, layout: &SurfaceLayout, model: &OsdModel) -> Result<Stack, String> {
+/// Builds the graphics objects for `layout` on hardware, then on WARP, painting in `pill`;
+/// logs every failed try. A new stack built while the OSD is hidden draws two warm frames
+/// first, so the first show is not the first draw; a rebuild while it is on screen skips them
+/// (no blink before the repaint).
+fn build_stack(
+    job: &Job,
+    layout: &SurfaceLayout,
+    model: &OsdModel,
+    pill: Pill,
+) -> Result<Stack, String> {
     for warp in [false, true] {
-        match Stack::build(hwnd_of(job), layout, warp) {
+        match Stack::build(hwnd_of(job), layout, warp, pill) {
             Ok(mut stack) => {
                 for note in stack.take_notes() {
                     job.log.line(&note);
@@ -141,6 +148,11 @@ struct Engine<'a> {
     /// A `Level` or `Hide` arrived since the last frame.
     retargeted: bool,
     shown: bool,
+    /// The pill colours from the last `Prefs` (the default theme's until then); a rebuilt
+    /// stack paints in them too.
+    pill: Pill,
+    /// A new look arrived while the brief is on screen: draw one frame in it.
+    repaint: bool,
 }
 
 /// Runs the render thread until the model says exit, a `Quit` arrives or a call fails.
@@ -150,7 +162,8 @@ struct Engine<'a> {
 pub fn run(job: &Job) -> Result<(), String> {
     let _exit = ExitPost(job.hwnd);
     let model = OsdModel::new();
-    let stack = build_stack(job, &job.layout, &model)?;
+    let pill = Pill::default();
+    let stack = build_stack(job, &job.layout, &model, pill)?;
     let clock = open_clock(ClockKind::Dcomp, job.origin, 0, job.hz)
         .map_err(|e| format!("open_clock(dcomp): {e}"))?;
     job.log.line(&format!(
@@ -172,6 +185,8 @@ pub fn run(job: &Job) -> Result<(), String> {
         stats: None,
         retargeted: false,
         shown: false,
+        pill,
+        repaint: false,
     };
     let result = engine.run();
     engine.finish_motion();
@@ -193,7 +208,8 @@ impl Engine<'_> {
             if self.exit_due(now) {
                 return Ok(());
             }
-            if self.model.step(now) && self.animate()? == Flow::Stop {
+            let repaint = std::mem::take(&mut self.repaint);
+            if (self.model.step(now) || repaint) && self.animate()? == Flow::Stop {
                 return Ok(());
             }
         }
@@ -258,10 +274,11 @@ impl Engine<'_> {
                     Message::Bye | Message::Ping | Message::Prefs { .. } => {}
                 }
                 self.model.apply(&message, now);
-                if matches!(message, Message::Prefs { .. }) {
+                if let Message::Prefs { look, .. } = &message {
                     self.job
                         .log
                         .line(&format!("osd hide after {} ms", self.model.hold_ms()));
+                    self.set_pill(pill_of(look));
                 }
             }
             Event::Disconnected => self.model.disconnected(now),
@@ -277,6 +294,20 @@ impl Engine<'_> {
         Flow::Continue
     }
 
+    /// Paints in `pill` from now on, in this stack and every rebuilt one, without a rebuild.
+    /// A brief on screen gets one frame in it.
+    fn set_pill(&mut self, pill: Pill) {
+        if pill == self.pill {
+            return;
+        }
+        self.pill = pill;
+        if let Some(stack) = self.stack.as_mut() {
+            stack.set_pill(pill);
+        }
+        self.repaint = !self.model.is_hidden();
+    }
+
+    /// `OsdShow` while the brief grows or shows, `OsdHide` while it shrinks.
     fn kind(&self) -> MotionKind {
         if self.model.is_showing() {
             MotionKind::OsdShow
@@ -325,8 +356,8 @@ impl Engine<'_> {
             }
             self.apply_relayout()?;
             let animating = self.model.step(now);
-            let fading = self.model.is_fading();
-            let decision = self.track.frame(self.kind(), fading);
+            let moving = self.model.is_moving();
+            let decision = self.track.frame(self.kind(), moving);
             if decision.end_before {
                 self.log_motion();
             }
@@ -350,7 +381,7 @@ impl Engine<'_> {
                     present_ms,
                 };
                 stats.record_frame(now, phases);
-                if fading {
+                if moving {
                     stats.note_visible(now);
                 }
             }
@@ -393,7 +424,7 @@ impl Engine<'_> {
         self.stack = None;
         let stack = self
             .stack
-            .insert(build_stack(self.job, &self.layout, &self.model)?);
+            .insert(build_stack(self.job, &self.layout, &self.model, self.pill)?);
         self.job.log.line(&format!(
             "osd relayout rebuilt: warp={} {}x{} scale={}",
             stack.is_warp(),
@@ -428,9 +459,9 @@ impl Engine<'_> {
                     .log
                     .line(&format!("osd device lost ({error}), rebuilding"));
                 self.stack = None;
-                let stack = self
-                    .stack
-                    .insert(build_stack(self.job, &self.layout, &self.model)?);
+                let stack =
+                    self.stack
+                        .insert(build_stack(self.job, &self.layout, &self.model, self.pill)?);
                 self.job
                     .log
                     .line(&format!("osd device rebuilt: warp={}", stack.is_warp()));

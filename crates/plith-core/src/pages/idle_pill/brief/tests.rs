@@ -17,7 +17,6 @@ fn level(percent: u8, muted: bool) -> Brief {
         meter: OsdMeter::Volume,
         percent,
         muted,
-        slim: false,
         label: "G733 KULAKLIK".into(),
         muted_word: "SESSİZ".into(),
     })

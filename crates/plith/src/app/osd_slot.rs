@@ -5,7 +5,7 @@
 use crate::osd::{OsdSide, OsdSink, STOP_WAIT, join_within};
 use plith_core::launch::FlyoutMode;
 use plith_host::log::LogFile;
-use plith_ipc::{current_pipe_name, pipe_exists};
+use plith_ipc::{Look, current_pipe_name, pipe_exists};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::{self, JoinHandle};
@@ -26,13 +26,15 @@ pub trait OsdStart: 'static {
 }
 
 /// What the helper is told besides the levels: the monitor (a device path, empty for the
-/// primary) and how long the OSD stays up.
+/// primary), how long the OSD stays up and how its pill looks.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OsdPrefs {
     /// The chosen monitor's device path; empty for the primary.
     pub display: String,
     /// The hold in milliseconds.
     pub hold_ms: u16,
+    /// The pill's colours and flow style.
+    pub look: Look,
 }
 
 /// How long a stop waits for the old helper's pipe to go away.
@@ -75,7 +77,7 @@ impl OsdStart for RealOsd {
     }
 
     fn send_prefs(side: &OsdSide, prefs: &OsdPrefs) {
-        side.set_prefs(prefs.display.clone(), prefs.hold_ms);
+        side.set_prefs(prefs.display.clone(), prefs.hold_ms, prefs.look);
     }
 
     /// The old helper fades out after `Bye` and still serves the pipe meanwhile; a new helper
@@ -110,6 +112,8 @@ pub struct OsdSlot<S: OsdStart> {
     sink: Option<OsdSink>,
     /// The prefs every side gets, at its start and on each change.
     prefs: Option<OsdPrefs>,
+    /// The look the next prefs carry: the default pill until the app sends the user's.
+    look: Look,
 }
 
 impl<S: OsdStart> OsdSlot<S> {
@@ -123,13 +127,36 @@ impl<S: OsdStart> OsdSlot<S> {
             wake,
             sink: None,
             prefs: None,
+            look: crate::osd::default_look(),
         }
     }
 
     /// Keeps the monitor and the hold for every side and hands them to a running one when they
     /// changed.
     pub fn set_prefs(&mut self, display: String, hold_ms: u16) {
-        let prefs = OsdPrefs { display, hold_ms };
+        let look = self.look;
+        self.offer(OsdPrefs {
+            display,
+            hold_ms,
+            look,
+        });
+    }
+
+    /// Keeps the pill look for every side; once the monitor and hold are known it reaches a
+    /// running side when it changed.
+    pub fn set_look(&mut self, look: Look) {
+        self.look = look;
+        if let Some(prefs) = &self.prefs {
+            let prefs = OsdPrefs {
+                look,
+                ..prefs.clone()
+            };
+            self.offer(prefs);
+        }
+    }
+
+    /// Stores `prefs` and hands them to a running side, unless they are the ones it has.
+    fn offer(&mut self, prefs: OsdPrefs) {
         if self.prefs.as_ref() == Some(&prefs) {
             return;
         }

@@ -256,21 +256,17 @@ fn seal_levels(name: &str, exe: &str, playing: bool) -> Vec<OsdLevel> {
 }
 
 #[test]
-fn a_level_during_a_film_is_slim() {
-    assert!(seal_levels("slim", DIA, true).iter().all(|l| l.slim));
+fn a_level_over_a_film_reaches_the_sink() {
+    assert_eq!(seal_levels("film-seal", DIA, true)[0].percent, 30);
 }
 
 #[test]
-fn a_level_over_other_fullscreen_is_not_slim() {
-    assert!(
-        seal_levels("full", "slides.exe", false)
-            .iter()
-            .all(|l| !l.slim)
-    );
+fn a_level_over_other_fullscreen_reaches_the_sink() {
+    assert_eq!(seal_levels("full", "slides.exe", false)[0].percent, 30);
 }
 
 #[test]
-fn a_level_in_a_game_is_not_slim() {
+fn a_level_in_a_game_reaches_the_sink() {
     let mut f = film("game-seal");
     f.play();
     f.app.settings.games.toggle(DIA);
@@ -283,7 +279,7 @@ fn a_level_in_a_game_is_not_slim() {
         .on_event(ShellEvent::Timer(super::super::feed::hint::HINT_TIMER));
     f.app.feed.as_mut().unwrap().services().set_volume(30);
     f.app.on_event(ShellEvent::Wake);
-    assert!(!shown.borrow().is_empty() && shown.borrow().iter().all(|l| !l.slim));
+    assert!(!shown.borrow().is_empty());
 }
 
 #[test]

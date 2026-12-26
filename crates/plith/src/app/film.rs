@@ -93,19 +93,10 @@ impl App {
         self.sync_moment(matches!(situation, Situation::Film { paused: true }));
         self.log_film(&situation);
         let Situation::Film { paused } = situation else {
-            self.tell_feed_film(false);
             return situation;
         };
-        self.tell_feed_film(true);
         Situation::Film {
             paused: paused && self.film.moment,
-        }
-    }
-
-    /// A level over a film shows on the slim seal.
-    fn tell_feed_film(&mut self, on: bool) {
-        if let Some(feed) = &mut self.feed {
-            feed.set_film_seal(on);
         }
     }
 

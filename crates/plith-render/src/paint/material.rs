@@ -213,6 +213,12 @@ impl Material {
         self.art = art;
     }
 
+    /// No material: the art and its bitmaps go.
+    pub(super) fn clear(&mut self) {
+        self.art = None;
+        self.bitmaps = None;
+    }
+
     /// Whether the theme has a material.
     pub(super) fn is_set(&self) -> bool {
         self.art.is_some()

@@ -240,6 +240,7 @@ fn prefs(display: &str, hold_ms: u16) -> OsdPrefs {
     OsdPrefs {
         display: display.to_owned(),
         hold_ms,
+        look: crate::osd::default_look(),
     }
 }
 
@@ -270,4 +271,43 @@ fn prefs_while_off_wait_for_the_start() {
     assert!(rig.fake.sent.lock().unwrap().is_empty());
     rig.slot.set(true, FlyoutMode::Off);
     assert_eq!(*rig.fake.sent.lock().unwrap(), [(1, prefs("p", 5000))]);
+}
+
+fn pink() -> Look {
+    Look {
+        roles: [[255, 0, 128, 255]; plith_ipc::LOOK_ROLES],
+        punch: true,
+    }
+}
+
+#[test]
+fn a_new_look_reaches_the_running_side_once() {
+    let mut rig = rig(Duration::ZERO);
+    rig.slot.set_prefs("p".to_owned(), 1500);
+    rig.slot.set(true, FlyoutMode::Off);
+    rig.slot.set_look(pink());
+    rig.slot.set_look(pink());
+    let want = OsdPrefs {
+        look: pink(),
+        ..prefs("p", 1500)
+    };
+    assert_eq!(
+        *rig.fake.sent.lock().unwrap(),
+        [(1, prefs("p", 1500)), (1, want)],
+        "the start, then the look once (the repeat sends nothing)"
+    );
+}
+
+#[test]
+fn a_look_before_the_prefs_rides_with_them() {
+    let mut rig = rig(Duration::ZERO);
+    rig.slot.set_look(pink());
+    rig.slot.set(true, FlyoutMode::Off);
+    assert!(rig.fake.sent.lock().unwrap().is_empty(), "no prefs yet");
+    rig.slot.set_prefs("p".to_owned(), 1500);
+    let want = OsdPrefs {
+        look: pink(),
+        ..prefs("p", 1500)
+    };
+    assert_eq!(*rig.fake.sent.lock().unwrap(), [(1, want)]);
 }

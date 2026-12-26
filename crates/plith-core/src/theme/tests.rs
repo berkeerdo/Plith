@@ -51,3 +51,58 @@ fn fixed_ink_is_its_own_colour_in_any_palette() {
         assert_eq!(bits(p.resolve(Ink::Fixed([200, 50, 100]))), bits(want));
     }
 }
+
+#[test]
+fn rgba8_round_trips_an_8_bit_palette() {
+    let p = Palette::setup();
+    assert_eq!(Palette::from_rgba8(p.to_rgba8()), p);
+}
+
+#[test]
+fn rgba8_order_is_floor_to_flow() {
+    let roles = Palette::setup().to_rgba8();
+    assert_eq!(roles[0], [204, 251, 12, 255]);
+    assert_eq!(roles[8], [0xCA, 0xFF, 0x33, 255]);
+}
+
+#[test]
+fn rgba8_rounds_and_clamps() {
+    let mut p = Palette::setup();
+    p.floor = [0.5, 1.2, -0.1, 1.0];
+    assert_eq!(p.to_rgba8()[0], [128, 255, 0, 255]);
+}
+
+#[test]
+fn pill_palette_of_a_plain_world_takes_floor_and_border_from_open() {
+    let (open, collapsed) = (Palette::setup(), Palette::default());
+    let pill = pill_palette(&open, &collapsed, false);
+    assert_eq!(
+        (pill.floor, pill.floor_high, pill.border),
+        (open.floor, open.floor_high, open.border)
+    );
+    assert_eq!(
+        (pill.ink, pill.track, pill.flow),
+        (collapsed.ink, collapsed.track, collapsed.flow)
+    );
+}
+
+#[test]
+fn pill_palette_of_a_material_world_is_the_collapsed_face() {
+    let (open, collapsed) = (Palette::setup(), Palette::default());
+    assert_eq!(pill_palette(&open, &collapsed, true), collapsed);
+}
+
+#[test]
+fn pill_default_is_gece_plain_pill_palette() {
+    use registry::{Picks, Registry, ThemeId};
+    let picks = Picks {
+        accent: None,
+        floor: None,
+        windows_accent: None,
+    };
+    let gece = Registry::builtin().resolve(&ThemeId::gece(), picks);
+    assert_eq!(
+        Palette::pill_default(),
+        pill_palette(&gece.open, &gece.collapsed, gece.material)
+    );
+}

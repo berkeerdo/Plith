@@ -29,3 +29,15 @@ fn ready_shapes_are_larger_than_their_twins() {
         assert!(ready.width > base.width || ready.height > base.height);
     }
 }
+
+#[test]
+fn seal_rest_is_the_hidden_sliver_without_height() {
+    assert_eq!(
+        SEAL_REST,
+        IslandShape {
+            width: REST_HIDDEN.width,
+            height: 0.0,
+            radius: 0.0,
+        }
+    );
+}

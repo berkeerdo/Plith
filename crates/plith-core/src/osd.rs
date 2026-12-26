@@ -26,9 +26,6 @@ pub struct OsdLevel {
     pub percent: u8,
     /// Whether the meter is muted (always false for brightness).
     pub muted: bool,
-    /// Whether the seal shows its slim form. A reading never asks for it; the feed sets it on
-    /// a level it sends over a film.
-    pub slim: bool,
     /// The device name, at most [`MAX_LABEL_BYTES`] bytes.
     pub label: String,
     /// The word for "muted" in the user's language, at most [`MAX_LABEL_BYTES`] bytes.
@@ -78,7 +75,6 @@ pub fn reading(audio: &AudioFacts, system: &SystemFacts, lang: Lang) -> OsdReadi
             meter: OsdMeter::Volume,
             percent: percent_of(scalar),
             muted,
-            slim: false,
             label: cut_label(name),
             muted_word: cut_label(text(Text::Muted, lang)),
         }
@@ -87,7 +83,6 @@ pub fn reading(audio: &AudioFacts, system: &SystemFacts, lang: Lang) -> OsdReadi
         meter: OsdMeter::Brightness,
         percent: (*percent).min(100),
         muted: false,
-        slim: false,
         label: cut_label(name),
         muted_word: String::new(),
     });

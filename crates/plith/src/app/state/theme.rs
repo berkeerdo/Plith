@@ -14,7 +14,16 @@ impl App {
         let mut reserve = 0.0;
         let paint = self.material_paint(resolved, &mut reserve);
         self.set_reserve(reserve);
+        self.send_osd_look(&paint);
         paint
+    }
+
+    /// Hands the OSD slot the look of the collapsed pill in `paint`; the slot keeps it for every
+    /// side and sends it when it changed (spec `2026-12-26-one-volume-look-design.md`).
+    fn send_osd_look(&mut self, paint: &ThemePaint) {
+        if let Some(osd) = &mut self.osd {
+            osd.slot.set_look(crate::osd::look_of(paint));
+        }
     }
 
     /// Tells the feed the strip height of the drawn pack, and keeps it for a feed attached later.

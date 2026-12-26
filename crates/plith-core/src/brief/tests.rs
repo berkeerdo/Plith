@@ -6,7 +6,6 @@ fn level(percent: u8) -> Brief {
         meter: OsdMeter::Volume,
         percent,
         muted: false,
-        slim: false,
         label: "Speakers".to_owned(),
         muted_word: "Muted".to_owned(),
     })

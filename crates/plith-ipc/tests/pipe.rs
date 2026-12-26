@@ -112,7 +112,6 @@ fn level(percent: u8) -> Message {
         meter: Meter::Volume,
         percent,
         muted: false,
-        slim: false,
         label: String::new(),
         muted_word: String::new(),
     }
@@ -382,7 +381,6 @@ fn dropping_the_link_is_bounded_when_the_server_stops_reading() {
         meter: Meter::Volume,
         percent: 1,
         muted: false,
-        slim: false,
         label: "x".repeat(60),
         muted_word: String::new(),
     };

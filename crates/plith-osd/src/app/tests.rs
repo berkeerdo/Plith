@@ -9,14 +9,33 @@ fn messages_read_as_one_log_word_each() {
         meter: Meter::Brightness,
         percent: 50,
         muted: false,
-        slim: false,
         label: String::from("Display"),
         muted_word: String::from("STUMM"),
     };
     assert_eq!(
         describe(&level),
-        "level brightness 50 muted=false slim=false label=\"Display\" word=\"STUMM\""
+        "level brightness 50 muted=false label=\"Display\" word=\"STUMM\""
     );
+    let mut roles = [[0_u8; 4]; plith_ipc::LOOK_ROLES];
+    roles[0] = [0x0B, 0x0B, 0xA0, 0xFF];
+    let prefs = Message::Prefs {
+        display: String::new(),
+        hold_ms: 1500,
+        look: plith_ipc::Look { roles, punch: true },
+    };
+    assert_eq!(
+        describe(&prefs),
+        "prefs display primary hold 1500 ms floor=#0B0BA0 punch=true"
+    );
+}
+
+#[test]
+fn surface_holds_the_brief_with_overshoot() {
+    use plith_core::shapes::{BRIEF, OVERSHOOT};
+    // Through locals, so the comparison is a test and not a constant assertion.
+    let (width, height) = SURFACE_DIP;
+    assert!(width >= BRIEF.width * OVERSHOOT, "{width}");
+    assert!(height >= BRIEF.height * OVERSHOOT, "{height}");
 }
 
 #[test]
@@ -28,7 +47,6 @@ fn a_full_channel_waits_for_room_and_drops_nothing() {
         meter: Meter::Volume,
         percent: 7,
         muted: false,
-        slim: false,
         label: String::new(),
         muted_word: String::new(),
     };
@@ -162,13 +180,13 @@ fn placement_follows_the_monitor_size_and_scale() {
     let after = placement(game, 1.0);
     assert!((before.scale - 1.5).abs() < f64::EPSILON);
     assert!((after.scale - 1.0).abs() < f64::EPSILON);
-    assert_eq!(before.surface, band::top_centre(desktop, 1.5, 300.0, 40.0));
+    assert_eq!(before.surface, band::top_centre(desktop, 1.5, 320.0, 40.0));
     assert_eq!(
         after.surface,
         RectPx {
-            x: (1920 - 300) / 2,
+            x: (1920 - 320) / 2,
             y: 0,
-            width: 300,
+            width: 320,
             height: 40,
         },
         "centred on the new width, at the new scale"

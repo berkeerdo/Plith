@@ -11,10 +11,13 @@ mod supervisor;
 pub use flyout::restore_now;
 
 use plith_core::launch::FlyoutMode;
+use plith_core::material::art::ThemePaint;
 use plith_core::osd::{OsdLevel, OsdMeter};
+use plith_core::theme::pack::FlowStyle;
+use plith_core::theme::{Palette, pill_palette};
 use plith_host::log::LogFile;
 use plith_ipc::security::own_integrity_above_medium;
-use plith_ipc::{Message, Meter, OsdLink, current_pipe_name};
+use plith_ipc::{Look, Message, Meter, OsdLink, current_pipe_name};
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Weak};
 use std::thread::{self, JoinHandle};
@@ -55,10 +58,31 @@ pub fn level_message(level: OsdLevel) -> Message {
         },
         percent: level.percent,
         muted: level.muted,
-        slim: level.slim,
         label: level.label,
         muted_word: level.muted_word,
     }
+}
+
+/// Pure. The wire look of a pill palette.
+#[must_use]
+pub fn look_of_palette(palette: &Palette, punch: bool) -> Look {
+    Look {
+        roles: palette.to_rgba8(),
+        punch,
+    }
+}
+
+/// Pure. The look of the island's collapsed pill in `paint`, as the helper must draw it.
+#[must_use]
+pub fn look_of(paint: &ThemePaint) -> Look {
+    let pill = pill_palette(&paint.open(), &paint.collapsed(), paint.art().is_some());
+    look_of_palette(&pill, paint.flow_style() == FlowStyle::Punch)
+}
+
+/// The look until the app sends the user's: Gece's plain pill.
+#[must_use]
+pub fn default_look() -> Look {
+    look_of_palette(&Palette::pill_default(), false)
 }
 
 /// The OSD side of the session: the link and its supervisor. Dropping it stops the supervisor
@@ -121,7 +145,7 @@ impl OsdSide {
 impl OsdSide {
     /// Tells the helper the monitor (a device path, empty for the primary) and the hold; the
     /// link sends them now and again after every reconnect.
-    pub fn set_prefs(&self, display: String, hold_ms: u16) {
+    pub fn set_prefs(&self, display: String, hold_ms: u16, look: Look) {
         let Some(link) = &self.link else {
             return;
         };
@@ -130,10 +154,12 @@ impl OsdSide {
         } else {
             display.clone()
         };
-        match link.set_prefs(display, hold_ms) {
-            Ok(()) => self
-                .log
-                .line(&format!("osd prefs: display {shown}, hold {hold_ms}")),
+        let [r, g, b, _] = look.roles[0];
+        let punch = look.punch;
+        match link.set_prefs(display, hold_ms, look) {
+            Ok(()) => self.log.line(&format!(
+                "osd prefs: display {shown}, hold {hold_ms}, floor #{r:02X}{g:02X}{b:02X}, punch {punch}"
+            )),
             Err(error) => self.log.line(&format!("osd prefs: not sent: {error:?}")),
         }
     }

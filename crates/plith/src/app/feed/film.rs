@@ -1,5 +1,4 @@
-//! What film mode changes in the feed: the pause brief, and the seal a level shows on while a
-//! film is in front.
+//! What film mode changes in the feed: the pause brief.
 
 use super::Feed;
 use plith_core::brief::{Brief, Route};
@@ -10,8 +9,6 @@ use plith_core::scene::SceneMailbox;
 pub struct FilmFeed {
     /// The pause brief's window is fading out: it takes no brief.
     pub(super) leaving: bool,
-    /// A film is in front: a level on the seal shows on the slim one.
-    pub(super) slim: bool,
 }
 
 impl Feed {
@@ -25,10 +22,5 @@ impl Feed {
     /// The pause brief's window starts or ends its fade out.
     pub fn set_leaving(&mut self, leaving: bool) {
         self.film.leaving = leaving;
-    }
-
-    /// A film is in front, or no longer.
-    pub fn set_film_seal(&mut self, slim: bool) {
-        self.film.slim = slim;
     }
 }

@@ -13,7 +13,6 @@
 
 use crate::band::{self, BandWindow, Creation};
 use crate::log::Log;
-use crate::paint::{HEIGHT, WIDTH};
 use crate::render::{self, Event, Job, WM_APP_EXIT};
 use crate::watch;
 use plith_core::layout::{RectPx, SurfaceLayout};
@@ -128,11 +127,17 @@ fn join(handle: thread::JoinHandle<Result<(), String>>) -> Result<(), String> {
         .unwrap_or_else(|_| Err(String::from("thread panicked")))
 }
 
-/// The OSD's place on a monitor: the seal's DIP size at `scale`, centred at the top of `monitor`.
+/// The window's size in DIP: the island brief (300 x 32) with room for the width spring's
+/// overshoot, flush with the monitor top.
+pub const SURFACE_DIP: (f64, f64) = (320.0, 40.0);
+
+/// The OSD's place on a monitor: [`SURFACE_DIP`] at `scale`, centred on the island's centre
+/// pixel at the top of `monitor`.
 #[must_use]
 pub fn placement(monitor: RectPx, scale: f64) -> SurfaceLayout {
+    let (width, height) = SURFACE_DIP;
     SurfaceLayout {
-        surface: band::top_centre(monitor, scale, f64::from(WIDTH), f64::from(HEIGHT)),
+        surface: band::top_centre(monitor, scale, width, height),
         scale,
     }
 }
@@ -209,7 +214,6 @@ pub fn describe(message: &Message) -> String {
             meter,
             percent,
             muted,
-            slim,
             label,
             muted_word,
         } => {
@@ -217,20 +221,26 @@ pub fn describe(message: &Message) -> String {
                 Meter::Volume => "volume",
                 Meter::Brightness => "brightness",
             };
-            format!(
-                "level {meter} {percent} muted={muted} slim={slim} label={label:?} word={muted_word:?}"
-            )
+            format!("level {meter} {percent} muted={muted} label={label:?} word={muted_word:?}")
         }
         Message::Hide => String::from("hide"),
         Message::Bye => String::from("bye"),
         Message::Ping => String::from("ping"),
-        Message::Prefs { display, hold_ms } => {
+        Message::Prefs {
+            display,
+            hold_ms,
+            look,
+        } => {
             let display = if display.is_empty() {
                 "primary"
             } else {
                 display.as_str()
             };
-            format!("prefs display {display} hold {hold_ms} ms")
+            let [r, g, b, _] = look.roles[0];
+            format!(
+                "prefs display {display} hold {hold_ms} ms floor=#{r:02X}{g:02X}{b:02X} punch={}",
+                look.punch
+            )
         }
     }
 }
@@ -312,7 +322,10 @@ impl Served {
             }
         };
         log.line(&format!("osd msg: {}", describe(&message)));
-        if let Message::Prefs { display, hold_ms } = &message {
+        if let Message::Prefs {
+            display, hold_ms, ..
+        } = &message
+        {
             let shown = if display.is_empty() {
                 "primary"
             } else {

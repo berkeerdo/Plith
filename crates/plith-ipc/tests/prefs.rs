@@ -7,7 +7,12 @@ use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 use plith_ipc::{DecodeError, Flow, Message, Meter, OsdLink, OsdServer, ServerEvent, ServerTrust};
-use plith_ipc::{Stopper, encode};
+use plith_ipc::{LOOK_ROLES, Look, Stopper, encode};
+
+const LOOK: Look = Look {
+    roles: [[1, 2, 3, 255]; LOOK_ROLES],
+    punch: false,
+};
 
 const WAIT: Duration = Duration::from_millis(2500);
 const PATH: &str =
@@ -67,6 +72,7 @@ fn prefs(hold_ms: u16) -> Message {
     Message::Prefs {
         display: PATH.to_owned(),
         hold_ms,
+        look: LOOK,
     }
 }
 
@@ -75,7 +81,6 @@ fn level(percent: u8) -> Message {
         meter: Meter::Volume,
         percent,
         muted: false,
-        slim: false,
         label: String::new(),
         muted_word: String::new(),
     }
@@ -86,6 +91,7 @@ fn a_full_prefs_fits_the_server_buffer() {
     let long = Message::Prefs {
         display: "p".repeat(plith_ipc::MAX_PREFS_PATH),
         hold_ms: 5000,
+        look: LOOK,
     };
     assert!(encode(&long).unwrap().len() <= plith_ipc::MAX_MESSAGE);
 }
@@ -95,7 +101,7 @@ fn a_level_after_prefs_does_not_drop_it() {
     let name = unique_name();
     let server = Running::start(&name);
     let link = OsdLink::start_with(name, ServerTrust::DevSameUser);
-    link.set_prefs(PATH.to_owned(), 3000).unwrap();
+    link.set_prefs(PATH.to_owned(), 3000, LOOK).unwrap();
     link.send(level(7)).unwrap();
     assert!(matches!(server.next(), Ok(Message::Hello { .. })));
     assert_eq!(server.next(), Ok(prefs(3000)));
@@ -107,7 +113,7 @@ fn prefs_survive_a_reconnect() {
     let name = unique_name();
     let first = Running::start(&name);
     let link = OsdLink::start_with(name.clone(), ServerTrust::DevSameUser);
-    link.set_prefs(PATH.to_owned(), 5000).unwrap();
+    link.set_prefs(PATH.to_owned(), 5000, LOOK).unwrap();
     assert!(matches!(first.next(), Ok(Message::Hello { .. })));
     assert_eq!(first.next(), Ok(prefs(5000)));
     drop(first);
@@ -128,16 +134,17 @@ fn a_changed_prefs_is_written_once() {
     let name = unique_name();
     let server = Running::start(&name);
     let link = OsdLink::start_with(name, ServerTrust::DevSameUser);
-    link.set_prefs(String::new(), 1500).unwrap();
+    link.set_prefs(String::new(), 1500, LOOK).unwrap();
     assert!(matches!(server.next(), Ok(Message::Hello { .. })));
     assert_eq!(
         server.next(),
         Ok(Message::Prefs {
             display: String::new(),
-            hold_ms: 1500
+            hold_ms: 1500,
+            look: LOOK,
         })
     );
-    link.set_prefs(PATH.to_owned(), 3000).unwrap();
+    link.set_prefs(PATH.to_owned(), 3000, LOOK).unwrap();
     assert_eq!(server.next(), Ok(prefs(3000)));
     link.send(level(1)).unwrap();
     assert_eq!(server.next(), Ok(level(1)), "no repeat of the prefs");
@@ -146,7 +153,7 @@ fn a_changed_prefs_is_written_once() {
 #[test]
 fn an_overlong_path_is_refused_at_the_link() {
     let link = OsdLink::start_with(unique_name(), ServerTrust::DevSameUser);
-    assert!(link.set_prefs("p".repeat(256), 1500).is_err());
+    assert!(link.set_prefs("p".repeat(256), 1500, LOOK).is_err());
 }
 
 #[test]
@@ -154,12 +161,12 @@ fn prefs_set_on_an_idle_link_go_before_the_next_level() {
     let name = unique_name();
     let server = Running::start(&name);
     let link = OsdLink::start_with(name, ServerTrust::DevSameUser);
-    link.set_prefs(String::new(), 1500).unwrap();
+    link.set_prefs(String::new(), 1500, LOOK).unwrap();
     assert!(matches!(server.next(), Ok(Message::Hello { .. })));
     assert!(matches!(server.next(), Ok(Message::Prefs { .. })));
     // The worker now waits for a message: a new choice, then a level at once.
     thread::sleep(Duration::from_millis(100));
-    link.set_prefs(PATH.to_owned(), 3000).unwrap();
+    link.set_prefs(PATH.to_owned(), 3000, LOOK).unwrap();
     link.send(level(9)).unwrap();
     assert_eq!(server.next(), Ok(prefs(3000)), "the choice goes first");
     assert_eq!(server.next(), Ok(level(9)));
