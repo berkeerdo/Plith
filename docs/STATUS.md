@@ -45,12 +45,12 @@ Updated 2026-12-24. Rewritten, not appended; old content goes to `journal/`.
 - **Film mode** (ADR 0039, 0040, plan `plans/active/film-mode.md`, branch `feature/film-mode`, not
   pushed): reviewed. Console 2026-12-24: Dia reports a pause; island invisible after a film (static
   DComp opacity after a fade) fixed, 7 orders measured. Pause pill replaced by a 1.5 s pause brief
-  in every look (Berke 12-25). Berke saw the brief (12-25, 235 to 240 fps). v4 helper installed 12-25 (his yes), link connected. Owed: why Dia resumed.
-- **Next:** film mode on the console, then the quiet dot. Idea: update check at start.
+  in every look; Berke saw it 12-25 (235 to 240 fps). Owed: why Dia resumed.
+- **One volume look** (ADR 0041, plan `plans/active/one-volume-look.md`, same branch): helper draws
+  the island brief; protocol v5 needs a helper reinstall (his yes); console owed. Next: quiet dot.
 - Rest delay deferred minors (2026-12-15): Spanish sub reads better as "al detenerse el
   puntero", Polish label "Kliknięcie"; label and sub never say the wait comes before the pill
-  takes clicks (copy, Berke's call); the fit test skips the last rule (page ends near 540 of
-  560 px); `general.rs` `build` is about 75 of 80 lines.
+  takes clicks (copy, Berke's call); fit test skips the last rule; `general.rs` `build` 75/80.
 - Builds and runs from the tool shell start with `CreateNoWindow` (`ProcessStartInfo`, no `pwsh
   -File` wrapper): `Start-Process -WindowStyle Hidden` still opened Windows Terminal windows.
   Motion runs: minimize Warp first (54% of the GPU spoiled a run on both builds, 2026-12-03).
@@ -113,8 +113,8 @@ Updated 2026-12-24. Rewritten, not appended; old content goes to `journal/`.
   branches and 2 worktrees (`theme-packs`, `plith-notch-loft`) remain; go on Berke's word.
 
 ## Recent decisions
+- ADR 0041 One volume look: the helper draws the island brief (protocol v5)
 - ADR 0040 Film mode: a pause shows a brief, not a pill that stays
 - ADR 0039 Film mode: a pause pill with the time left, and a slim seal
 - ADR 0038 The rest before the pill takes clicks is a setting
 - ADR 0037 Island state contract details
-- ADR 0036 The island state carries the theme world and the accent

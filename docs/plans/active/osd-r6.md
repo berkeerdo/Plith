@@ -1,5 +1,7 @@
 # R6 OSD Helper Implementation Plan
 
+> The seal form this plan built is superseded by ADR 0041 (the helper draws the island brief).
+
 > A ticked box means the step was taken, not that nothing deviated.
 > Deviations, rulings and what is still open are in the Record section at the end.
 
