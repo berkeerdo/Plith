@@ -67,7 +67,7 @@ No new dependency.
 - `pub fn pill_palette(open: &Palette, collapsed: &Palette, material: bool) -> Palette`
 - `pub const SEAL_REST: IslandShape` = 200 x 0, radius 0.
 
-- [ ] **Step 1: Failing tests** in `theme/tests.rs`: `rgba8_round_trips_an_8_bit_palette`
+- [x] **Step 1: Failing tests** in `theme/tests.rs`: `rgba8_round_trips_an_8_bit_palette`
   (`from_rgba8(Palette::setup().to_rgba8()) == Palette::setup()`); `rgba8_order_is_floor_to_flow`
   (`[0]` is floor, `[8]` is flow); `rgba8_rounds_and_clamps` (0.5 to 128, 1.2 to 255, -0.1 to 0);
   `pill_palette_of_a_plain_world_takes_floor_and_border_from_open` (inks equal collapsed);
@@ -75,9 +75,9 @@ No new dependency.
   `pill_default_is_gece_plain_pill_palette`. In `shapes/tests.rs`:
   `seal_rest_is_the_hidden_sliver_without_height` (width equals `REST_HIDDEN.width`, height 0,
   radius 0).
-- [ ] **Step 2: Run, watch fail:** `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith-core theme:: shapes::`
-- [ ] **Step 3: Implement**, then run again: pass.
-- [ ] **Step 4: Commit:** `feat(core): pill palette bytes and seal rest`
+- [x] **Step 2: Run, watch fail:** `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith-core theme:: shapes::`
+- [x] **Step 3: Implement**, then run again: pass.
+- [x] **Step 4: Commit:** `feat(core): pill palette bytes and seal rest`
 
 ### Task 2: A plain palette setter on the render painter
 
@@ -89,14 +89,14 @@ No new dependency.
 - `Painter::set_plain(&mut self, palette: Palette, punch: bool)`: open and collapsed become
   `palette`, `kit.punch = punch`, the material stays unset. `Offscreen::set_plain` forwards.
 
-- [ ] **Step 1: Failing tests** in `tests/seal.rs`: `set_plain_repaints_the_pill_in_the_new_palette`
+- [x] **Step 1: Failing tests** in `tests/seal.rs`: `set_plain_repaints_the_pill_in_the_new_palette`
   (floor pixel at the shape centre near the new floor; `page_rebuilds` up by 1);
   `zero_height_island_draws_nothing` (`SEAL_REST` shape, brief list: every pixel alpha 0, no
   error); `a_growing_shape_clips_the_brief` (shape 300 x 10: a pixel at y 20 inside the list is
   alpha 0); `set_plain_with_punch_draws_the_bar_as_holes` (same probe as `tests/punch.rs`).
-- [ ] **Step 2: Run, watch fail:** `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith-render --test seal`
-- [ ] **Step 3: Implement** (about 10 lines in `paint.rs`, still under 430); run: pass.
-- [ ] **Step 4: Commit:** `feat(render): plain palette setter on the painter`
+- [x] **Step 2: Run, watch fail:** `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith-render --test seal`
+- [x] **Step 3: Implement** (about 10 lines in `paint.rs`, still under 430); run: pass.
+- [x] **Step 4: Commit:** `feat(render): plain palette setter on the painter`
 
 ### Task 3: Protocol v5 and the end of the slim seal
 
@@ -122,19 +122,19 @@ No new dependency.
   `OsdPrefs { display, hold_ms, look }`, `look` starts at
   `look_of_palette(&Palette::pill_default(), false)`.
 
-- [ ] **Step 1: Failing tests** in `message/tests.rs`: `prefs_with_a_look_round_trips`;
+- [x] **Step 1: Failing tests** in `message/tests.rs`: `prefs_with_a_look_round_trips`;
   `longest_prefs_is_299_bytes_and_fits_max_message`; `a_punch_byte_of_2_is_a_flag_error`
   (`DecodeError::Flag(2)`); `a_prefs_cut_inside_the_look_is_short`;
   `an_empty_level_is_9_bytes` (v4 was 10); `a_v4_frame_is_a_fatal_version_error`
   (`Version(4)`, `is_fatal()`). In `plith/src/osd/tests.rs`: `level_message_carries_no_slim`.
   In `app/film/tests.rs` the three `slim` tests become `a_level_over_a_film_reaches_the_sink`
   (non-empty `seal_levels("film", DIA, true)`).
-- [ ] **Step 2: Run, watch fail:** `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith-ipc`
-- [ ] **Step 3: Implement** across the files; every `OsdLevel` and `Prefs` literal updated.
+- [x] **Step 2: Run, watch fail:** `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith-ipc`
+- [x] **Step 3: Implement** across the files; every `OsdLevel` and `Prefs` literal updated.
   `describe` logs `prefs ... floor=#RRGGBB punch=<bool>`.
-- [ ] **Step 4: Verify:** `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith-ipc -p plith-core -p plith-osd`
+- [x] **Step 4: Verify:** `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith-ipc -p plith-core -p plith-osd`
   and `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith --bin plith osd film`
-- [ ] **Step 5: Commit:** `feat(ipc): protocol v5 carries the pill look`
+- [x] **Step 5: Commit:** `feat(ipc): protocol v5 carries the pill look`
 
 ### Task 4: The helper model on the island springs
 
@@ -152,7 +152,7 @@ No new dependency.
   `is_showing()` (target is `BRIEF`), `is_hidden()` (at `SEAL_REST` and settled); `should_exit`,
   `deadline`, `hold_ms`, `set_hold`, `client_gone`, `disconnected`, `wants_prewarm` unchanged.
 
-- [ ] **Step 1: Failing tests:** `a_level_from_hidden_starts_at_the_rest_line` (shape
+- [x] **Step 1: Failing tests:** `a_level_from_hidden_starts_at_the_rest_line` (shape
   `SEAL_REST` before the first step); `a_level_grows_to_the_brief_and_settles_exactly` (2 s of
   1/240 steps: shape `== BRIEF`); `the_list_is_the_island_brief`
   (`*frame().list == brief_pill(&Brief::Level(l), Lang::En)`);
@@ -164,10 +164,10 @@ No new dependency.
   `Arc::ptr_eq`, `step` true once); `the_same_level_keeps_the_list_arc`; `hide_shrinks_at_once`;
   `bye_shrinks_and_exits_within_bye_shrink_s`; `the_shape_never_leaves_the_320_by_40_surface`;
   the exit and grace tests of today, kept.
-- [ ] **Step 2: Run, watch fail:** `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith-osd model::`
-- [ ] **Step 3: Implement**; run: pass. (`render.rs` is adjusted in Task 5; keep the crate
+- [x] **Step 2: Run, watch fail:** `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith-osd model::`
+- [x] **Step 3: Implement**; run: pass. (`render.rs` is adjusted in Task 5; keep the crate
   compiling with a temporary `is_fading` alias only if needed, removed in Task 5.)
-- [ ] **Step 4: Commit:** `feat(osd): brief model on the island springs`
+- [x] **Step 4: Commit:** `feat(osd): brief model on the island springs`
 
 ### Task 5: The helper paints the island brief
 
@@ -196,7 +196,7 @@ No new dependency.
 - `Engine` keeps the last `Pill`; `Prefs` calls `stack.set_pill`; rebuilds use it.
   `MotionTrack::frame(kind, moving)`; kind `OsdShow` while showing, `OsdHide` otherwise.
 
-- [ ] **Step 1: Failing tests:** `frame/tests.rs`: `origin_centres_the_shape_in_the_surface`
+- [x] **Step 1: Failing tests:** `frame/tests.rs`: `origin_centres_the_shape_in_the_surface`
   (640 px at scale 2, `BRIEF`: origin `(10.0, 0.0)`); `the_pill_list_is_the_frame_list`
   (`Arc::ptr_eq`); `same_list_keeps_content_and_generation`;
   `new_list_bumps_the_generation`; `pages_are_empty_and_content_opacity_is_zero`;
@@ -206,10 +206,10 @@ No new dependency.
   `surface_holds_the_brief_with_overshoot` (`SURFACE_DIP >= BRIEF * OVERSHOOT` on both axes);
   `placement_follows_the_monitor_size_and_scale` updated to 320 x 40. `motion/tests.rs`:
   parameter renamed `moving`, assertions kept.
-- [ ] **Step 2: Run, watch fail:** `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith-osd`
-- [ ] **Step 3: Implement**; delete the R6 painter; run: pass. Then
+- [x] **Step 2: Run, watch fail:** `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith-osd`
+- [x] **Step 3: Implement**; delete the R6 painter; run: pass. Then
   `node ~/.claude/bin/heavy-run.mjs -- cargo clippy -p plith-osd -- -D warnings`
-- [ ] **Step 4: Commit:** `feat(osd): paint the island brief in the helper`
+- [x] **Step 4: Commit:** `feat(osd): paint the island brief in the helper`
 
 ### Task 6: The app sends the pill look
 
@@ -225,13 +225,13 @@ No new dependency.
 - `State::send_osd_look(&mut self, paint: &ThemePaint)`, called after each `theme_paint`
   (live.rs, accent.rs, theme.rs); the look is kept so a side started later gets it.
 
-- [ ] **Step 1: Failing tests:** `look_of_a_plain_world_takes_floor_from_open`;
+- [x] **Step 1: Failing tests:** `look_of_a_plain_world_takes_floor_from_open`;
   `look_of_the_builtin_punch_world_sets_punch`; `look_of_gece_is_the_default_look`;
   `a_new_look_reaches_the_running_side_once`; `the_same_look_is_not_sent_again`;
   `a_side_started_later_gets_the_last_look`.
-- [ ] **Step 2: Run, watch fail:** `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith --bin plith osd`
-- [ ] **Step 3: Implement**; run: pass.
-- [ ] **Step 4: Commit:** `feat(app): send the pill look to the helper`
+- [x] **Step 2: Run, watch fail:** `node ~/.claude/bin/heavy-run.mjs -- cargo test -p plith --bin plith osd`
+- [x] **Step 3: Implement**; run: pass.
+- [x] **Step 4: Commit:** `feat(app): send the pill look to the helper`
 
 ### Task 7: ADR, status, checks
 
@@ -242,22 +242,22 @@ No new dependency.
   since 0041), `docs/plans/active/osd-r6.md` (one line: seal form superseded by 0041),
   `docs/STATUS.md` (one bullet: one volume look, protocol v5, helper reinstall owed, console owed)
 
-- [ ] **Step 1:** Write the ADR and notes; no em dash.
-- [ ] **Step 2: Checks:** `node scripts/structure-check.mjs`;
+- [x] **Step 1:** Write the ADR and notes; no em dash.
+- [x] **Step 2: Checks:** `node scripts/structure-check.mjs`;
   `node ~/.claude/bin/heavy-run.mjs -- cargo clippy --workspace --all-targets -- -D warnings`;
   `node ~/.claude/bin/heavy-run.mjs -- cargo test --workspace`
-- [ ] **Step 3: Commit:** `docs: one volume look decision`
+- [x] **Step 3: Commit:** `docs: one volume look decision`
 
 ### Task 8: Ask, install, console (Berke)
 
-- [ ] **Step 1: Ask Berke** whether to build and install the v5 helper now. Only on his yes:
+- [x] **Step 1: Ask Berke** whether to build and install the v5 helper now. Only on his yes:
   `scripts\build-osd.ps1`, then under sudo `scripts\install-osd.ps1 -Yes -Sha256 <hash>`.
   Without it the dev `plith.exe` cannot reach the installed v4 helper.
-- [ ] **Step 2: Console check by Berke** (never RDP, never a scripted mouse; minimize Warp):
+- [x] **Step 2: Console check by Berke** (never RDP, never a scripted mouse; minimize Warp):
   volume up, down and mute, plus one brightness step if a monitor allows it, in each scene:
   desktop in Hidden; desktop in another look; fullscreen film in Dia (YouTube), playing and
   paused; a game. Compare side by side: same place, shape, contents, colours and motion.
   Read the `motion` lines (`plith.log` for the island, `plith-osd.log` for `osd-show` and
   `osd-hide`): 240 fps, 0 to 1 hitches each.
-- [ ] **Step 3:** Record in `docs/quality/<date>-one-volume-look-console.md`; update STATUS.
-- [ ] **Step 4: Commit:** `docs: one volume look console record`
+- [x] **Step 3:** Record in `docs/quality/<date>-one-volume-look-console.md`; update STATUS.
+- [x] **Step 4: Commit:** `docs: one volume look console record`

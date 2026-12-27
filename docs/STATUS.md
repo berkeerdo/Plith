@@ -47,7 +47,7 @@ Updated 2026-12-24. Rewritten, not appended; old content goes to `journal/`.
   DComp opacity after a fade) fixed, 7 orders measured. Pause pill replaced by a 1.5 s pause brief
   in every look; Berke saw it 12-25 (235 to 240 fps). Owed: why Dia resumed.
 - **One volume look** (ADR 0041, plan `plans/active/one-volume-look.md`, same branch): helper draws
-  the island brief; v5 helper installed, branch pushed. Next: release build, console check.
+  the island brief; Berke approved it at the console 12-27 (`quality/2026-12-27-one-volume-look-console.md`). Next: branch review, CI, merge ask.
 - Rest delay deferred minors (2026-12-15): Spanish sub reads better as "al detenerse el
   puntero", Polish label "Kliknięcie"; label and sub never say the wait comes before the pill
   takes clicks (copy, Berke's call); fit test skips the last rule; `general.rs` `build` 75/80.
