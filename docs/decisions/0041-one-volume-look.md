@@ -24,5 +24,6 @@ of them like the normal one. Smooth."
 
 ## Consequences
 - The slim seal (ADR 0039) and the R6 seal form are gone; the helper's other duties stay.
-- A v4 helper refuses a v5 app: the helper is installed again (sudo, Berke's yes).
+- A v4 helper refuses a v5 app: the helper is installed again (sudo, Berke's yes). Version 4
+  existed only on the film mode branch; no release carried it, so a release goes from 3 to 5.
 - The helper links the whole render painter; its `motion` lines watch `draw_ms`.

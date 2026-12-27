@@ -1,4 +1,5 @@
-//! The pause pill's fade: in over a film that paused, out when it plays on. The render thread
+//! The pause brief's fade: in over a film that paused, out when it plays on or the pause brief's
+//! moment ends (ADR 0040). The render thread
 //! animates the window's opacity (`Scene.fade`); this side only says which way and hides the
 //! window once a fade out has run.
 

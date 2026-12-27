@@ -18,9 +18,10 @@ trusted folder such as Program Files.
 ## Run
 
 - `plith-osd [--pipe NAME]`: the OSD. Serves `NAME` (default: this session's pipe), draws the
-  300 x 40 DIP seal at the top centre of the monitor the notch chose (the primary until its
-  `Prefs` arrive, or when the chosen one is gone). It exits (code 0) after `Bye`
-  once the fade-out ends (at most 0.5 s), 2 s after the client disconnects or its process ends
+  island's brief in a 320 x 40 DIP window at the top centre of the monitor the notch chose (the
+  primary until its `Prefs` arrive, or when the chosen one is gone), in the pill look the
+  `Prefs` carry: a line grows into the brief, holds and shrinks back (ADR 0041). It exits
+  (code 0) after `Bye` once the shrink ends (at most 0.5 s), 2 s after the client disconnects or its process ends
   with no new `Hello`, 10 s after start when no `Hello` came, or at once when another helper
   already serves the pipe. A lost GPU device (driver reset) is rebuilt on hardware, then WARP.
   The window is created in the UIAccess band (`CreateWindowInBand`); an unsigned dev build is
