@@ -1,5 +1,11 @@
 # One Volume Look Implementation Plan
 
+> A ticked box means the step was taken, not that nothing deviated.
+> Deviations, deliberate omissions and decisions are in STATUS / journal. Merged as PR #15 on
+> 2026-12-27. Tasks 1 to 7 are one commit; Task 1 red runs were skipped. Deferred minors: theme
+> paint rebuilt per OSD prefs change, seal to island overlap in the shrink, `look_of` untested
+> on a material paint and a punch pack.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development
 > (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use
 > checkbox (`- [ ]`) syntax for tracking.

@@ -3,7 +3,9 @@
 > A ticked box means the step was taken, not that nothing deviated.
 > Deviations: Task 1 Step 1 was skipped on Berke's word and the probe was not run; the code of
 > Tasks 2 to 5 was written before its tests first ran, so "failing tests" were not watched
-> failing; Tasks 2 to 5 are one commit. Nothing was seen on screen yet.
+> failing; Tasks 2 to 5 are one commit. Merged as PR #15 on 2026-12-27. Open boxes: the probe
+> (Task 1 Steps 1 and 4) and the film demo and hand checks of Task 6 (Steps 3 to 5) were not run
+> as written; Berke saw the pause brief on 12-25 instead. Owed: why Dia resumed.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

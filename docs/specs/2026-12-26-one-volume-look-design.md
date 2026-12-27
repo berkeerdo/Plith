@@ -1,7 +1,7 @@
 # One volume look: the helper draws the island's brief
 
 Date: 2026-12-26. Status: approach approved by Berke; calls marked below. Decision: ADR 0041.
-Plan: `plans/active/one-volume-look.md`.
+Plan: `plans/done/one-volume-look.md`.
 
 ## Intent
 Berke: "In a film there is a different volume UI, in a game a different one. Make all of them

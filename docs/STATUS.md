@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-24. Rewritten, not appended; old content goes to `journal/`.
+Updated 2026-12-27. Rewritten, not appended; old content goes to `journal/`.
 
 ## Now
 - R0 to R3, R5, R7 languages, theme switch, settings window, identity r3 and the app icon are
@@ -42,12 +42,9 @@ Updated 2026-12-24. Rewritten, not appended; old content goes to `journal/`.
 - **Owed before 0.4.10, Berke by hand** (plan Task 4 Step 3, moved past the merge on his word
   2026-12-15): 3 to 4 real rests at each step (log `ready (rest) after N ms`; two so far, both
   at 200: 201 and 203 ms) and the row seen working: pick 700, close and reopen settings, still 700.
-- **Film mode** (ADR 0039, 0040, plan `plans/active/film-mode.md`, branch `feature/film-mode`, not
-  pushed): reviewed. Console 2026-12-24: Dia reports a pause; island invisible after a film (static
-  DComp opacity after a fade) fixed, 7 orders measured. Pause pill replaced by a 1.5 s pause brief
-  in every look; Berke saw it 12-25 (235 to 240 fps). Owed: why Dia resumed.
-- **One volume look** (ADR 0041, plan `plans/active/one-volume-look.md`, same branch): helper draws
-  the island brief; Berke approved it at the console 12-27 (`quality/2026-12-27-one-volume-look-console.md`). Next: branch review, CI, merge ask.
+- **Film mode and one volume look** (ADR 0039 to 0041, plans in `plans/done/`): merged as PR #15
+  (`08071018`, 2026-12-27), not released. Pause brief over films; the helper draws the island
+  brief (protocol v5); Berke approved both at the console. Owed: why Dia resumed after a pause.
 - Rest delay deferred minors (2026-12-15): Spanish sub reads better as "al detenerse el
   puntero", Polish label "Kliknięcie"; label and sub never say the wait comes before the pill
   takes clicks (copy, Berke's call); fit test skips the last rule; `general.rs` `build` 75/80.

@@ -1,6 +1,6 @@
 # One volume look: console record
 
-Date: 2026-12-27. Branch `feature/film-mode`. Plan `plans/active/one-volume-look.md`, ADR 0041.
+Date: 2026-12-27. Branch `feature/film-mode`. Plan `plans/done/one-volume-look.md`, ADR 0041.
 
 ## Setup
 - v5 helper built and signed, SHA-256 `5FE4B23B2EE6FB54F6CD4568E6DB26C0EF586534B333454CF303848C2B7DC487`,
