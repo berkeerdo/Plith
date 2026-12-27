@@ -212,3 +212,17 @@ fn output_brief_on_switch_only() {
         })
     );
 }
+
+#[test]
+fn a_pause_at_the_very_end_shows_no_time() {
+    let time = |left_s| FilmTime {
+        left_s,
+        length_s: 5400,
+    };
+    assert_eq!(
+        paused_brief(Some(time(2530))),
+        Brief::Paused(Some(time(2530)))
+    );
+    assert_eq!(paused_brief(Some(time(0))), Brief::Paused(None));
+    assert_eq!(paused_brief(None), Brief::Paused(None));
+}

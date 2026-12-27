@@ -189,7 +189,7 @@ fn situation_code(s: &Situation) -> SituationCode {
         Situation::Game {
             exclusive: true, ..
         } => SituationCode::GameExclusive,
-        Situation::OtherFullscreen => SituationCode::Fullscreen,
+        Situation::OtherFullscreen | Situation::Film { .. } => SituationCode::Fullscreen,
     }
 }
 

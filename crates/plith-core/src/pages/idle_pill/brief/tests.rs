@@ -215,3 +215,58 @@ fn hint_wins_over_brief() {
     assert_eq!(list.size, (shapes::REST.width, shapes::REST.height));
     assert_eq!(strings(&list), vec!["HINT".to_string()]);
 }
+
+fn paused(left_s: u64) -> Brief {
+    Brief::Paused(Some(crate::situation::film::FilmTime {
+        left_s,
+        length_s: 5400,
+    }))
+}
+
+/// The fills on the bar's line: the track first, then what was seen.
+fn bars(list: &DisplayList) -> Vec<Rect> {
+    let y = (shapes::BRIEF.height - 4.0) / 2.0;
+    list.nodes
+        .iter()
+        .filter_map(|n| match n {
+            Node::Fill { rect, .. } if rect.y == y => Some(*rect),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_pause_names_the_time_left_and_the_share_seen() {
+    let list = brief_pill(&paused(2700), Lang::Tr);
+    assert_eq!(strings(&list), vec!["45:00 KALDI".to_string()]);
+    let bars = bars(&list);
+    assert_eq!(bars.len(), 2);
+    assert!((bars[1].w - bars[0].w / 2.0).abs() < 1e-9, "half seen");
+    assert!(bars[0].x + bars[0].w <= shapes::BRIEF.width - INSET + 1e-9);
+}
+
+#[test]
+fn a_pause_without_a_time_says_paused() {
+    let list = brief_pill(&Brief::Paused(None), Lang::Tr);
+    assert_eq!(
+        strings(&list),
+        vec![text(Text::Paused, Lang::Tr).to_string()]
+    );
+    assert!(bars(&list).is_empty());
+}
+
+#[test]
+fn every_language_keeps_a_bar_beside_the_longest_time() {
+    for lang in Lang::ALL {
+        let list = brief_pill(&paused(9 * 3600 + 59 * 60 + 59), lang);
+        let bars = bars(&list);
+        assert!(bars[0].w >= 100.0, "{lang:?}: bar {}", bars[0].w);
+    }
+}
+
+#[test]
+fn the_hidden_look_draws_a_pause() {
+    let facts = idle_facts(Some(paused(2700)));
+    let list = idle_pill(IdleLook::Hidden, &facts);
+    assert_eq!(list, brief_pill(&paused(2700), Lang::Tr));
+}

@@ -54,6 +54,7 @@ fn the_hint_timer_ends_a_hint_in_a_game_and_clears_the_line() {
 fn report(exe: Option<&str>, quns: Quns) -> ShellEvent {
     ShellEvent::Foreground(ForegroundFacts {
         exe: exe.map(String::from),
+        aumid: None,
         same_monitor: true,
         covers: true,
         quns,

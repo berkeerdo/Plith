@@ -113,9 +113,7 @@ where
                 format!("relayout failed: {error}; WARP fallback failed: {warp}")
             })?;
         }
-        for line in self.paint.take_notes() {
-            (self.sinks.on_note)(line);
-        }
+        self.log_notes();
         let clock = match next.order {
             Some(order) => {
                 self.pacer.set_display(next.hz, order);

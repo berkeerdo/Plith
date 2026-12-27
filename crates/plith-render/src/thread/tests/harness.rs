@@ -12,7 +12,7 @@ use plith_core::draw::PageContent;
 use plith_core::layout::{RectPx, SurfaceLayout};
 use plith_core::material::art::ThemePaint;
 use plith_core::motion::MotionReport;
-use plith_core::scene::{Scene, SceneMailbox, ShapeFrame};
+use plith_core::scene::{Fade, Scene, SceneMailbox, ShapeFrame};
 use plith_core::theme::Palette;
 use plith_core::tuning::{R1, TuningSet};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
@@ -133,9 +133,22 @@ pub(super) struct FakePaint {
     pub(super) shared: Arc<LoopShared>,
     /// Every palette the loop switched to, in order.
     pub(super) palettes: Arc<Mutex<Vec<Palette>>>,
+    /// Every fade the loop asked for, in order.
+    pub(super) fades: Arc<Mutex<Vec<Fade>>>,
+    /// One per fade, as the real painter notes a refused one.
+    pub(super) fade_notes: Vec<String>,
 }
 
 impl Paint for FakePaint {
+    fn fade(&mut self, fade: Fade) {
+        lock(&self.fades).push(fade);
+        self.fade_notes.push(format!("fade: {fade:?}"));
+    }
+
+    fn take_notes(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.fade_notes)
+    }
+
     fn set_theme(&mut self, paint: ThemePaint) {
         lock(&self.palettes).push(paint.open());
     }
@@ -218,6 +231,8 @@ pub(super) struct Run {
     pub(super) opens: Arc<AtomicU64>,
     /// Every palette the painter was switched to.
     pub(super) palettes: Arc<Mutex<Vec<Palette>>>,
+    /// Every fade the painter was asked for.
+    pub(super) fades: Arc<Mutex<Vec<Fade>>>,
     pub(super) mailbox: Arc<SceneMailbox>,
     pub(super) shared: Arc<LoopShared>,
     pub(super) harness: Arc<Harness>,
@@ -320,6 +335,7 @@ struct Probes {
     prewarms: Prewarms,
     relayouts: Arc<Mutex<Vec<SurfaceLayout>>>,
     palettes: Arc<Mutex<Vec<Palette>>>,
+    fades: Arc<Mutex<Vec<Fade>>>,
 }
 
 pub(super) fn start(mut setup: Setup) -> Run {
@@ -346,6 +362,8 @@ pub(super) fn start(mut setup: Setup) -> Run {
         relayout_after: setup.relayout_after.take(),
         shared: Arc::clone(&shared),
         palettes: Arc::clone(&probes.palettes),
+        fades: Arc::clone(&probes.fades),
+        fade_notes: Vec::new(),
     };
     let (done_tx, done) = mpsc::channel();
     let join = {
@@ -358,8 +376,7 @@ pub(super) fn start(mut setup: Setup) -> Run {
         let tune = setup.tune.unwrap_or(R1);
         let opened = Arc::clone(&opens);
         thread::spawn(move || {
-            let clock_harness = Arc::clone(&harness);
-            let wall_harness = Arc::clone(&harness);
+            let (clock_harness, wall_harness) = (Arc::clone(&harness), Arc::clone(&harness));
             let parts = LoopParts {
                 paint,
                 open_clock: move |kind| {
@@ -386,6 +403,7 @@ pub(super) fn start(mut setup: Setup) -> Run {
         relayouts: probes.relayouts,
         opens,
         palettes: probes.palettes,
+        fades: probes.fades,
         mailbox,
         shared,
         harness,

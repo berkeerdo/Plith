@@ -20,7 +20,7 @@ use plith_core::layout::SurfaceLayout;
 use plith_core::levers::{Levers, MmcssPriority, outcome_line};
 use plith_core::material::art::ThemePaint;
 use plith_core::motion::MotionReport;
-use plith_core::scene::{SceneMailbox, ShapeFrame};
+use plith_core::scene::{Fade, SceneMailbox, ShapeFrame};
 use plith_core::theme::Palette;
 use plith_core::tuning::TuningSet;
 use std::fmt;
@@ -60,6 +60,9 @@ pub trait Paint {
     /// Switches the theme: the colours (the page bitmaps are redrawn in them on their next
     /// raster) and, for a material theme, its pictures.
     fn set_theme(&mut self, _paint: ThemePaint) {}
+
+    /// Fades the whole window; called once per change of the scene's fade, outside any frame.
+    fn fade(&mut self, _fade: Fade) {}
 
     /// Rebuilds the stack for `layout` (a display change), on the hardware device.
     ///

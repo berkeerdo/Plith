@@ -1,3 +1,4 @@
+mod fade;
 mod harness;
 mod live;
 mod material;

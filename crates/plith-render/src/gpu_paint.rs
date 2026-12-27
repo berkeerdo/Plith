@@ -1,6 +1,7 @@
 //! The real [`Paint`]: device, composition target and painter, timed with `Instant`.
 
 use crate::device::Gpu;
+use crate::fade::FadeState;
 use crate::levers::apply_gpu_priority;
 use crate::paint::{PaintFrame, Painter};
 use crate::target::CompositionTarget;
@@ -10,6 +11,7 @@ use plith_core::draw::PageContent;
 use plith_core::layout::SurfaceLayout;
 use plith_core::levers::{Levers, outcome_line};
 use plith_core::material::art::ThemePaint;
+use plith_core::scene::Fade;
 use plith_core::theme::Palette;
 use std::time::Instant;
 use windows::Win32::Foundation::{E_UNEXPECTED, HWND};
@@ -63,6 +65,9 @@ pub struct GpuPaint {
     /// The theme the painter uses; kept here so a recovered painter gets it back.
     theme: ThemePaint,
     stack: Option<Stack>,
+    /// Where the window's fade stands, timed from `born`.
+    fade: FadeState,
+    born: Instant,
     notes: Vec<String>,
 }
 
@@ -90,6 +95,8 @@ impl GpuPaint {
             levers,
             theme,
             stack: Some(stack),
+            fade: FadeState::default(),
+            born: Instant::now(),
             notes,
         })
     }
@@ -133,6 +140,16 @@ impl Paint for GpuPaint {
             0.0
         } else {
             ms_since(start)
+        }
+    }
+
+    fn fade(&mut self, fade: Fade) {
+        let curve = self.fade.turn(fade, self.born.elapsed().as_secs_f64());
+        let Some(stack) = self.stack.as_mut() else {
+            return;
+        };
+        if let Err(error) = stack.target.fade(curve) {
+            self.notes.push(format!("fade: not applied: {error}"));
         }
     }
 

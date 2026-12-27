@@ -4,6 +4,7 @@
 
 pub mod brief;
 pub mod drag;
+mod film;
 pub mod hint;
 mod idle;
 mod osd;
@@ -154,6 +155,8 @@ pub struct Feed {
     shelf: shelf::ShelfState,
     /// The brief on the resting pill and its router.
     brief: brief::BriefFeed,
+    /// What film mode changes in the feed.
+    film: film::FilmFeed,
 }
 
 impl Feed {
@@ -208,6 +211,7 @@ impl Feed {
             reserve_bottom: 0.0,
             shelf: shelf::ShelfState::default(),
             brief: brief::BriefFeed::default(),
+            film: film::FilmFeed::default(),
         };
         feed.publish(mailbox);
         feed

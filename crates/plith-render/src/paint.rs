@@ -141,6 +141,15 @@ impl Painter {
         self.material.set(&paint);
     }
 
+    /// Draws a plain world in `palette` (pages and pill alike), with the flow punched when
+    /// `punch`: the OSD helper's pill, which has no theme pack. Drops any material.
+    pub fn set_plain(&mut self, palette: Palette, punch: bool) {
+        self.kit.punch = punch;
+        self.open = palette;
+        self.collapsed = palette;
+        self.material.clear();
+    }
+
     /// The palette a cache slot draws in: the pill's collapsed one, else the open one.
     fn slot_palette(&self, slot: usize) -> &Palette {
         if slot == PILL {

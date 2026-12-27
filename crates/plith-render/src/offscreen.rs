@@ -132,6 +132,11 @@ impl Offscreen {
         self.painter.set_theme(paint);
     }
 
+    /// Draws a plain world in `palette`, punched when `punch` ([`Painter::set_plain`]).
+    pub fn set_plain(&mut self, palette: Palette, punch: bool) {
+        self.painter.set_plain(palette, punch);
+    }
+
     /// How many page or pill bitmaps the painter redrew so far.
     #[must_use]
     pub fn page_rebuilds(&self) -> u64 {

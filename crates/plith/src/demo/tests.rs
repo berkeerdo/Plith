@@ -29,6 +29,7 @@ fn apply(step: &DemoStep, scene: Scene) -> Scene {
         | DemoStep::Quns(_)
         | DemoStep::Volume(_)
         | DemoStep::Rest(_)
+        | DemoStep::Film(_)
         | DemoStep::Summon => scene,
     }
 }

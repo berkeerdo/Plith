@@ -1,5 +1,5 @@
-//! Which frames belong to a logged motion: only opacity fades (show or hide) are motions;
-//! a repaint or a level-only move is drawn without one.
+//! Which frames belong to a logged motion: only shape moves (a grow or a shrink) are motions;
+//! a repaint or a list swap (a held key, mute) is drawn without one.
 
 use plith_core::motion::MotionKind;
 
@@ -23,23 +23,23 @@ pub struct MotionTrack {
 }
 
 impl MotionTrack {
-    /// Decides for a frame whose model shows `kind` and whose opacity is `fading` after the
+    /// Decides for a frame whose model shows `kind` and whose shape is `moving` after the
     /// step.
-    pub fn frame(&mut self, kind: MotionKind, fading: bool) -> Decision {
+    pub fn frame(&mut self, kind: MotionKind, moving: bool) -> Decision {
         let mut decision = Decision::default();
         if self.current.is_some_and(|running| running != kind) {
             decision.end_before = true;
             self.current = None;
         }
         if self.current.is_none() {
-            if !fading {
+            if !moving {
                 return decision;
             }
             decision.start = Some(kind);
             self.current = Some(kind);
         }
         decision.record = true;
-        if !fading {
+        if !moving {
             decision.end_after = true;
             self.current = None;
         }

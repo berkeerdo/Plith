@@ -299,3 +299,51 @@ fn a_summon_ends_a_desktop_hint() {
     assert!(p.on_summon());
     assert_eq!(*p.island(), Island::Shown);
 }
+
+const PLAYING: Situation = Situation::Film { paused: false };
+const PAUSED: Situation = Situation::Film { paused: true };
+
+#[test]
+fn a_playing_film_is_away() {
+    let mut p = Presence::new();
+    assert_eq!(p.on_situation(&PLAYING, true), Island::Away);
+}
+
+#[test]
+fn a_paused_film_shows_the_pill() {
+    let mut p = Presence::new();
+    p.on_situation(&PLAYING, true);
+    assert_eq!(p.on_situation(&PAUSED, true), Island::Paused);
+}
+
+#[test]
+fn play_hides_it_again() {
+    let mut p = Presence::new();
+    p.on_situation(&PAUSED, true);
+    assert_eq!(p.on_situation(&PLAYING, true), Island::Away);
+}
+
+#[test]
+fn play_leaves_an_open_island_open() {
+    let mut p = Presence::new();
+    p.on_situation(&PAUSED, true);
+    assert!(p.on_summon());
+    assert_eq!(p.on_situation(&PLAYING, true), Island::Summoned);
+    assert_eq!(
+        p.on_situation(&Situation::OtherFullscreen, true),
+        Island::Summoned
+    );
+    assert_eq!(p.on_situation(&Situation::Desktop, true), Island::Shown);
+}
+
+#[test]
+fn collapse_after_play_goes_away() {
+    let mut p = Presence::new();
+    p.on_situation(&PAUSED, true);
+    p.on_summon();
+    p.on_situation(&PLAYING, true);
+    assert_eq!(p.on_collapsed(), Island::Away);
+    p.on_situation(&PAUSED, true);
+    p.on_summon();
+    assert_eq!(p.on_collapsed(), Island::Paused, "back to the pill");
+}

@@ -271,14 +271,19 @@ pub fn create_band_window(rect: RectPx, creation: Creation) -> Result<BandWindow
 }
 
 /// Centres a `width` x `height` DIP rectangle at the top of `monitor`, in physical pixels at
-/// `scale` pixels per DIP.
+/// `scale` pixels per DIP. The pixel width is rounded up to even and centred on the monitor's
+/// centre pixel the way `SurfaceLayout::new` centres the island, so both share that pixel.
 #[must_use]
 #[allow(clippy::cast_possible_truncation)]
 pub fn top_centre(monitor: RectPx, scale: f64, width: f64, height: f64) -> RectPx {
-    let w = (width * scale).round() as i32;
+    let mut w = (width * scale).round() as i32;
+    if w % 2 != 0 {
+        w += 1;
+    }
     let h = (height * scale).round() as i32;
+    let centre = monitor.x + monitor.width / 2;
     RectPx {
-        x: monitor.x + (monitor.width - w) / 2,
+        x: centre - w / 2,
         y: monitor.y,
         width: w,
         height: h,

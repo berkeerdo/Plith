@@ -17,7 +17,7 @@ use crate::keepalive::ping_due;
 use crate::latest::Slot;
 use crate::security::token::FactsError;
 use crate::win::{OwnedHandle, duplicate_current_thread, wide};
-use crate::{EncodeError, Message, encode};
+use crate::{EncodeError, Look, Message, encode};
 use prefs::PrefsCell;
 
 mod prefs;
@@ -212,14 +212,18 @@ impl OsdLink {
         Ok(())
     }
 
-    /// Sets the monitor and the hold the helper uses. Unlike [`send`](Self::send) it is never
+    /// Sets the monitor, the hold and the pill look the helper uses. Unlike [`send`](Self::send) it is never
     /// replaced by a later message: the worker writes it once (within [`POLL`] when idle) and
     /// again after every admitted `Hello`, so a restarted helper gets it back. Never blocks.
     ///
     /// # Errors
     /// Returns [`EncodeError::PathTooLong`] for a path over the protocol's bound.
-    pub fn set_prefs(&self, display: String, hold_ms: u16) -> Result<(), EncodeError> {
-        let prefs = Message::Prefs { display, hold_ms };
+    pub fn set_prefs(&self, display: String, hold_ms: u16, look: Look) -> Result<(), EncodeError> {
+        let prefs = Message::Prefs {
+            display,
+            hold_ms,
+            look,
+        };
         encode(&prefs)?;
         self.prefs.set(prefs);
         Ok(())

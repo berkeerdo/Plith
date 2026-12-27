@@ -72,7 +72,6 @@ dependencies = [
  "plith-monitor",
  "plith-render",
  "windows",
- "windows-numerics",
 ]
 
 [[package]]

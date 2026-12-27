@@ -18,7 +18,7 @@ use plith_core::pages::media::MediaFacts;
 use plith_core::pages::pill::PillFacts;
 use plith_core::pages::system::SystemFacts;
 use plith_host::log::LogFile;
-use plith_media::{MediaService, MediaSnapshot};
+use plith_media::{MediaService, MediaSnapshot, SourceState};
 use plith_shell::UiWaker;
 use plith_system::{BrightnessService, DeviceLevel};
 use start::{ServiceId, StartBoard, Started};
@@ -129,6 +129,10 @@ pub trait Services {
     fn take_route_result(&mut self) -> Option<bool> {
         None
     }
+    /// What every media session does, once after each change; never news by default.
+    fn take_sources(&mut self) -> Option<Vec<SourceState>> {
+        None
+    }
     /// Stops the services at shutdown; nothing to stop by default.
     fn stop(&mut self) {}
 }
@@ -156,6 +160,7 @@ struct Feeds {
     endpoints: Receiver<EndpointState>,
     mic: Receiver<Option<MicSnapshot>>,
     media: Receiver<MediaSnapshot>,
+    sources: Receiver<Vec<SourceState>>,
     brightness: Receiver<Vec<DeviceLevel>>,
     route: Receiver<RouteSnapshot>,
 }
@@ -220,6 +225,7 @@ impl RealServices {
             endpoints: endpoints.subscribe(),
             mic: mic.subscribe(),
             media: media.subscribe(),
+            sources: media.subscribe_sources(),
             brightness: brightness.subscribe(),
             route: route.subscribe(),
         };
@@ -412,6 +418,10 @@ impl Services for RealServices {
             self.route_seen = route.write_seq;
             route.write_ok
         })
+    }
+
+    fn take_sources(&mut self) -> Option<Vec<SourceState>> {
+        latest(&self.feeds.sources)
     }
 
     /// Stops every service whose start returned, logging how long each stop took. A service

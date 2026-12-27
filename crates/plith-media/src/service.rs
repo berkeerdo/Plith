@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, SyncSender, channel, sync_channel};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::{self, JoinHandle};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use windows::Foundation::TypedEventHandler;
 use windows::Media::Control::{
@@ -22,11 +22,13 @@ use crate::coalesce::{Generation, expired};
 use crate::com::ComGuard;
 use crate::pending::Pending;
 use crate::session::{self, Command};
+use crate::slot::slot_alive;
 use crate::snapshot::{
     MediaSnapshot, PlaybackFacts, SessionInfo, Status, TrackFacts, keep_last_good,
 };
 use crate::timeline::Timeline;
 use crate::waker::{Waker, publish_with};
+use crate::watch::{Note, SessionWatch, SourceState, worth_sending};
 
 /// How long a caller waits for the worker to answer a command or a session list.
 const ASK_CAP: Duration = Duration::from_secs(6);
@@ -35,25 +37,14 @@ fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Reaps a worker that ended without `stop`: joins it and empties the slot. Returns true only
-/// while a live worker occupies the slot, so a dead one never looks `Running` and `start` can
-/// begin a fresh worker.
-pub(crate) fn slot_alive(slot: &mut Option<JoinHandle<()>>) -> bool {
-    if slot.as_ref().is_some_and(|handle| !handle.is_finished()) {
-        return true;
-    }
-    if let Some(handle) = slot.take() {
-        let _ = handle.join();
-    }
-    false
-}
-
 /// State shared between the handle and the worker.
 struct Shared {
     stop: AtomicBool,
     generation: Generation,
     snapshot: Mutex<MediaSnapshot>,
     subscribers: Mutex<Vec<Sender<MediaSnapshot>>>,
+    sources: Mutex<Vec<SourceState>>,
+    source_subscribers: Mutex<Vec<Sender<Vec<SourceState>>>>,
     waker: Waker,
 }
 
@@ -69,6 +60,18 @@ impl Shared {
             true
         });
     }
+
+    /// Stores what every session does and tells the consumers when it is news to them.
+    fn publish_sources(&self, next: Vec<SourceState>) {
+        let (slot, subscribers) = (&self.sources, &self.source_subscribers);
+        publish_with(slot, subscribers, &self.waker, |current| {
+            let news = worth_sending(current, &next);
+            if news {
+                *current = next;
+            }
+            news
+        });
+    }
 }
 
 /// What the worker is asked to do. Events carry no data: the worker re-reads.
@@ -81,6 +84,8 @@ enum Msg {
     Playback,
     /// The position moved (about once a second on some sources).
     Timeline,
+    /// Any session changed, the current one or not.
+    Source(Note),
     /// A session list request; dropped unanswered once its caller's deadline passed.
     Sessions(Sender<Vec<SessionInfo>>, Instant),
     /// A transport command; dropped (answered `false`) once its caller's deadline passed, so one
@@ -127,6 +132,7 @@ struct Worker {
     art: ArtCache,
     playback: Option<PlaybackFacts>,
     timeline: Option<Timeline>,
+    watch: SessionWatch,
 }
 
 impl Worker {
@@ -172,6 +178,10 @@ impl Worker {
             Msg::Properties => pending.properties = true,
             Msg::Playback => pending.playback = true,
             Msg::Timeline => pending.timeline = true,
+            Msg::Source(note) => {
+                pending.sources = true;
+                pending.source_list |= note == Note::List;
+            }
             Msg::Stop => pending.stop = true,
             Msg::Sessions(reply, deadline) => {
                 if !expired(deadline, Instant::now()) {
@@ -218,6 +228,15 @@ impl Worker {
         }
     }
 
+    /// Reads every session again, after the list of them when `list`.
+    fn apply_sources(&mut self, list: bool) {
+        if list {
+            self.watch.relist(&self.manager);
+        }
+        let states = self.watch.read(SystemTime::now());
+        self.shared.publish_sources(states);
+    }
+
     fn current(&self) -> MediaSnapshot {
         match &self.attached {
             Some(attached) => MediaSnapshot::assemble(
@@ -254,6 +273,12 @@ fn run(shared: Arc<Shared>, tx: Sender<Msg>, rx: &Receiver<Msg>, ready: &SyncSen
         let _ = ready.send(Status::Unavailable("could not subscribe to SMTC".into()));
         return;
     };
+    // No generation bump: another session's event must not drop a read of the current one.
+    let source_tx = tx.clone();
+    let post = move |note| {
+        let _ = source_tx.send(Msg::Source(note));
+    };
+    let watch = SessionWatch::start(&manager, Arc::new(post));
     let mut worker = Worker {
         shared,
         tx,
@@ -264,15 +289,18 @@ fn run(shared: Arc<Shared>, tx: Sender<Msg>, rx: &Receiver<Msg>, ready: &SyncSen
         art: ArtCache::default(),
         playback: None,
         timeline: None,
+        watch,
     };
     worker.apply(&Pending {
         session: true,
         ..Pending::default()
     });
+    worker.apply_sources(true);
     let _ = ready.send(Status::Running);
     serve(&mut worker, rx);
     // Shutdown on this thread, so no callback registration outlives the manager.
     worker.detach_current();
+    worker.watch.stop(&worker.manager);
     let _ = worker
         .manager
         .RemoveCurrentSessionChanged(worker.manager_token);
@@ -291,6 +319,9 @@ fn serve(worker: &mut Worker, rx: &Receiver<Msg>) {
         }
         if pending.session || pending.properties || pending.playback || pending.timeline {
             worker.apply(&pending);
+        }
+        if pending.sources {
+            worker.apply_sources(pending.source_list);
         }
     }
 }
@@ -322,6 +353,8 @@ impl MediaService {
                 generation: Generation::default(),
                 snapshot: Mutex::new(MediaSnapshot::none()),
                 subscribers: Mutex::new(Vec::new()),
+                sources: Mutex::new(Vec::new()),
+                source_subscribers: Mutex::new(Vec::new()),
                 waker: Waker::default(),
             }),
             control: Mutex::new(None),
@@ -384,6 +417,7 @@ impl MediaService {
         }
         drop(slot);
         self.shared.publish(&MediaSnapshot::none());
+        self.shared.publish_sources(Vec::new());
     }
 
     /// Whether the worker thread is up. A worker that ended without `stop` reports unavailable,
@@ -420,6 +454,21 @@ impl MediaService {
     pub fn subscribe(&self) -> Receiver<MediaSnapshot> {
         let (tx, rx) = channel();
         locked(&self.shared.subscribers).push(tx);
+        rx
+    }
+
+    /// What every session does now, the current one included; empty when stopped.
+    #[must_use]
+    pub fn sources(&self) -> Vec<SourceState> {
+        locked(&self.shared.sources).clone()
+    }
+
+    /// A channel of [`sources`](Self::sources), one per change worth knowing: a playing position
+    /// that only moves on is not sent. Drain it to the latest value.
+    #[must_use]
+    pub fn subscribe_sources(&self) -> Receiver<Vec<SourceState>> {
+        let (tx, rx) = channel();
+        locked(&self.shared.source_subscribers).push(tx);
         rx
     }
 
@@ -469,29 +518,5 @@ impl MediaService {
 impl Drop for MediaService {
     fn drop(&mut self) {
         self.stop();
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn slot_alive_reaps_a_finished_worker() {
-        let mut empty: Option<JoinHandle<()>> = None;
-        assert!(!slot_alive(&mut empty));
-        let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
-        let mut live = Some(thread::spawn(move || {
-            let _ = release_rx.recv();
-        }));
-        assert!(slot_alive(&mut live));
-        assert!(live.is_some());
-        let _ = release_tx.send(());
-        let mut dead = live.take();
-        while dead.as_ref().is_some_and(|h| !h.is_finished()) {
-            thread::yield_now();
-        }
-        assert!(!slot_alive(&mut dead));
-        assert!(dead.is_none());
     }
 }

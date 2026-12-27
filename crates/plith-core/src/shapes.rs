@@ -66,6 +66,14 @@ pub const REST_HIDDEN: IslandShape = IslandShape {
     radius: 0.0,
 };
 
+/// Where the OSD helper's brief grows from and shrinks back to: the Hidden sliver with no height,
+/// since over a game no sliver is on screen.
+pub const SEAL_REST: IslandShape = IslandShape {
+    width: 200.0,
+    height: 0.0,
+    radius: 0.0,
+};
+
 /// The pages: audio, media, shelf, system, the welcome view and the quick page. These are
 /// pre-feed defaults
 /// only: the feed publishes the shapes of the built pages at once (`pages::*::*_page().shape`).

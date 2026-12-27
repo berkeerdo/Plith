@@ -36,6 +36,9 @@ pub struct ForegroundFacts {
     /// The process image base name, lower case; `None` for Plith itself, the desktop or an
     /// unreadable process.
     pub exe: Option<String>,
+    /// The app user model id behind a window that covers its monitor, when it has one; not
+    /// read for any other window.
+    pub aumid: Option<String>,
     /// The foreground window is on the island's monitor.
     pub same_monitor: bool,
     /// The foreground window itself covers its monitor (not the desktop, the taskbar or Plith).
@@ -162,6 +165,9 @@ pub(crate) fn facts_for(inner: &Inner, foreground: HWND) -> ForegroundFacts {
         facts.same_monitor = on_island_monitor(!theirs.is_invalid(), theirs == ours);
         // A window that cannot be measured is unsure too, and unsure covers.
         facts.covers = cover::covers_or_unsure(cover::covers_now(foreground));
+        if facts.covers && facts.exe.is_some() {
+            facts.aumid = identity::aumid_of_window(foreground);
+        }
     }
     facts.report_us = u32::try_from(started.elapsed().as_micros()).unwrap_or(u32::MAX);
     facts
@@ -212,6 +218,7 @@ impl Shell {
 }
 
 mod cover;
+mod identity;
 
 #[cfg(test)]
 mod tests;

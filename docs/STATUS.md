@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-15. Rewritten, not appended; old content goes to `journal/`.
+Updated 2026-12-24. Rewritten, not appended; old content goes to `journal/`.
 
 ## Now
 - R0 to R3, R5, R7 languages, theme switch, settings window, identity r3 and the app icon are
@@ -24,9 +24,7 @@ Updated 2026-12-15. Rewritten, not appended; old content goes to `journal/`.
   every CI step locally and CI green, all three exes `Valid`, setup SHA-256 `3C02392B...1EF765E4` (same
   digest on GitHub). Console record `quality/2026-12-14-0-4-9-console.md`: 26 of 26 motions at
   240.0 fps, 0 hitches; by hand with `island_peek` on the live mapping, fullscreen game hide
-  and return, volume briefs, click pass-through (Berke: works). Two briefs below the bar while
-  a game rendered behind (216 and 227 fps). Lock and unlock and a runtime theme switch: Berke's
-  word, not in that run's log. Older releases and their records: `journal/2026-12.md`.
+  and return, volume briefs, click pass-through (Berke: works).
 - **desktop-shell** (its ADR 0002 to 0004, 0009): ADR 0033 to 0037 accepted; kit stage 1
   (`FramePacer`, 0.4.8) and the publisher (0.4.9) shipped. Parked publisher minors:
   `island_peek` seq race (dev tool), two probe runs share a mapping, `Registry::resolve` per
@@ -42,19 +40,22 @@ Updated 2026-12-15. Rewritten, not appended; old content goes to `journal/`.
   default 200, key `display.rest_ms`. Console motion: 44 of 44 at 240.0 fps, 0 hitches on
   `dcomp` (`quality/2026-12-15-rest-delay-console.md`). Not released.
 - **Owed before 0.4.10, Berke by hand** (plan Task 4 Step 3, moved past the merge on his word
-  2026-12-15): 3 to 4 real rests at each step (log `ready (rest) after N ms`; only one so far,
-  201 ms at 200) and the row seen working: pick 700, close and reopen settings, still 700.
-- **Next:** film mode, then the quiet dot (order Berke's). Idea: update check at start.
+  2026-12-15): 3 to 4 real rests at each step (log `ready (rest) after N ms`; two so far, both
+  at 200: 201 and 203 ms) and the row seen working: pick 700, close and reopen settings, still 700.
+- **Film mode** (ADR 0039, 0040, plan `plans/active/film-mode.md`, branch `feature/film-mode`, not
+  pushed): reviewed. Console 2026-12-24: Dia reports a pause; island invisible after a film (static
+  DComp opacity after a fade) fixed, 7 orders measured. Pause pill replaced by a 1.5 s pause brief
+  in every look; Berke saw it 12-25 (235 to 240 fps). Owed: why Dia resumed.
+- **One volume look** (ADR 0041, plan `plans/active/one-volume-look.md`, same branch): helper draws
+  the island brief; Berke approved it at the console 12-27 (`quality/2026-12-27-one-volume-look-console.md`). Next: branch review, CI, merge ask.
 - Rest delay deferred minors (2026-12-15): Spanish sub reads better as "al detenerse el
   puntero", Polish label "Kliknięcie"; label and sub never say the wait comes before the pill
-  takes clicks (copy, Berke's call); the fit test skips the last rule (page ends near 540 of
-  560 px); `general.rs` `build` is about 75 of 80 lines.
+  takes clicks (copy, Berke's call); fit test skips the last rule; `general.rs` `build` 75/80.
 - Builds and runs from the tool shell start with `CreateNoWindow` (`ProcessStartInfo`, no `pwsh
   -File` wrapper): `Start-Process -WindowStyle Hidden` still opened Windows Terminal windows.
   Motion runs: minimize Warp first (54% of the GPU spoiled a run on both builds, 2026-12-03).
 - Parity builds (ADR 0024) Part A and B merged and shipped; owed checks by hand (recorder edge
   keys, taken row text, pin, picker resize motion, G733 unplug) in `journal/2026-12.md`.
-- **Island in context**, left: film mode, quiet dot.
 - **Ideas, not started:** Hidden look, hover slides down an info strip (2026-11-24); a click on
   the media art brings the playing source to the front (2026-12-08; a window, not a tab).
 - **Owed on the console, Berke present** (any day): the relayout check (plan
@@ -112,8 +113,8 @@ Updated 2026-12-15. Rewritten, not appended; old content goes to `journal/`.
   branches and 2 worktrees (`theme-packs`, `plith-notch-loft`) remain; go on Berke's word.
 
 ## Recent decisions
+- ADR 0041 One volume look: the helper draws the island brief (protocol v5)
+- ADR 0040 Film mode: a pause shows a brief, not a pill that stays
+- ADR 0039 Film mode: a pause pill with the time left, and a slim seal
 - ADR 0038 The rest before the pill takes clicks is a setting
 - ADR 0037 Island state contract details
-- ADR 0036 The island state carries the theme world and the accent
-- ADR 0035 Kit stage 1 shares the frame pacer, not the render loop
-- ADR 0034 The motion and render code becomes a shared kit, in three stages

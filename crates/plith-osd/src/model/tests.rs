@@ -1,4 +1,5 @@
 use super::*;
+use crate::app::SURFACE_DIP;
 use plith_ipc::{Message, Meter};
 
 const FRAME: f64 = 1.0 / 240.0;
@@ -21,6 +22,10 @@ fn volume(percent: u8) -> Message {
     level(Meter::Volume, percent, false, "Speakers")
 }
 
+fn speakers(percent: u8, muted: bool) -> OsdLevel {
+    level_of(Meter::Volume, percent, muted, "Speakers", "STUMM")
+}
+
 /// Steps from `from` (exclusive) to `to` (inclusive) at 240 Hz; returns the last `step` result.
 fn run(model: &mut OsdModel, from: f64, to: f64) -> bool {
     let mut animating = false;
@@ -32,22 +37,139 @@ fn run(model: &mut OsdModel, from: f64, to: f64) -> bool {
     animating
 }
 
+fn height(model: &OsdModel) -> f64 {
+    model.frame().shape.height
+}
+
 #[test]
-fn level_shows_then_hides_after_1_5s() {
+fn a_level_from_hidden_starts_at_the_rest_line() {
     let mut model = OsdModel::new();
-    assert!(model.frame().opacity.abs() < f32::EPSILON, "starts hidden");
+    assert_eq!(model.frame().shape, SEAL_REST, "starts hidden");
     model.apply(&hello(), 0.0);
     model.apply(&volume(40), 0.0);
-    assert!(model.step(FRAME), "the show animates");
-    assert!(!run(&mut model, FRAME, 1.0), "the show settles within 1 s");
-    assert!((model.frame().opacity - 1.0).abs() < f32::EPSILON);
-    assert!((model.frame().level - 0.4).abs() < 1e-6);
-    assert!(!run(&mut model, 1.0, 1.49), "holds until 1.5 s");
-    assert!((model.frame().opacity - 1.0).abs() < f32::EPSILON);
-    assert!(model.step(1.5), "the hide starts at 1.5 s");
-    assert!(!run(&mut model, 1.5, 2.5), "the hide settles");
-    assert!(model.frame().opacity.abs() < f32::EPSILON);
+    assert_eq!(
+        model.frame().shape,
+        SEAL_REST,
+        "no jump before the first step"
+    );
+    assert!(model.is_showing());
+    assert!(model.step(FRAME), "the grow animates");
+    assert!(height(&model) > 0.0);
+}
+
+#[test]
+fn a_level_grows_to_the_brief_and_settles_exactly() {
+    let mut model = OsdModel::new();
+    model.apply(&volume(40), 0.0);
+    assert!(
+        !run(&mut model, 0.0, 1.4),
+        "the grow settles before the hide"
+    );
+    assert_eq!(model.frame().shape, BRIEF);
+    assert!(!model.is_moving());
+}
+
+#[test]
+fn the_list_is_the_island_brief() {
+    let mut model = OsdModel::new();
+    model.apply(&volume(40), 0.0);
+    let expected = brief_pill(&Brief::Level(speakers(40, false)), Lang::En);
+    assert_eq!(*model.frame().list, expected);
+}
+
+#[test]
+fn the_level_list_is_the_same_in_every_language() {
+    let level = speakers(55, false);
+    let english = brief_pill(&Brief::Level(level.clone()), Lang::En);
+    for lang in Lang::ALL {
+        assert_eq!(
+            brief_pill(&Brief::Level(level.clone()), lang),
+            english,
+            "{lang:?}"
+        );
+    }
+}
+
+#[test]
+fn mute_and_brightness_lists_are_the_island_briefs() {
+    let mut model = OsdModel::new();
+    model.apply(&level(Meter::Volume, 35, true, "Speakers"), 0.0);
+    let muted = brief_pill(&Brief::Level(speakers(35, true)), Lang::En);
+    assert_eq!(*model.frame().list, muted);
+    model.apply(&level(Meter::Brightness, 70, false, "Display"), 0.1);
+    let display = level_of(Meter::Brightness, 70, false, "Display", "STUMM");
+    assert_eq!(
+        *model.frame().list,
+        brief_pill(&Brief::Level(display), Lang::En)
+    );
+}
+
+#[test]
+fn the_hold_shrinks_it_back_to_nothing() {
+    let mut model = OsdModel::new();
+    model.apply(&hello(), 0.0);
+    model.apply(&volume(40), 0.0);
+    run(&mut model, 0.0, 1.49);
+    assert_eq!(model.frame().shape, BRIEF, "held until 1.5 s");
+    assert!(model.step(1.5), "the shrink starts at 1.5 s");
+    assert!(!model.is_showing());
+    run(&mut model, 1.5, 3.5);
+    assert!(model.is_hidden());
+    assert_eq!(model.frame().shape, SEAL_REST);
+    assert!(height(&model).abs() < f64::EPSILON, "height 0");
     assert_eq!(model.deadline(), None, "nothing is due once hidden");
+}
+
+#[test]
+fn a_level_while_shrinking_grows_from_the_shape_on_screen() {
+    let mut model = OsdModel::new();
+    model.apply(&volume(40), 0.0);
+    run(&mut model, 0.0, 1.0);
+    model.apply(&Message::Hide, 1.0);
+    run(&mut model, 1.0, 1.06);
+    let on_screen = height(&model);
+    assert!(
+        on_screen > 0.0 && on_screen < BRIEF.height,
+        "mid shrink: {on_screen}"
+    );
+    model.apply(&volume(45), 1.06);
+    let mut t = 1.06;
+    let first = model.step(t + FRAME);
+    assert!(first && height(&model) > on_screen, "it rises at once");
+    t += FRAME;
+    while t < 2.0 {
+        t += FRAME;
+        model.step(t);
+        let now = height(&model);
+        assert!(now >= on_screen, "below the shape on screen at {t}: {now}");
+    }
+    assert_eq!(model.frame().shape, BRIEF);
+}
+
+#[test]
+fn a_held_key_swaps_the_list_without_a_new_grow() {
+    let mut model = OsdModel::new();
+    model.apply(&volume(40), 0.0);
+    run(&mut model, 0.0, 1.0);
+    let before = model.frame().list;
+    model.apply(&volume(42), 1.0);
+    assert_eq!(model.frame().shape, BRIEF, "no new grow");
+    assert!(!model.is_moving());
+    assert!(!Arc::ptr_eq(&before, &model.frame().list), "a new list");
+    assert!(model.step(1.0 + FRAME), "one repaint");
+    assert!(!model.step(1.0 + 2.0 * FRAME), "then it rests");
+    assert_eq!(model.frame().shape, BRIEF);
+}
+
+#[test]
+fn the_same_level_keeps_the_list_arc() {
+    let mut model = OsdModel::new();
+    model.apply(&volume(40), 0.0);
+    run(&mut model, 0.0, 1.0);
+    let before = model.frame().list;
+    model.apply(&volume(40), 1.0);
+    assert!(Arc::ptr_eq(&before, &model.frame().list));
+    assert!(!model.step(1.0 + FRAME), "nothing to repaint");
 }
 
 #[test]
@@ -58,55 +180,25 @@ fn new_level_rearms_the_timer() {
     model.apply(&volume(50), 1.0);
     assert_eq!(model.deadline(), Some(2.5));
     run(&mut model, 1.0, 2.45);
-    assert!(
-        (model.frame().opacity - 1.0).abs() < f32::EPSILON,
-        "still shown at 2.45 s"
-    );
-    assert!(model.step(2.5), "the hide starts at 2.5 s");
+    assert_eq!(model.frame().shape, BRIEF, "still shown at 2.45 s");
+    assert!(model.step(2.5), "the shrink starts at 2.5 s");
 }
 
 #[test]
-fn hide_starts_fading_at_once() {
+fn hide_shrinks_at_once() {
     let mut model = OsdModel::new();
     model.apply(&hello(), 0.0);
     model.apply(&volume(40), 0.0);
-    run(&mut model, 0.0, 0.5);
-    model.apply(&Message::Hide, 0.5);
+    run(&mut model, 0.0, 1.0);
+    model.apply(&Message::Hide, 1.0);
     assert!(!model.is_showing());
     assert_eq!(model.deadline(), None, "the hide timer is disarmed");
-    assert!(model.step(0.5 + FRAME));
-    assert!(model.step(0.5 + 2.0 * FRAME));
-    assert!(model.frame().opacity < 1.0, "fading on the next frames");
-}
-
-#[test]
-fn level_retarget_keeps_velocity() {
-    let mut model = OsdModel::new();
-    model.apply(&volume(20), 0.0);
-    run(&mut model, 0.0, 0.5);
+    assert!(model.step(1.0 + FRAME));
+    assert!(model.step(1.0 + 2.0 * FRAME));
     assert!(
-        (model.frame().level - 0.2).abs() < 1e-6,
-        "a show from hidden starts at the level"
+        height(&model) < BRIEF.height,
+        "shrinking on the next frames"
     );
-    model.apply(&volume(80), 0.5);
-    run(&mut model, 0.5, 0.5 + 10.0 * FRAME);
-    let before = model.frame().level;
-    assert!(before > 0.2 && before < 0.8, "mid flight: {before}");
-    model.apply(&volume(30), 0.5 + 10.0 * FRAME);
-    model.step(0.5 + 11.0 * FRAME);
-    assert!(
-        model.frame().level > before,
-        "the upward velocity carries on"
-    );
-    let mut t = 0.5 + 11.0 * FRAME;
-    let mut lowest = f32::MAX;
-    while t < 1.5 {
-        t += FRAME;
-        model.step(t);
-        lowest = lowest.min(model.frame().level);
-    }
-    assert!(lowest >= 0.3 - 1e-3, "no overshoot below 30 %: {lowest}");
-    assert!((model.frame().level - 0.3).abs() < 1e-6);
 }
 
 #[test]
@@ -148,59 +240,6 @@ fn bye_and_lost_client_exit() {
 }
 
 #[test]
-fn muted_frame_carries_the_flag() {
-    let mut model = OsdModel::new();
-    model.apply(&level(Meter::Volume, 35, true, "Headset"), 0.0);
-    let frame = model.frame();
-    assert!(frame.muted);
-    assert_eq!(frame.meter, Meter::Volume);
-    assert_eq!(frame.label, "Headset");
-    assert!((frame.level - 0.35).abs() < 1e-6);
-    model.apply(&level(Meter::Volume, 35, false, "Headset"), 0.1);
-    assert!(!model.frame().muted);
-}
-
-#[test]
-fn meter_change_snaps_the_level() {
-    let mut model = OsdModel::new();
-    model.apply(&volume(90), 0.0);
-    run(&mut model, 0.0, 0.5);
-    model.apply(&level(Meter::Brightness, 30, false, "Display"), 0.5);
-    let frame = model.frame();
-    assert_eq!(frame.meter, Meter::Brightness);
-    assert!(
-        (frame.level - 0.3).abs() < 1e-6,
-        "no sweep from volume to brightness"
-    );
-}
-
-#[test]
-fn level_during_hide_shows_again() {
-    let mut model = OsdModel::new();
-    model.apply(&volume(40), 0.0);
-    run(&mut model, 0.0, 0.5);
-    model.apply(&Message::Hide, 0.5);
-    run(&mut model, 0.5, 0.55);
-    model.apply(&volume(45), 0.55);
-    assert!(model.is_showing());
-    assert!(!run(&mut model, 0.55, 1.5));
-    assert!((model.frame().opacity - 1.0).abs() < f32::EPSILON);
-}
-
-#[test]
-fn a_change_without_motion_asks_for_one_frame() {
-    let mut model = OsdModel::new();
-    model.apply(&volume(40), 0.0);
-    assert!(!run(&mut model, 0.0, 1.0));
-    model.apply(&level(Meter::Volume, 40, true, "Speakers"), 1.0);
-    assert!(model.step(1.0 + FRAME), "the mute flag needs a repaint");
-    assert!(!model.step(1.0 + 2.0 * FRAME), "then it rests");
-    model.apply(&level(Meter::Brightness, 70, false, "Display"), 1.1);
-    assert!(model.step(1.1 + FRAME), "a meter switch snaps and repaints");
-    assert!(!model.step(1.1 + 2.0 * FRAME));
-}
-
-#[test]
 fn disconnect_then_2s_exits() {
     let mut model = OsdModel::new();
     model.apply(&hello(), 0.0);
@@ -232,21 +271,28 @@ fn no_hello_in_10s_exits() {
 }
 
 #[test]
-fn bye_fades_out_before_exit() {
+fn bye_shrinks_and_exits_within_bye_shrink_s() {
     let mut model = OsdModel::new();
     model.apply(&hello(), 0.0);
     model.apply(&volume(40), 0.0);
-    run(&mut model, 0.0, 0.5);
-    model.apply(&Message::Bye, 0.5);
-    assert!(!model.is_showing(), "Bye starts the fade");
-    assert!(!model.should_exit(0.5), "not while visible");
-    let mut t = 0.5;
-    while !model.is_hidden() {
+    run(&mut model, 0.0, 1.0);
+    model.apply(&Message::Bye, 1.0);
+    assert!(!model.is_showing(), "Bye starts the shrink");
+    assert!(!model.should_exit(1.0), "not while visible");
+    let mut t = 1.0;
+    while !model.should_exit(t) {
         t += FRAME;
         model.step(t);
-        assert!(t < 1.0, "the fade ends within 0.5 s");
+        assert!(
+            t <= 1.0 + BYE_SHRINK_S + 1e-9,
+            "exit within the shrink time"
+        );
     }
-    assert!(model.should_exit(t), "exit once hidden");
+    assert!(
+        model.is_hidden(),
+        "the shrink ended before the time ran out"
+    );
+    assert!(height(&model).abs() < f64::EPSILON);
     model.apply(&volume(60), t);
     assert!(model.is_hidden(), "nothing shows after Bye");
 }
@@ -264,31 +310,67 @@ fn bye_exits_after_half_a_second_at_most() {
 }
 
 #[test]
-fn only_opacity_moves_are_fading() {
+fn the_shape_never_leaves_the_320_by_40_surface() {
     let mut model = OsdModel::new();
     model.apply(&volume(40), 0.0);
-    assert!(model.is_fading(), "a show fades in");
-    run(&mut model, 0.0, 0.5);
-    assert!(!model.is_fading());
-    model.apply(&volume(90), 0.5);
-    assert!(model.step(0.5 + FRAME), "the level moves");
-    assert!(!model.is_fading(), "but the opacity does not");
-    model.apply(&Message::Hide, 0.6);
-    assert!(model.is_fading(), "a hide fades out");
+    let mut t = 0.0;
+    let mut regrown = false;
+    while t < 4.0 {
+        t += FRAME;
+        if !regrown && t >= 1.6 {
+            // A key pressed again in the middle of the shrink.
+            model.apply(&volume(50), t);
+            regrown = true;
+        }
+        model.step(t);
+        let shape = model.frame().shape;
+        assert!(shape.width <= SURFACE_DIP.0, "width {} at {t}", shape.width);
+        assert!(
+            shape.height <= SURFACE_DIP.1,
+            "height {} at {t}",
+            shape.height
+        );
+        assert!(shape.height >= 0.0 && shape.radius >= 0.0);
+    }
+}
+
+#[test]
+fn a_change_without_motion_asks_for_one_frame() {
+    let mut model = OsdModel::new();
+    model.apply(&volume(40), 0.0);
+    assert!(!run(&mut model, 0.0, 1.0));
+    model.apply(&level(Meter::Volume, 40, true, "Speakers"), 1.0);
+    assert!(model.step(1.0 + FRAME), "the mute flag needs a repaint");
+    assert!(!model.step(1.0 + 2.0 * FRAME), "then it rests");
+    model.apply(&level(Meter::Brightness, 70, false, "Display"), 1.1);
+    assert!(model.step(1.1 + FRAME), "a meter switch repaints");
+    assert!(!model.step(1.1 + 2.0 * FRAME));
+}
+
+#[test]
+fn only_shape_moves_are_moving() {
+    let mut model = OsdModel::new();
+    model.apply(&volume(40), 0.0);
+    assert!(model.is_moving(), "a show grows");
+    run(&mut model, 0.0, 1.0);
+    assert!(!model.is_moving());
+    model.apply(&volume(90), 1.0);
+    assert!(model.step(1.0 + FRAME), "the list changes");
+    assert!(!model.is_moving(), "but the shape does not");
+    model.apply(&Message::Hide, 1.1);
+    assert!(model.is_moving(), "a hide shrinks");
 }
 
 #[test]
 fn warm_frames_cover_both_slots() {
     let frames = warm_frames("Speakers", "STUMM");
-    assert_eq!(frames.len(), 2);
     for frame in &frames {
-        assert!(frame.opacity.abs() < f32::EPSILON);
-        assert_eq!(frame.label, "Speakers");
-        assert_eq!(frame.muted_word, "STUMM");
+        assert_eq!(frame.shape, REST_HIDDEN);
     }
-    assert!((frames[0].level - 1.0).abs() < f32::EPSILON);
-    assert!(!frames[0].muted);
-    assert!(frames[1].muted);
+    let plain = brief_pill(&Brief::Level(speakers(100, false)), Lang::En);
+    let muted = brief_pill(&Brief::Level(speakers(100, true)), Lang::En);
+    assert_eq!(*frames[0].list, plain);
+    assert_eq!(*frames[1].list, muted);
 }
 
 #[test]
@@ -310,7 +392,7 @@ fn prewarm_only_while_hidden() {
         !model.wants_prewarm(),
         "a rebuild while the OSD shows skips the warm draws"
     );
-    run(&mut model, FRAME, 3.0);
+    run(&mut model, FRAME, 4.0);
     assert!(model.is_hidden());
     assert!(model.wants_prewarm(), "a hidden rebuild warms again");
 }
@@ -319,6 +401,10 @@ fn prefs(hold_ms: u16) -> Message {
     Message::Prefs {
         display: String::new(),
         hold_ms,
+        look: plith_ipc::Look {
+            roles: plith_core::theme::Palette::pill_default().to_rgba8(),
+            punch: false,
+        },
     }
 }
 
@@ -329,11 +415,8 @@ fn hold_three_seconds_hides_at_three() {
     model.apply(&prefs(3000), 0.0);
     model.apply(&volume(40), 10.0);
     run(&mut model, 10.0, 12.9);
-    assert!(
-        (model.frame().opacity - 1.0).abs() < f32::EPSILON,
-        "still shown at 12.9 s"
-    );
-    assert!(model.step(13.0), "the hide starts at 13.0 s");
+    assert_eq!(model.frame().shape, BRIEF, "still shown at 12.9 s");
+    assert!(model.step(13.0), "the shrink starts at 13.0 s");
 }
 
 #[test]

@@ -31,6 +31,8 @@ pub enum Island {
     Hint(Hint),
     /// Opened on request over a game or fullscreen window.
     Summoned,
+    /// The pill over a paused film.
+    Paused,
     /// Out of the way.
     Away,
 }
@@ -68,9 +70,12 @@ impl Presence {
             return self.island.clone();
         }
         let hint = self.would_hint(s, can_hint);
+        let same_window = watching(&self.situation) && watching(s);
         self.situation = s.clone();
         match s {
             Situation::Game { .. } if hint => self.enter_hint(Hint::Open),
+            // The film played on, paused or ended under an island the user opened: it stays.
+            _ if same_window && self.island == Island::Summoned => {}
             _ => self.island = self.settled(),
         }
         self.island.clone()
@@ -111,6 +116,12 @@ impl Presence {
                 true
             }
         }
+    }
+
+    /// The last situation.
+    #[must_use]
+    pub fn situation(&self) -> &Situation {
+        &self.situation
     }
 
     /// The summoned island closed again.
@@ -172,9 +183,15 @@ impl Presence {
     fn settled(&self) -> Island {
         match self.situation {
             Situation::Desktop => Island::Shown,
+            Situation::Film { paused: true } => Island::Paused,
             _ => Island::Away,
         }
     }
+}
+
+/// A fullscreen window that is no game: a film, or one that may become one.
+fn watching(s: &Situation) -> bool {
+    matches!(s, Situation::OtherFullscreen | Situation::Film { .. })
 }
 
 /// Whether `text` fits the pill's text box.

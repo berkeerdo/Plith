@@ -27,6 +27,23 @@ impl Suppression {
     }
 }
 
+/// How long the window fades in, in milliseconds.
+pub const FADE_IN_MS: u32 = 180;
+/// How long the window fades out, in milliseconds.
+pub const FADE_OUT_MS: u32 = 160;
+
+/// Which way the whole window fades; the render thread starts an animation on each change.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Fade {
+    /// Opaque, at once.
+    #[default]
+    None,
+    /// In, from transparent or from wherever a fade out was cut short.
+    In,
+    /// Out, from wherever it stands; it stays transparent until the next change.
+    Out,
+}
+
 /// What the UI thread wants on screen.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Scene {
@@ -40,6 +57,8 @@ pub struct Scene {
     pub shapes: [IslandShape; PAGE_COUNT],
     /// The collapsed island's shape, set by the idle look; `target` returns it when collapsed.
     pub rest: IslandShape,
+    /// Which way the whole window fades.
+    pub fade: Fade,
 }
 
 impl Default for Scene {
@@ -50,6 +69,7 @@ impl Default for Scene {
             suppression: Suppression::default(),
             shapes: PAGES,
             rest: REST,
+            fade: Fade::None,
         }
     }
 }

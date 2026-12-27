@@ -43,6 +43,15 @@ pub(super) struct PresenceHost {
     applied: Island,
     /// The `hint_serial` of the line on the pill; `None` while no line shows.
     line_serial: Option<u32>,
+    /// The pause pill is fading out (`fade.rs`): presence says away, the window is still up.
+    pub(super) fading: bool,
+}
+
+impl PresenceHost {
+    /// The situation presence last answered.
+    pub(super) fn situation(&self) -> &Situation {
+        self.presence.situation()
+    }
 }
 
 impl Default for PresenceHost {
@@ -52,6 +61,7 @@ impl Default for PresenceHost {
             window: None,
             applied: Island::Shown,
             line_serial: None,
+            fading: false,
         }
     }
 }
@@ -62,6 +72,7 @@ fn name(island: &Island) -> &'static str {
         Island::Shown => "shown",
         Island::Hint(_) => "hint",
         Island::Summoned => "summoned",
+        Island::Paused => "paused",
         Island::Away => "away",
     }
 }
@@ -101,8 +112,8 @@ impl App {
         self.apply_island(&island);
     }
 
-    /// The interface language the hint lines are written in.
-    fn hint_lang(&self) -> Lang {
+    /// The interface language the pill lines are written in.
+    pub(super) fn hint_lang(&self) -> Lang {
         self.feed
             .as_ref()
             .map_or_else(|| language_of(&self.settings), super::feed::Feed::lang)
@@ -139,7 +150,7 @@ impl App {
     /// with the line for the new state and that island is applied once.
     pub(super) fn presence_toggled(&mut self, exe: &str, listed: bool) {
         self.situation.hold = false;
-        let situation = self.situation.current(&self.settings.games);
+        let situation = self.situation_now();
         // No open hint here: the toggle's own line replaces it. After the toggle the situation
         // is the same Game and no hint follows until the next entry from a non-game.
         self.presence.presence.on_situation(&situation, false);
@@ -176,10 +187,22 @@ impl App {
         }
     }
 
-    /// Clicks and hover do nothing: the window is away, or it shows only a hint, whose clicks
-    /// belong to the window below.
+    /// Clicks and hover do nothing: the window is away or fading out, or it shows only a hint,
+    /// whose clicks belong to the window below.
     pub(super) fn input_blocked(&self) -> bool {
-        self.away || matches!(self.presence.presence.island(), Island::Hint(_))
+        self.away
+            || self.presence.fading
+            || matches!(self.presence.presence.island(), Island::Hint(_))
+    }
+
+    /// The pause pill was opened: from here on it is a summoned island, which stays open when
+    /// the film plays on and goes away (or back to the pill) when it collapses.
+    pub(super) fn presence_opened(&mut self) {
+        if *self.presence.presence.island() == Island::Paused {
+            self.presence.presence.on_summon();
+            let island = self.presence.presence.island().clone();
+            self.apply_island(&island);
+        }
     }
 
     /// The island presence last answered.
@@ -215,6 +238,7 @@ impl App {
     pub(super) fn apply_island(&mut self, island: &Island) {
         self.sync_hint(island);
         if *island == self.presence.applied {
+            self.prime_fade();
             return;
         }
         let was = std::mem::replace(&mut self.presence.applied, island.clone());
@@ -228,6 +252,8 @@ impl App {
                 "hint: click-through transparent"
             });
         }
+        let cut = self.turn_fade(&was, island);
+        // Click-through before the window moves: a hint that shows never takes a click.
         if hint == matches!(was, Island::Hint(_)) {
             self.sync_gate();
         } else {
@@ -235,7 +261,13 @@ impl App {
             // held is stale either way.
             self.reset_gate();
         }
-        let away = matches!(island, Island::Away);
+        self.move_window(island, cut);
+        self.offer_pause(&was, island);
+    }
+
+    /// Hides or shows the window and carries it in the scene's suppression; nothing when it is
+    /// already so.
+    pub(super) fn set_window_away(&mut self, away: bool) {
         if away == self.away {
             return;
         }
@@ -246,12 +278,17 @@ impl App {
         let mut current = self.mailbox.latest().scene.suppression;
         current.away = away;
         self.on_suppression(current);
-        if away {
-            // Hidden, so no motion: the render thread snaps. A summon then opens it, and a
-            // return to the desktop shows the pill, not an island left open.
-            self.cancel_collapse();
-            self.collapse_now();
+    }
+
+    /// Hides the window. Hidden, so no motion: the render thread snaps. A summon then opens it,
+    /// and a return to the desktop shows the pill, not an island left open.
+    pub(super) fn hide_window(&mut self) {
+        if self.away {
+            return;
         }
+        self.set_window_away(true);
+        self.cancel_collapse();
+        self.collapse_now();
     }
 }
 

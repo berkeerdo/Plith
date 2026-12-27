@@ -99,6 +99,7 @@ pub(super) fn situation_line(
         Situation::Desktop => "desktop",
         Situation::Game { .. } => "game",
         Situation::OtherFullscreen => "other",
+        Situation::Film { .. } => "film",
     };
     format!(
         "situation: {name} exe={} quns={} flag={flag} covers={covers} fullscreen={} known={} listed={} monitor={} report_us={}",
@@ -171,6 +172,11 @@ impl SituationState {
         true
     }
 
+    /// The process in front and its packaged id.
+    pub(super) fn front(&self) -> (Option<&str>, Option<&str>) {
+        (self.facts.exe.as_deref(), self.facts.aumid.as_deref())
+    }
+
     /// What the last facts and the fullscreen flag say.
     pub(super) fn current(&self, listed: &Games) -> Situation {
         classify(&build_signals(
@@ -199,6 +205,7 @@ impl SituationState {
         let quns = *self.demo_quns.get_or_insert_default();
         ForegroundFacts {
             exe,
+            aumid: None,
             same_monitor: true,
             covers: true,
             quns,
@@ -283,11 +290,18 @@ impl App {
         if let Some(line) = self.situation.reread_quns(&self.settings.games) {
             self.log.line(&line);
         }
-        self.situation.current(&self.settings.games)
+        self.situation_now()
     }
 
-    fn situation_to_presence(&mut self) {
-        let situation = self.situation.current(&self.settings.games);
+    /// What the last facts say, with film mode applied.
+    pub(super) fn situation_now(&mut self) -> Situation {
+        let base = self.situation.current(&self.settings.games);
+        self.film_situation(base)
+    }
+
+    /// Classifies the kept facts and hands the answer to presence.
+    pub(super) fn situation_to_presence(&mut self) {
+        let situation = self.situation_now();
         self.presence_situation(&situation);
     }
 }

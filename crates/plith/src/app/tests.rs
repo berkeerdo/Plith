@@ -579,6 +579,7 @@ fn a_start_with_a_game_in_front_ends_away() {
     rig.app.start_situation(
         plith_shell::ForegroundFacts {
             exe: Some(String::from("game.exe")),
+            aumid: None,
             same_monitor: true,
             covers: false,
             quns: plith_core::situation::Quns::D3dFullscreen,

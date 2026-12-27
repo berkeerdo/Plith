@@ -1,9 +1,11 @@
 //! The UI-thread state of the app: one [`App`] reached by the shell handler and the panic hook.
 
+use super::fade::FADE_TIMER;
 use super::feed::brief::BRIEF_TIMER;
 use super::feed::drag::DRAG_TIMER;
 use super::feed::hint::HINT_TIMER;
 use super::feed::{COLLAPSE_TIMER, Feed};
+use super::film::{FILM_TIMER, FilmHost, PAUSE_TIMER};
 use super::gate::GateHost;
 use super::hotkeys::ParityHost;
 use super::input::drag::ActiveDrag;
@@ -137,6 +139,8 @@ pub struct App {
     pub(super) situation: SituationState,
     /// Whether the island is on screen, and the window it hides.
     pub(super) presence: PresenceHost,
+    /// Film mode: the media sessions and the film in front.
+    pub(super) film: FilmHost,
     /// The pointer gate of the collapsed island and what was applied to the window.
     pub(super) gate: GateHost,
     /// The island state published for other programs.
@@ -188,6 +192,7 @@ impl App {
             display_choice: None,
             situation: SituationState::default(),
             presence: PresenceHost::default(),
+            film: FilmHost::default(),
             gate: GateHost::default(),
             island: IslandPublish::default(),
         }
@@ -258,6 +263,7 @@ impl App {
         if let Some(feed) = &mut self.feed {
             feed.on_brief_tick(&self.mailbox);
         }
+        self.end_moment_tail();
     }
 
     /// Records how to stop the render thread, once it has been spawned.
@@ -345,6 +351,9 @@ impl App {
             ShellEvent::Timer(SHELF_TIMER) => self.on_shelf_tick(),
             ShellEvent::Timer(HINT_TIMER) => self.on_hint_tick(),
             ShellEvent::Timer(BRIEF_TIMER) => self.on_brief_tick(),
+            ShellEvent::Timer(FILM_TIMER) => self.on_film_tick(),
+            ShellEvent::Timer(PAUSE_TIMER) => self.on_pause_tick(),
+            ShellEvent::Timer(FADE_TIMER) => self.on_fade_tick(),
             ShellEvent::DragEnter {
                 x,
                 y,
@@ -368,6 +377,7 @@ impl App {
                 if let Some(feed) = &mut self.feed {
                     feed.on_wake(&self.mailbox);
                 }
+                self.poll_film();
                 self.drain_sheet();
                 self.drain_shelf_load();
                 self.drain_update();

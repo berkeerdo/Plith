@@ -313,3 +313,30 @@ fn restdelay_step_parses() {
     assert!(DemoScript::parse("restdelay").is_err());
     assert!(DemoScript::parse("restdelay x").is_err());
 }
+
+#[test]
+fn film_steps_parse() {
+    let script = DemoScript::parse("film play; film pause; film off").unwrap();
+    assert_eq!(
+        script.steps,
+        vec![
+            DemoStep::Film(FilmStep::Play),
+            DemoStep::Film(FilmStep::Pause),
+            DemoStep::Film(FilmStep::Off),
+        ]
+    );
+    for bad in ["film", "film stop", "film play now"] {
+        assert!(DemoScript::parse(bad).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn builtin_film_parses_and_closes_its_film() {
+    let script = DemoScript::builtin("film").expect("builtin exists");
+    let last = script
+        .steps
+        .iter()
+        .rev()
+        .find(|step| matches!(step, DemoStep::Film(_)));
+    assert_eq!(last, Some(&DemoStep::Film(FilmStep::Off)));
+}

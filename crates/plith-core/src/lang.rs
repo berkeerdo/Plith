@@ -8,6 +8,7 @@ mod count;
 mod de;
 mod en;
 mod es;
+pub mod film;
 #[doc(hidden)]
 pub mod fit;
 mod fr;

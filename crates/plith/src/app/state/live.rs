@@ -16,7 +16,7 @@ use std::sync::Arc;
 
 /// The OSD slot of a normal run and the `--flyout` that wins over the settings file.
 pub struct OsdControl {
-    slot: OsdSlot<RealOsd>,
+    pub(super) slot: OsdSlot<RealOsd>,
     cli: Option<FlyoutMode>,
 }
 
@@ -175,6 +175,9 @@ impl App {
         }
         if effects.games {
             self.situation_relisted();
+        } else if effects.pill || effects.lang {
+            // The pause brief follows the look and the language (ADR 0040).
+            self.situation_to_presence();
         }
         if effects.pin {
             self.apply_pin();
@@ -200,6 +203,11 @@ impl App {
     fn apply_osd(&mut self, settings: &Settings) {
         if let Some(feed) = &mut self.feed {
             feed.set_seal_hold(u32::from(settings.display.osd_hold.ms()));
+        }
+        if self.osd.is_some() {
+            // The paint also hands the slot the pill look, before the prefs that carry it.
+            let resolved = self.resolve(settings);
+            self.theme_paint(&resolved);
         }
         if let Some(osd) = &mut self.osd {
             let display = &settings.display;

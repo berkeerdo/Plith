@@ -65,6 +65,7 @@ impl App {
     /// one scene publish after the content publish. Opening on another page ends a pick.
     pub(super) fn expand_on(&mut self, page: Option<PageId>) {
         self.cancel_collapse();
+        self.presence_opened();
         if let Some(feed) = &mut self.feed {
             if page.is_some_and(|p| p != PageId::Audio) {
                 feed.set_pick(PickMode::None, &self.mailbox);
@@ -146,6 +147,7 @@ impl App {
                 }
                 DemoStep::Summon => self.on_hotkey(HotkeyId::Summon),
                 DemoStep::Rest(on) => self.demo_rest(on),
+                DemoStep::Film(step) => self.demo_film(step),
                 DemoStep::Wait(_) | DemoStep::Content(_) => {}
             }
         }
