@@ -3,7 +3,7 @@
 
 use super::state::App;
 use plith_core::app_route::matching::{Candidate, is_source};
-use plith_core::brief::{BRIEF_HOLD_MS, paused_brief};
+use plith_core::brief::{BRIEF_HOLD_MS, Brief, paused_brief};
 use plith_core::demo::FilmStep;
 use plith_core::presence::Island;
 use plith_core::situation::Situation;
@@ -32,8 +32,19 @@ pub(super) struct FilmHost {
     armed: bool,
     /// The last answer was a paused film.
     was_paused: bool,
-    /// The pause brief's moment runs: presence sees the pause until `PAUSE_TIMER`.
-    moment: bool,
+    /// Where the pause brief's moment stands: presence sees the pause while it is not `Off`.
+    moment: Moment,
+}
+
+/// The pause brief's moment.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+enum Moment {
+    #[default]
+    Off,
+    /// It runs until `PAUSE_TIMER`.
+    Runs,
+    /// It ran out under another brief (a volume change): it ends with that brief.
+    Tail,
 }
 
 /// What the media session of the process `exe` (with the packaged id `aumid`) does; a playing
@@ -96,7 +107,7 @@ impl App {
             return situation;
         };
         Situation::Film {
-            paused: paused && self.film.moment,
+            paused: paused && self.film.moment != Moment::Off,
         }
     }
 
@@ -121,25 +132,46 @@ impl App {
     fn sync_moment(&mut self, paused: bool) {
         let was = std::mem::replace(&mut self.film.was_paused, paused);
         if paused && !was {
-            self.film.moment = true;
+            self.film.moment = Moment::Runs;
             if let Some(feed) = &self.feed {
                 feed.timers().set(PAUSE_TIMER, BRIEF_HOLD_MS);
             }
         } else if !paused
-            && std::mem::take(&mut self.film.moment)
+            && std::mem::take(&mut self.film.moment) != Moment::Off
             && let Some(feed) = &self.feed
         {
             feed.timers().kill(PAUSE_TIMER);
         }
     }
 
-    /// The pause brief's moment ran out: the window goes away over the paused film.
+    /// The pause brief's moment ran out: the window goes away over the paused film. A brief that
+    /// took the pause brief's place keeps its full hold first, and the moment ends with it.
     pub(super) fn on_pause_tick(&mut self) {
         if let Some(feed) = &self.feed {
             feed.timers().kill(PAUSE_TIMER);
         }
-        self.film.moment = false;
+        if self.film.moment != Moment::Off && self.other_brief_shown() {
+            self.film.moment = Moment::Tail;
+            return;
+        }
+        self.film.moment = Moment::Off;
         self.situation_to_presence();
+    }
+
+    /// A brief ended: a moment that waited for it ends now.
+    pub(super) fn end_moment_tail(&mut self) {
+        if self.film.moment == Moment::Tail && !self.other_brief_shown() {
+            self.on_pause_tick();
+        }
+    }
+
+    /// The pill shows a brief other than the pause brief.
+    fn other_brief_shown(&self) -> bool {
+        self.feed
+            .as_ref()
+            .and_then(|feed| feed.idle_facts())
+            .and_then(|facts| facts.brief.as_ref())
+            .is_some_and(|brief| !matches!(brief, Brief::Paused(_)))
     }
 
     /// Shows the pause brief when the window comes up for a pause; `was` is what it showed.

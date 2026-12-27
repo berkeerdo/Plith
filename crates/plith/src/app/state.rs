@@ -263,6 +263,7 @@ impl App {
         if let Some(feed) = &mut self.feed {
             feed.on_brief_tick(&self.mailbox);
         }
+        self.end_moment_tail();
     }
 
     /// Records how to stop the render thread, once it has been spawned.

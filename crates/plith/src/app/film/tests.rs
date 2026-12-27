@@ -215,9 +215,9 @@ fn a_packaged_source_is_found_by_its_id() {
     assert_eq!(source_of(&sources, host, None), None);
 }
 
-#[test]
-fn a_volume_change_during_the_pause_brief_takes_its_place() {
-    let mut f = paused("brief");
+/// A paused film whose pill has settled on its shape, then a volume change to `volume`.
+fn level_over_pause(name: &str, volume: u8) -> Film {
+    let mut f = paused(name);
     // The last drawn frame is on the pill's shape, as once the fade in has run.
     let rest = f.app.mailbox.latest().scene.target();
     let drawn = Arc::new(ShapeCell::default());
@@ -229,12 +229,31 @@ fn a_volume_change_during_the_pause_brief_takes_its_place() {
     });
     f.app.feed.as_mut().unwrap().set_shapes(drawn);
     f.app.on_event(ShellEvent::Wake);
-    f.app.feed.as_mut().unwrap().services().set_volume(30);
+    f.app.feed.as_mut().unwrap().services().set_volume(volume);
     f.app.on_event(ShellEvent::Wake);
+    f
+}
+
+#[test]
+fn a_volume_change_during_the_pause_brief_takes_its_place() {
+    let mut f = level_over_pause("brief", 30);
     assert!(matches!(f.brief(), Some(Brief::Level(_))));
     f.app
         .on_event(ShellEvent::Timer(super::super::feed::brief::BRIEF_TIMER));
     assert!(f.brief().is_none());
+}
+
+#[test]
+fn a_volume_brief_in_the_moment_holds_its_full_time() {
+    let mut f = level_over_pause("level-holds", 30);
+    f.moment_ends();
+    assert_ne!(f.fade(), Fade::Out, "the level brief is still held");
+    assert!(matches!(f.brief(), Some(Brief::Level(_))));
+    f.app
+        .on_event(ShellEvent::Timer(super::super::feed::brief::BRIEF_TIMER));
+    assert_eq!(f.fade(), Fade::Out, "the moment ends with the level brief");
+    f.fade_ran();
+    assert!(f.away());
 }
 
 /// The levels the seal gets for one volume change while `exe` is in front.
