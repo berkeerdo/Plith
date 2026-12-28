@@ -72,7 +72,7 @@ the live setting before every reading. A row above Kapanma in the General sectio
   lines" doc to six); the `SettingChange` arm and `Effects.rest`. Fix any exhaustive match the
   compiler names (the sheet's `SettingChange` users).
 - [x] **Step 4: Run, expect PASS** (same command).
-- [ ] **Step 5: Commit** `feat(core): rest delay setting model`
+- [x] **Step 5: Commit** `feat(core): rest delay setting model` (`c6afc5a3`)
 
 ### Task 2: The gate reads the setting; the log says how long the rest took
 
@@ -110,7 +110,7 @@ the live setting before every reading. A row above Kapanma in the General sectio
   mirrors `delay`: parse `restdelay <ms>`, and in `input.rs` apply
   `SettingChange::Rest(RestDelay::nearest(i64::from(ms)))`.
 - [x] **Step 4: Run, expect PASS** (both commands).
-- [ ] **Step 5: Commit** `feat(gate): rest time from the setting`
+- [x] **Step 5: Commit** `feat(gate): rest time from the setting` (`9523a52e`)
 
 ### Task 3: The Tıklama row in the General section
 
@@ -141,7 +141,7 @@ the live setting before every reading. A row above Kapanma in the General sectio
   (spec), report before doing it.
 - [x] **Step 4: Run, expect PASS**, plus the existing fit tests (`cargo test -p plith-core
   fit`).
-- [ ] **Step 5: Commit** `feat(sheet): rest delay row`
+- [x] **Step 5: Commit** `feat(sheet): rest delay row` (`32f76dce`)
 
 ### Task 4: ADR, every CI step, console measurement
 
@@ -164,4 +164,4 @@ the live setting before every reading. A row above Kapanma in the General sectio
   settings row seen working (click a step, it saves, reopen shows it).
 - [ ] **Step 4: STATUS**: rewrite "Next" (film mode, quiet dot), add the rest delay to "Now",
   ADR 0038 into recent decisions; plan moves to `plans/done/` with the honest banner.
-- [ ] **Step 5: Commit** `docs: rest delay setting, ADR 0038` (ask Berke first, then merge).
+- [x] **Step 5: Commit** `docs: rest delay setting, ADR 0038` (ask Berke first, then merge). (`46fb5807`, merged as PR #14 `172e37a2`)
