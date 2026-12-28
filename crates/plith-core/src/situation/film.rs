@@ -5,8 +5,9 @@
 use super::Situation;
 
 /// How long a pause must last before it counts, in milliseconds: a seek and a buffer report a
-/// short pause too, and must show nothing.
-pub const PAUSE_SETTLE_MS: u64 = 400;
+/// short pause too, and must show nothing. Dia reported pauses of 410 to 500 ms that played on
+/// (log, 2026-12-25 to 12-28), so 400 let them flash the pause brief (ADR 0042).
+pub const PAUSE_SETTLE_MS: u64 = 700;
 
 /// Where a film stands, in whole seconds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

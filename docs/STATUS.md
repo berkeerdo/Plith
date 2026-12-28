@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-27. Rewritten, not appended; old content goes to `journal/`.
+Updated 2026-12-28. Rewritten, not appended; old content goes to `journal/`.
 
 ## Now
 - R0 to R3, R5, R7 languages, theme switch, settings window, identity r3 and the app icon are
@@ -44,7 +44,9 @@ Updated 2026-12-27. Rewritten, not appended; old content goes to `journal/`.
   at 200: 201 and 203 ms) and the row seen working: pick 700, close and reopen settings, still 700.
 - **Film mode and one volume look** (ADR 0039 to 0041, plans in `plans/done/`): merged as PR #15
   (`08071018`, 2026-12-27), not released. Pause brief over films; the helper draws the island
-  brief (protocol v5); Berke approved both at the console. Owed: why Dia resumed after a pause.
+  brief (protocol v5); Berke approved both at the console. Dia's "resume": Plith never plays a
+  film itself; Dia reports pauses of 410 to 500 ms that play on, and each flashed the brief.
+  The settle is 700 ms now (ADR 0042, not released); not yet seen on screen.
 - Rest delay deferred minors (2026-12-15): Spanish sub reads better as "al detenerse el
   puntero", Polish label "Kliknięcie"; label and sub never say the wait comes before the pill
   takes clicks (copy, Berke's call); fit test skips the last rule; `general.rs` `build` 75/80.
@@ -110,8 +112,8 @@ Updated 2026-12-27. Rewritten, not appended; old content goes to `journal/`.
   branches and 2 worktrees (`theme-packs`, `plith-notch-loft`) remain; go on Berke's word.
 
 ## Recent decisions
+- ADR 0042 Film mode: a pause counts after 700 ms
 - ADR 0041 One volume look: the helper draws the island brief (protocol v5)
 - ADR 0040 Film mode: a pause shows a brief, not a pill that stays
 - ADR 0039 Film mode: a pause pill with the time left, and a slim seal
 - ADR 0038 The rest before the pill takes clicks is a setting
-- ADR 0037 Island state contract details
