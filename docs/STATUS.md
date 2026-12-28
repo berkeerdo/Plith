@@ -47,9 +47,9 @@ Updated 2026-12-28. Rewritten, not appended; old content goes to `journal/`.
   brief (protocol v5); Berke approved both at the console. Dia's "resume": Plith never plays a
   film itself; Dia reports pauses of 410 to 500 ms that play on, and each flashed the brief.
   The settle is 700 ms now (ADR 0042, not released); not yet seen on screen.
-- Rest delay deferred minors (2026-12-15): Spanish sub reads better as "al detenerse el
-  puntero", Polish label "Kliknięcie"; label and sub never say the wait comes before the pill
-  takes clicks (copy, Berke's call); fit test skips the last rule; `general.rs` `build` 75/80.
+- Rest delay deferred minors (2026-12-15): label and sub never say the wait comes before the
+  pill takes clicks (copy, Berke's call); `general.rs` `build` 75/80. Done 2026-12-28: Spanish
+  and Polish copy; the last rule is checked by `fits_760_by_560` (every node, every section).
 - Builds and runs from the tool shell start with `CreateNoWindow` (`ProcessStartInfo`, no `pwsh
   -File` wrapper): `Start-Process -WindowStyle Hidden` still opened Windows Terminal windows.
   Motion runs: minimize Warp first (54% of the GPU spoiled a run on both builds, 2026-12-03).
