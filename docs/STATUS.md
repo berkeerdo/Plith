@@ -40,13 +40,14 @@ Updated 2026-12-28. Rewritten, not appended; old content goes to `journal/`.
   default 200, key `display.rest_ms`. Console motion: 44 of 44 at 240.0 fps, 0 hitches on
   `dcomp` (`quality/2026-12-15-rest-delay-console.md`). Not released.
 - **Owed before 0.4.10, Berke by hand** (plan Task 4 Step 3, moved past the merge on his word
-  2026-12-15): 3 to 4 real rests at each step (log `ready (rest) after N ms`; two so far, both
-  at 200: 201 and 203 ms) and the row seen working: pick 700, close and reopen settings, still 700.
+  2026-12-15): 3 to 4 real rests at 100, 400 and 700 (log `ready (rest) after N ms`; 200 is
+  done, about 20 at 200 to 215 ms); pick 700, reopen settings, still 700; over a Dia film the
+  700 ms settle: seeks flash nothing, a pause shows the brief (`target\release` has both).
 - **Film mode and one volume look** (ADR 0039 to 0041, plans in `plans/done/`): merged as PR #15
   (`08071018`, 2026-12-27), not released. Pause brief over films; the helper draws the island
   brief (protocol v5); Berke approved both at the console. Dia's "resume": Plith never plays a
   film itself; Dia reports pauses of 410 to 500 ms that play on, and each flashed the brief.
-  The settle is 700 ms now (ADR 0042, not released); not yet seen on screen.
+  The settle is 700 ms now (ADR 0042, PR #16 `25fa2655`, not released); not yet seen on screen.
 - Rest delay deferred minors (2026-12-15): label and sub never say the wait comes before the
   pill takes clicks (copy, Berke's call); `general.rs` `build` 75/80. Done 2026-12-28: Spanish
   and Polish copy; the last rule is checked by `fits_760_by_560` (every node, every section).
