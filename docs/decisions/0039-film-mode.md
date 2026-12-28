@@ -1,8 +1,8 @@
 # 0039 Film mode: a pause pill with the time left, and a slim seal
 
 Date: 2026-12-16. Status: accepted (Berke, on the plan's proposals); the pause pill is replaced by
-ADR 0040 (a pause brief), the slim seal by ADR 0041 (one volume look). Spec
-`specs/2026-11-29-island-in-context-design.md`, plan `plans/active/film-mode.md`.
+ADR 0040 (a pause brief), the slim seal by ADR 0041 (one volume look), the 400 ms settle by
+ADR 0042 (700 ms). Spec `specs/2026-11-29-island-in-context-design.md`, plan `plans/active/film-mode.md`.
 
 **Context:** over any fullscreen window that is no game the island went away and a volume change
 showed the full seal. Over a film that is right while it plays, but a pause is the moment people

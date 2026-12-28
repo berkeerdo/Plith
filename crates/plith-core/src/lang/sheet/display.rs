@@ -151,7 +151,7 @@ fn rest(t: SheetText, lang: Lang) -> &'static str {
                 "Clic",
                 "Clique",
                 "Clic",
-                "Klik",
+                "Klikni\u{119}cie",
             ],
         ),
         _ => pick(
@@ -160,7 +160,7 @@ fn rest(t: SheetText, lang: Lang) -> &'static str {
                 "Wait once the pointer rests",
                 "\u{130}mle\u{e7} durunca bekleme",
                 "Wartezeit, wenn der Zeiger ruht",
-                "Espera al detener el puntero",
+                "Espera al detenerse el puntero",
                 "D\u{e9}lai une fois le pointeur immobile",
                 "Espera com o ponteiro parado",
                 "Attesa a puntatore fermo",

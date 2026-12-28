@@ -29,7 +29,7 @@ fn paused_film() -> FilmTracker {
     let mut t = FilmTracker::default();
     full(&mut t, PLAYING, 0);
     full(&mut t, PAUSED, 1000);
-    assert_eq!(full(&mut t, PAUSED, 1400), film(true));
+    assert_eq!(full(&mut t, PAUSED, 1700), film(true));
     t
 }
 
@@ -73,13 +73,13 @@ fn paused_from_the_start_is_other_fullscreen() {
 }
 
 #[test]
-fn a_pause_under_400_ms_stays_playing() {
+fn a_pause_under_700_ms_stays_playing() {
     let mut t = FilmTracker::default();
     full(&mut t, PLAYING, 0);
     assert_eq!(full(&mut t, PAUSED, 1000), film(false));
-    assert_eq!(t.due(), Some(1400));
-    assert_eq!(full(&mut t, PAUSED, 1399), film(false));
-    assert_eq!(full(&mut t, PAUSED, 1400), film(true));
+    assert_eq!(t.due(), Some(1700));
+    assert_eq!(full(&mut t, PAUSED, 1699), film(false));
+    assert_eq!(full(&mut t, PAUSED, 1700), film(true));
     assert_eq!(t.due(), None);
     assert_eq!(t.time().map(|t| t.left_s), Some(2530));
 }
@@ -92,7 +92,7 @@ fn a_seek_restarts_the_settle_time() {
     full(&mut t, PLAYING, 1200);
     assert_eq!(t.due(), None);
     assert_eq!(full(&mut t, PAUSED, 1500), film(false));
-    assert_eq!(t.due(), Some(1900));
+    assert_eq!(t.due(), Some(2200));
 }
 
 #[test]
@@ -144,7 +144,7 @@ fn no_timeline_has_no_time() {
     };
     full(&mut t, source(true), 0);
     full(&mut t, source(false), 1000);
-    assert_eq!(full(&mut t, source(false), 1400), film(true));
+    assert_eq!(full(&mut t, source(false), 1700), film(true));
     assert_eq!(t.time().map(|t| t.left_s), None);
 }
 

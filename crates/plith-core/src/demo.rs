@@ -89,7 +89,7 @@ impl std::error::Error for DemoError {}
 
 /// Two plain pauses, then play inside the fade in, a pause inside the fade out, a volume change
 /// on the pause pill and over the playing film, and the island opened over a paused film.
-const FILM: &str = "foreground film.exe; fullscreen on; film play; wait 1500; film pause; wait 2500; film play; wait 1500; film pause; wait 480; film play; wait 1500; film pause; wait 2000; film play; wait 80; film pause; wait 2000; volume 30; wait 2500; film play; wait 1500; volume 36; wait 2500; film pause; wait 1500; summon; wait 1500; film play; wait 1000; collapse; wait 1500; film off; fullscreen off; foreground none; wait 1500";
+const FILM: &str = "foreground film.exe; fullscreen on; film play; wait 1500; film pause; wait 2500; film play; wait 1500; film pause; wait 780; film play; wait 1500; film pause; wait 2000; film play; wait 80; film pause; wait 2000; volume 30; wait 2500; film play; wait 1500; volume 36; wait 2500; film pause; wait 1500; summon; wait 1500; film play; wait 1000; collapse; wait 1500; film off; fullscreen off; foreground none; wait 1500";
 
 const BASIC: &str = "expand; wait 1500; page 1; wait 1200; page 2; wait 1200; page 0; wait 1200; collapse; wait 1500; repeat 3";
 const PAGES_DEMO: &str = "content 0; expand; wait 1500; page 1; wait 1200; page 2; wait 1200; page 3; wait 1200; page 0; wait 600; content 1; wait 900; page 1; wait 200; content 2; wait 1300; collapse; wait 1500; repeat 3";

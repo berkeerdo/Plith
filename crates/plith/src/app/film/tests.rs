@@ -9,6 +9,7 @@ use plith_core::scene::{Fade, ShapeCell, ShapeFrame};
 use plith_core::settings::IdleLook;
 use plith_core::settings::change::SettingChange;
 use plith_core::situation::Quns;
+use plith_core::situation::film::PAUSE_SETTLE_MS;
 use plith_shell::{ForegroundFacts, ShellEvent};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -80,7 +81,8 @@ impl Film {
     fn pause_with(&mut self, sources: &[SourceState]) {
         self.sources(sources);
         assert!(running(&self.timers).contains(&FILM_TIMER), "it settles");
-        self.ms.set(self.ms.get() + 400.0);
+        let settle = Duration::from_millis(PAUSE_SETTLE_MS).as_secs_f64() * 1000.0;
+        self.ms.set(self.ms.get() + settle);
         self.app.on_event(ShellEvent::Timer(FILM_TIMER));
         assert!(!running(&self.timers).contains(&FILM_TIMER));
     }
