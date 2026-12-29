@@ -8,6 +8,23 @@ All notable changes to Plith are documented here. Format loosely follows
 > were reconstructed rather than kept as the work happened. The tags are authoritative for what
 > each release actually contains.
 
+## [0.4.10] - 2026-12-28
+
+### Added
+- **Film mode.** Over a fullscreen film the island stays away, as before. When the film pauses
+  it now shows for a moment how much is left (`42:10 KALDI`) with a bar of what you have seen,
+  then goes away again. Seeking and buffering show nothing: a pause counts after 0.7 seconds.
+  Plith only reads whether the film plays and where it stands, never its title.
+- **The click wait is a setting.** Settings > General > Tıklama: how long the pointer rests on
+  the island before it takes clicks, 100, 200, 400 or 700 ms (200 as before).
+
+### Changed
+- **One look for volume.** A volume change over a game or a film now shows the same brief the
+  island shows on the desktop, drawn by the OSD helper, instead of the old seal.
+
+### Internal
+- The OSD helper speaks protocol 5; the setup installs the new helper with the app.
+
 ## [0.4.9] - 2026-12-15
 
 ### Added

@@ -31,3 +31,24 @@ takes.
 
 **Open, owed before 0.4.10** (the merge did not wait for it, Berke 2026-12-15). One real rest so far, at the default 200 ms: ready after 201 ms (22:50:51). Still to do:
 a few real rests at each step, and the settings row (pick a step, it saves, reopen shows it).
+
+## Film pause settle, 700 ms (ADR 0042), 2026-12-28 17:38
+
+Release build of `bd8c3983` (built 14:06, running since), session RDP, so the motions ran on the
+`timer` clock at 32 Hz: this is the logic half, not a motion measurement. Driven without the
+pointer: Dia opened a YouTube film, F11 made it fullscreen, a Windows PowerShell script drove its
+media session through SMTC (`TryChangePlaybackPositionAsync`, `TryPauseAsync`, `TryPlayAsync`).
+
+| Step (script time) | Plith log |
+|---|---|
+| F11 on, 56.821 | 56.907 `situation: other ... fullscreen=true`, `film: playing` |
+| 5 seeks of +10 s, 02.930 to 14.959 | nothing: no `film: paused`, no brief |
+| pause, 17.976 | 18.717 `film: paused left=521` (741 ms later), `motion brief in` |
+| play, 22.987 | 23.004 `film: playing` |
+| pause, 27.000 | 27.724 `film: paused left=517` (724 ms later), `motion brief in` |
+| F11 off, 30.818 | 30.853 `situation: desktop`, `film: ended` |
+
+A pause counts 700 ms plus 24 to 41 ms of report time after the call. Not shown: whether an SMTC
+seek makes Dia report the short pauses its own seek bar and buffering did (410 to 500 ms); short
+pauses are not logged, so "nothing flashed" is proven for these seeks only. The brief was not
+seen by eye.
