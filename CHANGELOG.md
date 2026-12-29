@@ -8,6 +8,12 @@ All notable changes to Plith are documented here. Format loosely follows
 > were reconstructed rather than kept as the work happened. The tags are authoritative for what
 > each release actually contains.
 
+## [Unreleased]
+
+### Changed
+- **Clearer click wait.** The line under Settings > General > Tıklama now says what the wait is
+  for: the island takes clicks once the pointer rests on it.
+
 ## [0.4.10] - 2026-12-28
 
 ### Added

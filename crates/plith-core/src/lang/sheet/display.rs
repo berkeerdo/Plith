@@ -157,14 +157,14 @@ fn rest(t: SheetText, lang: Lang) -> &'static str {
         _ => pick(
             lang,
             [
-                "Wait once the pointer rests",
-                "\u{130}mle\u{e7} durunca bekleme",
-                "Wartezeit, wenn der Zeiger ruht",
-                "Espera al detenerse el puntero",
-                "D\u{e9}lai une fois le pointeur immobile",
-                "Espera com o ponteiro parado",
-                "Attesa a puntatore fermo",
-                "Czekanie, gdy kursor stoi",
+                "Clickable once the pointer rests",
+                "\u{130}mle\u{e7} durunca t\u{131}klan\u{131}r",
+                "Klickbar, wenn der Zeiger ruht",
+                "Clicable al detenerse el puntero",
+                "Cliquable une fois le pointeur immobile",
+                "Clic\u{e1}vel com o ponteiro parado",
+                "Cliccabile a puntatore fermo",
+                "Klikalna, gdy kursor stoi",
             ],
         ),
     }

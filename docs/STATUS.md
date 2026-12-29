@@ -46,9 +46,10 @@ Updated 2026-12-29. Rewritten, not appended; old content goes to `journal/`.
   brief (protocol v5); Berke approved both at the console. Dia's "resume": Plith never plays a
   film itself; Dia reports pauses of 410 to 500 ms that play on, and each flashed the brief.
   The settle is 700 ms now (ADR 0042, PR #16 `25fa2655`); in 0.4.10.
-- Rest delay deferred minors (2026-12-15): label and sub never say the wait comes before the
-  pill takes clicks (copy, Berke's call); `general.rs` `build` 75/80. Done 2026-12-28: Spanish
-  and Polish copy; the last rule is checked by `fits_760_by_560` (every node, every section).
+- Rest delay deferred minors (2026-12-15): `general.rs` `build` 75/80 is left. Done: Spanish and
+  Polish copy (2026-12-28; `fits_760_by_560` checks every node); the Tıklama sub now says the
+  result, "İmleç durunca tıklanır" / "Clickable once the pointer rests" (2026-12-29, Berke left
+  the pick to the session; in no release yet).
 - Builds and runs from the tool shell start with `CreateNoWindow` (`ProcessStartInfo`, no `pwsh
   -File` wrapper): `Start-Process -WindowStyle Hidden` still opened Windows Terminal windows.
   Motion runs: minimize Warp first (54% of the GPU spoiled a run on both builds, 2026-12-03).
