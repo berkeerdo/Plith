@@ -109,8 +109,8 @@ Updated 2026-12-29. Rewritten, not appended; old content goes to `journal/`.
 - Unverified on hardware: Voicemeeter (not installed here), WMI brightness, a second monitor.
 - R7a unverified: the Windows location path (IP via `ipapi.co` may be the real path), `lang=auto`
   when UI language and region differ, a real weather fetch through the app.
-- Old branches: 7 merged worktrees and their branches removed 2026-12-08; about 13 merged local
-  branches and 2 worktrees (`theme-packs`, `plith-notch-loft`) remain; go on Berke's word.
+- Old branches: every merged local branch and worktree removed 2026-12-29 (21 branches, 3
+  worktrees); 18 merged branches stay on GitHub, to delete only on Berke's word.
 
 ## Recent decisions
 - ADR 0042 Film mode: a pause counts after 700 ms
