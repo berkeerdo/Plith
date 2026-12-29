@@ -39,8 +39,8 @@ Updated 2026-12-28. Rewritten, not appended; old content goes to `journal/`.
   `feature/rest-delay`, merged by PR): Tıklama row above Kapanma, 100 / 200 / 400 / 700 ms,
   default 200, key `display.rest_ms`. Console motion: 44 of 44 at 240.0 fps, 0 hitches on
   `dcomp` (`quality/2026-12-15-rest-delay-console.md`).
-- **0.4.10 prepared** 2026-12-28, not committed: CI steps green (2541 tests), signed setup
-  `006986D4...10BE2A4E`, installed here (hash equal). Dia 700 ms settle checked by script.
+- **0.4.10 published** 2026-12-29 (`b4928298`, tag `v0.4.10`, Latest): CI steps green locally
+  (2541 tests), setup `006986D4...10BE2A4E` (same on GitHub), installed here. Dia settle by script.
 - **Still owed by hand** (plan Task 4 Step 3): 3 to 4 real rests at 100, 400, 700 (`ready
   (rest) after N ms`; 200 done); pick 700, reopen settings, still 700.
 - **Film mode and one volume look** (ADR 0039 to 0041, plans in `plans/done/`): merged as PR #15
