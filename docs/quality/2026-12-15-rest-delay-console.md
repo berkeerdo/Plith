@@ -29,8 +29,16 @@ takes.
 
 ## By hand
 
-**Open, owed before 0.4.10** (the merge did not wait for it, Berke 2026-12-15). One real rest so far, at the default 200 ms: ready after 201 ms (22:50:51). Still to do:
-a few real rests at each step, and the settings row (pick a step, it saves, reopen shows it).
+**Partly done** (the merge did not wait for it, Berke 2026-12-15; 0.4.10 shipped before it).
+
+| Step | Build, session | Real rests (`ready (rest) after N ms`) | Over the step |
+|---|---|---|---|
+| 200 | `b8d5ff53`, console, 2026-12-15 | 201 (22:50:51); installed builds 2026-12-25 to 28: 200 to 206, one 215 | 0 to 15 ms |
+| 100 | installed 0.4.10, console (`remote=false` from 2026-12-28 20:31) | 107, 109, 107, 109 (2026-12-29 02:14 to 03:50) | 7 to 9 ms |
+
+The 100 step was picked in the settings row over RDP on 2026-12-28 18:19 (one rest there: 109 ms)
+and `settings.ini` kept `display.rest_ms=100` through the night, so the row saves. Still owed: real
+rests at 400 and 700, and pick 700, close settings, reopen it, the row still shows 700.
 
 ## Film pause settle, 700 ms (ADR 0042), 2026-12-28 17:38
 

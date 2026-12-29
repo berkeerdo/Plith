@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-28. Rewritten, not appended; old content goes to `journal/`.
+Updated 2026-12-29. Rewritten, not appended; old content goes to `journal/`.
 
 ## Now
 - R0 to R3, R5, R7 languages, theme switch, settings window, identity r3 and the app icon are
@@ -41,8 +41,9 @@ Updated 2026-12-28. Rewritten, not appended; old content goes to `journal/`.
   `dcomp` (`quality/2026-12-15-rest-delay-console.md`).
 - **0.4.10 published** 2026-12-29 (`b4928298`, tag `v0.4.10`, Latest): CI steps green locally
   (2541 tests), setup `006986D4...10BE2A4E` (same on GitHub), installed here. Dia settle by script.
-- **Still owed by hand** (plan Task 4 Step 3): 3 to 4 real rests at 100, 400, 700 (`ready
-  (rest) after N ms`; 200 done); pick 700, reopen settings, still 700.
+- **Still owed by hand** (plan Task 4 Step 3): 3 to 4 real rests at 400 and 700 (`ready
+  (rest) after N ms`; 200 and 100 done, 100 gave 107 to 109 ms on the console 2026-12-29);
+  pick 700, reopen settings, still 700. Record: `quality/2026-12-15-rest-delay-console.md`.
 - **Film mode and one volume look** (ADR 0039 to 0041, plans in `plans/done/`): merged as PR #15
   (`08071018`, 2026-12-27), in 0.4.10. Pause brief over films; the helper draws the island
   brief (protocol v5); Berke approved both at the console. Dia's "resume": Plith never plays a
