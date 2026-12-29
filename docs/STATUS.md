@@ -35,15 +35,12 @@ Updated 2026-12-29. Rewritten, not appended; old content goes to `journal/`.
 - **Briefs** (ADR 0029 to 0031): volume, mute, track or output change grows the pill into one
   brief; `display.brief_media` turns track and output briefs off. Not by hand: brightness.
 - Kernel token leak (journal): reboot every 3 to 4 days. Driver unknown.
-- **Rest delay setting** (ADR 0038, plan `plans/active/rest-delay.md`, branch
-  `feature/rest-delay`, merged by PR): Tıklama row above Kapanma, 100 / 200 / 400 / 700 ms,
-  default 200, key `display.rest_ms`. Console motion: 44 of 44 at 240.0 fps, 0 hitches on
-  `dcomp` (`quality/2026-12-15-rest-delay-console.md`).
+- **Rest delay setting** (ADR 0038, plan `plans/done/rest-delay.md`, closed 2026-12-29):
+  Tıklama row above Kapanma, 100 / 200 / 400 / 700 ms, default 200, key `display.rest_ms`.
+  Console motion: 44 of 44 at 240.0 fps, 0 hitches; real rests at 200 and 100 are 0 to 15 ms over
+  the step; 400 and 700 by demo only (`quality/2026-12-15-rest-delay-console.md`).
 - **0.4.10 published** 2026-12-29 (`b4928298`, tag `v0.4.10`, Latest): CI steps green locally
   (2541 tests), setup `006986D4...10BE2A4E` (same on GitHub), installed here. Dia settle by script.
-- **Still owed by hand** (plan Task 4 Step 3): 3 to 4 real rests at 400 and 700 (`ready
-  (rest) after N ms`; 200 and 100 done, 100 gave 107 to 109 ms on the console 2026-12-29);
-  pick 700, reopen settings, still 700. Record: `quality/2026-12-15-rest-delay-console.md`.
 - **Film mode and one volume look** (ADR 0039 to 0041, plans in `plans/done/`): merged as PR #15
   (`08071018`, 2026-12-27), in 0.4.10. Pause brief over films; the helper draws the island
   brief (protocol v5); Berke approved both at the console. Dia's "resume": Plith never plays a
@@ -63,7 +60,9 @@ Updated 2026-12-29. Rewritten, not appended; old content goes to `journal/`.
   `display-relayout.md` Task 5: resolution and scale, RDP to console switch, resize over RDP,
   display-off hide); the settings console session (plan `r7-settings.md` Task 12, Task 11
   Step 1: gear click, every row live, German and back, city and a real fetch, OSD off and on,
-  click-to-window delay, caret); identity r3 Task 5 Step 2 (title bar and taskbar icon). Known
+  click-to-window delay, caret); identity r3 Task 5 Step 2 (title bar and taskbar icon); rest
+  delay: 3 to 4 real rests at 400 and 700 (`ready (rest) after N ms`), pick 700, reopen
+  settings, still 700 (not over RDP from the Mac: no clean rests). Known
   open: the quick page Playing preview title can vanish during its one-shot scroll; preview
   text is about 5 px at 1x.
 - Still owed on screen, another day: the OSD seal over a game by hand (ROADMAP idea); weather on to `OKUMA`; osd Task 9 over a game (`--flyout

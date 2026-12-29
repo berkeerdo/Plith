@@ -1,5 +1,9 @@
 # Rest Delay Setting Implementation Plan
 
+> A ticked box means the step was taken, not that nothing deviated. Deviations, deliberate
+> omissions and decisions are in STATUS / journal and `quality/2026-12-15-rest-delay-console.md`
+> (Step 3 closed 2026-12-29 without real rests at 400 and 700: they moved to the console list).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** The 200 ms the collapsed pill waits before taking the pointer (ADR 0032) becomes a
@@ -156,12 +160,12 @@ the live setting before every reading. A row above Kapanma in the General sectio
   value). 0032 keeps its text, gets the amended note.
 - [x] **Step 2: Every CI step locally** (fmt, clippy `-D warnings`, full tests through
   heavy-run, `node scripts/structure-check.mjs`, deps). All green.
-- [ ] **Step 3: Console runs** (motion half done 2026-12-15; by hand 200 and 100 done, 400, 700 and the reopen owed) (Berke present, `query session` shows console, Warp
+- [x] **Step 3: Console runs** (motion half done 2026-12-15; by hand 200 and 100 done; 400, 700 and the reopen moved to the console list on 2026-12-29, Berke's call) (Berke present, `query session` shows console, Warp
   minimized): release build, four `gate` demo runs, each preceded by `restdelay 100|200|400|700`
   in a script copy. Bar: 240 fps, 0 to 1 hitches per motion. Then by hand per step: Berke
   rests on the pill a few times; the log's `ready (rest) after N ms` lines give rest start
   (pointer still within 4 DIP) to ready, expected step plus 0 to about 25 ms. Record both halves in the quality file, and the
   settings row seen working (click a step, it saves, reopen shows it).
-- [ ] **Step 4: STATUS**: rewrite "Next" (film mode, quiet dot), add the rest delay to "Now",
+- [x] **Step 4: STATUS**: rewrite "Next" (film mode, quiet dot), add the rest delay to "Now",
   ADR 0038 into recent decisions; plan moves to `plans/done/` with the honest banner.
 - [x] **Step 5: Commit** `docs: rest delay setting, ADR 0038` (ask Berke first, then merge). (`46fb5807`, merged as PR #14 `172e37a2`)

@@ -40,6 +40,18 @@ The 100 step was picked in the settings row over RDP on 2026-12-28 18:19 (one re
 and `settings.ini` kept `display.rest_ms=100` through the night, so the row saves. Still owed: real
 rests at 400 and 700, and pick 700, close settings, reopen it, the row still shows 700.
 
+### Closed without 400 and 700 by hand, 2026-12-29
+
+Berke was away and on RDP from a Mac, which does not give clean pointer rests. The installed
+0.4.10 ran once with the demo `restdelay 400; rest on; ...; restdelay 700; rest on` (session
+RDP): the log gave `ready (rest) after 400 ms` (14:10:50) and `after 700 ms` (14:10:53). That is
+the logic half only: the demo feeds its second reading exactly `rest_ms` later, so no real time
+is measured. A demo run attaches no settings saver (`app.rs` `attach_settings_side`), so
+`settings.ini` stayed at `display.rest_ms=100` by design; the save is shown by the 100 step
+above. Why the step closed (Berke's call): the excess over the step is the sampling gap (7 to 15
+ms at 100 and 200) and does not depend on the step. Real rests at 400 and 700 and the reopen
+showing 700 moved to the console list in STATUS.
+
 ## Film pause settle, 700 ms (ADR 0042), 2026-12-28 17:38
 
 Release build of `bd8c3983` (built 14:06, running since), session RDP, so the motions ran on the
